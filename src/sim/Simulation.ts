@@ -92,6 +92,7 @@ export class Simulation {
       a.gear.setDown(false);
       a.flaps.setImmediate(s.flaps);
       a.heightAboveGround = s.heightAboveField;
+      this.ground.airTime = Infinity; // already in flight
       trimLevel(a, tasFromCas(s.ias_kmh * KMH, atmosphere(a.position.y)));
     }
     a.updateAirData(0);
@@ -110,7 +111,6 @@ export class Simulation {
     a.sys.pneu.brake.fill(0);
     a.sys.time = 0;
     a.sys.events.clear();
-    this.ground.touchdowns = 0;
   }
 
   /** Seconds with both engines at idle, stopped on the ground (shutdown checklist). */

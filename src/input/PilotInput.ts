@@ -74,6 +74,7 @@ function ramp(x: number, target: number, rate: number, centre: number, dt: numbe
   return x < target ? Math.min(target, x + s) : Math.max(target, x - s);
 }
 
+/** The mouse as a stick: its movement shifts a virtual stick, which stays where it is left. */
 export interface MouseStick {
   enabled: boolean;
   /** −1..1, +y = stick back. */
@@ -89,6 +90,17 @@ export class PilotInput {
   private padPressed = new Set<string>();
 
   constructor(private readonly kb: Keyboard) {}
+
+  /** Mouse movement flies: `dx`, `dy` as a fraction of the travel from centre to full deflection, +y = back. */
+  moveMouse(dx: number, dy: number): void {
+    const c = (v: number): number => Math.max(-1, Math.min(1, v));
+    this.mouse.x = c(this.mouse.x + dx);
+    this.mouse.y = c(this.mouse.y + dy);
+  }
+
+  centreMouse(): void {
+    this.mouse.x = this.mouse.y = 0;
+  }
 
   /** Called once per rendered frame after polling: edges are kept until the next step consumes them. */
   setGamepad(s: GamepadSnapshot): void {
@@ -168,6 +180,7 @@ export class PilotInput {
 
   reset(): void {
     this.keyStick.pitch = this.keyStick.roll = this.keyStick.yaw = 0;
+    this.centreMouse();
     this.padPressed.clear();
     this.kb.releaseAll();
   }

@@ -4,6 +4,7 @@ import { MIG29A } from '../data/aircraft';
 import { MAP } from '../data/map';
 import { Keyboard } from '../input/Keyboard';
 import { GamepadReader } from '../input/Gamepad';
+import { ControlClicker } from '../input/ControlClicker';
 import { PilotInput, neutralFrame } from '../input/PilotInput';
 import { Simulation, PoseSnapshot, type StartKind } from '../sim/Simulation';
 import { Checklist, type ProbeRoot } from '../sim/Checklist';
@@ -21,6 +22,7 @@ import { heightAt } from '../world/heightfield';
 export const SIM_DT = 1 / 120; // s
 const SUN = new Vector3(-0.45, 0.64, 0.62).normalize();
 const LOOK_RATE = 1.6; // rad/s with the arrow keys
+const LOOK_PER_PX = 0.002; // rad per pixel of mouse movement, at normal zoom and sensitivity 1
 
 /** Where the kneeboard starts for each kind of start. */
 const CHECKLIST_START: Record<StartKind, string | null> = { cold: null, apron: 'chocksOut', runway: 'takeoff', airborne: 'landing' };
@@ -46,6 +48,7 @@ export function runFlight(parent: HTMLElement): void {
   const pads = new GamepadReader();
   const input = new PilotInput(kb);
   const frame = neutralFrame();
+  const clicker = new ControlClicker(() => sys().sw);
   let paused = false;
   let info = false;
 
@@ -57,11 +60,14 @@ export function runFlight(parent: HTMLElement): void {
   const menu = new Menu(
     parent,
     {
-      resume: () => menu.show(false),
-      cold: () => restart('cold'),
-      apron: () => restart('apron'),
-      runway: () => restart('runway'),
-      airborne: () => restart('airborne'),
+      resume: () => {
+        menu.show(false);
+        capture();
+      },
+      cold: () => startFromMenu('cold'),
+      apron: () => startFromMenu('apron'),
+      runway: () => startFromMenu('runway'),
+      airborne: () => startFromMenu('airborne'),
       controls: () => menu.toggleHelp(true),
       benchmark: () => (location.search = '?bench'),
     },
@@ -75,7 +81,13 @@ export function runFlight(parent: HTMLElement): void {
     else if (at) list.jumpToStep(at);
   }
 
+  function startFromMenu(kind: StartKind): void {
+    restart(kind);
+    capture();
+  }
+
   function restart(kind: StartKind | null): void {
+    clicker.release();
     if (kind) {
       sim.start(kind);
       localStorage.setItem('mig29.start', kind);
@@ -93,6 +105,7 @@ export function runFlight(parent: HTMLElement): void {
   ui.onCrew = (a) => sim.crew.request(a, sim.aircraft);
   ui.onSkip = () => list.skip();
   ui.onPhase = (p) => list.jumpTo(p);
+  ui.onMenu = () => menu.show(true);
 
   kb.onAppAction = (a) => {
     ui.unlockAudio();
@@ -103,6 +116,7 @@ export function runFlight(parent: HTMLElement): void {
         break;
       case 'mouseStick':
         input.mouse.enabled = !input.mouse.enabled;
+        input.centreMouse();
         break;
       case 'pause':
         paused = !paused;
@@ -115,6 +129,7 @@ export function runFlight(parent: HTMLElement): void {
         break;
       case 'menu':
         if (!menu.help.hidden) menu.toggleHelp(false);
+        else if (captured()) freeCursor(); // the browser does this itself; the first Esc never opens the menu
         else menu.show(!menu.open);
         break;
       case 'kneeboard':
@@ -132,94 +147,88 @@ export function runFlight(parent: HTMLElement): void {
       case 'zoom':
         rig.toggleZoom();
         break;
+      case 'freeCursor':
+        if (captured()) freeCursor();
+        else capture();
+        break;
     }
   };
   kb.attach(window);
 
   // ---------------------------------------------------------------------------
-  // Mouse: clickable cockpit, right-drag to look, wheel on a knob or to zoom.
+  // Mouse. Captured (Pointer Lock): movement looks around, or flies with the
+  // mouse as stick; the dot at the screen centre is the pointer. Free: an
+  // ordinary cursor for the kneeboard and menus; a click in the view captures.
 
   const canvas = world.renderer.domElement;
-  const mouse = { x: 0, y: 0, ndcX: 0, ndcY: 0, inside: false };
-  let rightDrag: { x: number; y: number; moved: boolean } | null = null;
-  let heldButton: string | null = null;
   let hover: Hit | null = null;
+  /** The menu took the cursor from a captured view: give it back when the menu closes. */
+  let recapture = false;
 
-  function toNdc(cx: number, cy: number): void {
-    const s = Math.min(innerWidth / WIDTH, innerHeight / HEIGHT);
-    const ox = (innerWidth - WIDTH * s) / 2;
-    const oy = (innerHeight - HEIGHT * s) / 2;
-    mouse.x = cx;
-    mouse.y = cy;
-    mouse.ndcX = ((cx - ox) / (WIDTH * s)) * 2 - 1;
-    mouse.ndcY = -(((cy - oy) / (HEIGHT * s)) * 2 - 1);
-    mouse.inside = Math.abs(mouse.ndcX) <= 1 && Math.abs(mouse.ndcY) <= 1;
+  const captured = (): boolean => document.pointerLockElement === canvas;
+  const menuOpen = (): boolean => menu.open || !menu.help.hidden;
+
+  function capture(): void {
+    if (captured() || menuOpen()) return;
+    // Browsers refuse for about a second after Esc; the hint stays up and the next click works.
+    const p = canvas.requestPointerLock() as Promise<void> | undefined;
+    p?.catch(() => {});
   }
 
-  const blocked = (): boolean => menu.open || !menu.help.hidden || rig.mode !== 'cockpit';
-
-  function act(hit: Hit | null, dir: 1 | -1, mult = 1): void {
-    if (!hit || hit.kind !== 'control') return;
-    const d = hit.def;
-    const sw = sys().sw;
-    if (d.kind === 'button' || d.kind === 'lampButton') {
-      sw.press(d.id);
-      heldButton = d.id;
-    } else if (d.kind === 'frame') sw.tap(d.id);
-    else sw.step(d.id, dir, mult);
+  function freeCursor(): void {
+    if (captured()) document.exitPointerLock();
   }
+
+  document.addEventListener('pointerlockchange', () => {
+    clicker.release();
+    input.centreMouse();
+  });
+  addEventListener('blur', () => clicker.release());
 
   canvas.addEventListener('mousedown', (e) => {
     ui.unlockAudio();
-    toNdc(e.clientX, e.clientY);
-    if (blocked()) return;
-    if (e.button === 2) rightDrag = { x: e.clientX, y: e.clientY, moved: false };
-    else if (e.button === 0) act(pickNow(), 1);
-  });
-  addEventListener('mouseup', (e) => {
-    if (e.button === 0 && heldButton) {
-      sys().sw.release(heldButton);
-      heldButton = null;
+    e.preventDefault();
+    if (menuOpen()) return;
+    if (!captured()) {
+      if (e.button === 0) capture();
+      return;
     }
-    if (e.button === 2 && rightDrag) {
-      if (!rightDrag.moved && !blocked()) act(pickNow(), -1);
-      rightDrag = null;
+    if (e.button === 1) freeCursor();
+    else if (e.button === 0 || e.button === 2) {
+      const hit = pickNow();
+      if (hit?.kind === 'control') clicker.press(hit.def, e.button === 0 ? 1 : -1, e.shiftKey ? 10 : 1);
     }
   });
+  addEventListener('mouseup', () => clicker.release());
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('mousemove', (e) => {
-    const s = 0.35 * Math.min(innerWidth, innerHeight);
-    input.mouse.x = Math.max(-1, Math.min(1, (e.clientX - innerWidth / 2) / s));
-    input.mouse.y = Math.max(-1, Math.min(1, (e.clientY - innerHeight / 2) / s));
-    if (rightDrag) {
-      const dx = e.clientX - mouse.x;
-      const dy = e.clientY - mouse.y;
-      if (Math.abs(e.clientX - rightDrag.x) + Math.abs(e.clientY - rightDrag.y) > 4) rightDrag.moved = true;
-      if (rightDrag.moved) {
-        const k = ((rig.fovCockpit / 58) * 2.2) / Math.min(innerWidth, innerHeight);
-        rig.look(-dx * k, -dy * k);
-      }
+    if (!captured()) return;
+    const sens = menu.mouseSensitivity;
+    if (input.mouse.enabled && !kb.appHeld('mouseLook')) {
+      const k = sens / (0.35 * Math.min(innerWidth, innerHeight));
+      input.moveMouse(e.movementX * k, e.movementY * k);
+    } else if (rig.mode === 'cockpit') {
+      // Slower when zoomed in, so the dot moves over the panel at the same pace on screen.
+      const k = LOOK_PER_PX * sens * (rig.fovCockpit / rig.fovNormal);
+      rig.look(-e.movementX * k, -e.movementY * k);
     }
-    toNdc(e.clientX, e.clientY);
   });
   canvas.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
-      if (blocked()) return;
-      toNdc(e.clientX, e.clientY);
-      const dir = e.deltaY < 0 ? 1 : -1;
-      const hit = pickNow();
-      if (hit?.kind === 'control' && (hit.def.kind === 'knob' || (hit.def.positions?.length ?? 2) > 2)) act(hit, dir, e.shiftKey ? 10 : 1);
-      else rig.zoomBy(-dir);
+      if (menuOpen() || rig.mode !== 'cockpit') return;
+      const px = e.deltaMode === 0 ? e.deltaY : e.deltaY * 33; // lines (Firefox) to pixels
+      rig.zoomBy(px / 100);
     },
     { passive: false },
   );
 
+  /** What is under the dot. */
   function pickNow(): Hit | null {
-    if (!mouse.inside || rig.mode !== 'cockpit') return null;
+    if (rig.mode !== 'cockpit') return null;
     cockpit.camera.updateMatrixWorld();
-    return picker.pick(cockpit.camera, mouse.ndcX, mouse.ndcY);
+    return picker.pick(cockpit.camera, 0, 0);
   }
 
   // ---------------------------------------------------------------------------
@@ -243,7 +252,17 @@ export function runFlight(parent: HTMLElement): void {
     const dt = frameMs / 1000;
     const pad = pads.poll();
     input.setGamepad(pad);
-    const halted = paused || menu.open || !menu.help.hidden;
+    const halted = paused || menuOpen();
+    if (menuOpen()) {
+      if (captured()) {
+        recapture = true;
+        freeCursor();
+      }
+    } else if (recapture) {
+      recapture = false;
+      capture();
+    }
+    clicker.update(dt);
     const { alpha } = halted ? { alpha: 1 } : loop.advance(dt);
     sim.interpolate(alpha, pose);
     list.update(root());
@@ -282,10 +301,19 @@ export function runFlight(parent: HTMLElement): void {
       r.render(cockpit.scene, cam);
       // Tooltip (picking a few times a second is plenty).
       if (++hoverFrame % 4 === 0) {
-        hover = mouse.inside && !rightDrag && !blocked() ? pickNow() : null;
-        ui.tooltip(hover, mouse.x, mouse.y, sys());
+        hover = captured() && !menuOpen() ? pickNow() : null;
+        ui.tooltip(hover, innerWidth / 2, innerHeight / 2, sys());
       }
-    } else ui.tooltip(null, 0, 0, sys());
+    } else {
+      hover = null;
+      ui.tooltip(null, 0, 0, sys());
+    }
+    ui.pointer({
+      dot: inCockpit && captured(),
+      onControl: hover?.kind === 'control',
+      stick: input.mouse.enabled && captured() ? input.mouse : null,
+      free: !captured() && !menuOpen(),
+    });
 
     fpsFrames++;
     if (now - fpsStart > 500) {

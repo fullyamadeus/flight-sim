@@ -9,7 +9,8 @@ export type Lang = 'ru' | 'en';
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /**
- * DOM overlays of the cockpit: hover tooltip (Russian and English),
+ * DOM overlays of the cockpit: centre dot (the pointer) with a tooltip for
+ * the control under it (Russian and English), bar shown with a free cursor,
  * kneeboard checklist (K), ground-crew menu (\) and subtitles for the voice
  * warnings and the ground crew. Plain HTML over the canvas.
  */
@@ -18,6 +19,9 @@ export class CockpitUI {
   readonly knee: HTMLDivElement;
   readonly crew: HTMLDivElement;
   readonly subs: HTMLDivElement;
+  readonly dot: HTMLDivElement;
+  readonly stick: HTMLDivElement;
+  readonly bar: HTMLDivElement;
   lang: Lang = (localStorage.getItem('mig29.lang') as Lang) ?? 'en';
   highlight = localStorage.getItem('mig29.highlight') !== '0';
   private kneeKey = '';
@@ -31,6 +35,7 @@ export class CockpitUI {
   onCrew: (a: CrewAction) => void = () => {};
   onSkip: () => void = () => {};
   onPhase: (phase: string) => void = () => {};
+  onMenu: () => void = () => {};
 
   constructor(parent: HTMLElement, private readonly list: Checklist) {
     this.tip = div('ck-tip');
@@ -41,7 +46,17 @@ export class CockpitUI {
     this.crew.hidden = true;
     this.tip.hidden = true;
     this.crew.innerHTML = '';
-    parent.append(this.tip, this.knee, this.crew, this.subs);
+    this.dot = div('dot');
+    this.stick = div('mouse-stick');
+    this.bar = div('cursor-bar');
+    parent.append(this.tip, this.knee, this.crew, this.subs, this.dot, this.stick, this.bar);
+    this.bar.addEventListener('mousedown', (e) => e.preventDefault()); // keep keyboard focus on the page
+    this.bar.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).dataset.a;
+      if (a === 'knee') this.toggleKneeboard();
+      else if (a === 'crew') this.toggleCrew();
+      else if (a === 'menu') this.onMenu();
+    });
     this.knee.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       const a = t.dataset.a;
@@ -68,6 +83,7 @@ export class CockpitUI {
       e.preventDefault();
     });
     this.renderCrew();
+    this.renderBar();
   }
 
   setLang(l: Lang): void {
@@ -75,6 +91,7 @@ export class CockpitUI {
     localStorage.setItem('mig29.lang', l);
     this.kneeKey = '';
     this.renderCrew();
+    this.renderBar();
   }
 
   /** Must be called from a user gesture once, so the warning tone may play. */
@@ -96,11 +113,31 @@ export class CockpitUI {
     this.tip.hidden = true;
   }
 
+  /**
+   * Pointer overlays: the dot (bright on a control), the mouse-stick ring
+   * (null = off), and the bar with buttons and a hint while the cursor is free.
+   */
+  pointer(s: { dot: boolean; onControl: boolean; stick: { x: number; y: number } | null; free: boolean }): void {
+    this.dot.hidden = !s.dot;
+    this.dot.classList.toggle('on', s.onControl);
+    this.stick.hidden = !s.stick;
+    if (s.stick) this.stick.style.transform = `translate(${(s.stick.x * 60).toFixed(1)}px, ${(s.stick.y * 60).toFixed(1)}px)`;
+    this.bar.hidden = !s.free;
+  }
+
+  private renderBar(): void {
+    const ru = this.lang === 'ru';
+    this.bar.innerHTML = `<span>${ru ? 'Щёлкните в кабине — обзор мышью' : 'Click in the view to look around'}</span>
+      <button data-a="knee">${ru ? 'Карта проверок' : 'Checklist'}</button>
+      <button data-a="crew">${ru ? 'Техник' : 'Ground crew'}</button>
+      <button data-a="menu">${ru ? 'Меню' : 'Menu'}</button>`;
+  }
+
   private text(b: Bilingual): string {
     return this.lang === 'ru' ? b.ru : b.en;
   }
 
-  /** Tooltip for the hovered item, at client position (x, y). */
+  /** Tooltip for the item under the dot, at client position (x, y). */
   tooltip(hit: Hit | null, x: number, y: number, sys: AircraftSystems): void {
     if (!hit) {
       this.tip.hidden = true;

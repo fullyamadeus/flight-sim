@@ -19,13 +19,15 @@ export class CameraRig {
   /** Normal cockpit field of view and the zoomed one (Z), vertical, deg (58° ≈ 90° across at 16:9). */
   readonly fovNormal = 58;
   readonly fovZoom = 28;
+  readonly fovWide = 85;
   fovCockpit = 58;
+  /** Where the zoom is heading; `fovCockpit` follows it smoothly. */
+  private fovTarget = 58;
   /** Head yaw (left +) and pitch (up +), rad, relative to the airframe. */
   headYaw = 0;
   headPitch = DEFAULT_PITCH;
   /** Head rotation in the body frame. */
   readonly head = new Quaternion();
-  zoomed = false;
   private readonly euler = new Euler(0, 0, 0, 'YXZ');
   private readonly smooth = new Quaternion();
   private initialised = false;
@@ -55,14 +57,14 @@ export class CameraRig {
     this.headPitch = DEFAULT_PITCH;
   }
 
-  /** Mouse wheel zoom: steps the field of view between the zoom and wide limits. */
-  zoomBy(steps: number): void {
-    this.fovCockpit = Math.max(this.fovZoom, Math.min(85, this.fovCockpit + steps * 4));
+  /** Mouse wheel zoom by notches (fractions from a touchpad): + widens, − closes in. */
+  zoomBy(notches: number): void {
+    this.fovTarget = Math.max(this.fovZoom, Math.min(this.fovWide, this.fovTarget * Math.exp(notches * 0.1)));
   }
 
+  /** Z: close view, or back to normal from any closer-than-normal view. */
   toggleZoom(): void {
-    this.zoomed = !this.zoomed;
-    this.fovCockpit = this.zoomed ? this.fovZoom : this.fovNormal;
+    this.fovTarget = this.fovTarget < this.fovNormal - 1 ? this.fovNormal : this.fovZoom;
   }
 
   update(pose: PoseSnapshot, dt: number, groundHeight: (x: number, z: number) => number): void {
@@ -70,6 +72,7 @@ export class CameraRig {
       this.smooth.copy(pose.orientation);
       this.initialised = true;
     }
+    this.fovCockpit += (this.fovTarget - this.fovCockpit) * (1 - Math.exp(-dt / 0.08));
     if (this.mode === 'cockpit') {
       this.tmp.set(this.eye[0], this.eye[1], this.eye[2]).applyQuaternion(pose.orientation);
       this.world.copy(pose.position).add(this.tmp);

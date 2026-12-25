@@ -6,9 +6,11 @@ One MiG-29A, one map, finished properly. In priority order:
 
 1. **Playable:** the player flies the aircraft, from cold and dark to shutdown.
 2. **Realistic procedures and flight behaviour,** performed from the cockpit.
-3. **Russian ground control (GC)** by voice, with Russian and English subtitles.
-4. **Weather and time of day** that change how the mission is flown, above all night and rain.
-5. **Good, sober graphics:** 30+ fps on the target laptop, better on stronger PCs.
+3. **A convincing aircraft and place:** MiG-29A model, aircraft sound, a realistic
+   Damgarten, the Baltic map. Sober graphics, 30 fps target on the target laptop.
+4. **Russian ground control (GC)** by voice, with Russian and English subtitles.
+5. **Extras:** weather, time of day and graphics presets. Night and rain are
+   needed before the M6 mission.
 
 More aircraft, maps and missions are **future work** (see the end). Do not build
 them, or a framework for them, now. Just keep aircraft, map, mission and voice
@@ -30,7 +32,7 @@ Target laptop: Intel Core i3-N305, integrated graphics, 8 GB DDR4.
 
 | Preset | For | Resolution | Triangles | Draw calls | Goal |
 |---|---|---|---|---|---|
-| Low | Target laptop | 1280 × 720 | < 150k | < 150 | 30+ fps in the worst case |
+| Low | Target laptop | 1280 × 720 | < 200k | < 180 | 30 fps target; 24+ fps accepted near the airfield |
 | Medium | Newer laptops | up to 1080p | < 300k | < 250 | 60 fps |
 | High | Internet café PC | 1080p+ | < 1M | < 500 | 60 fps |
 
@@ -41,16 +43,19 @@ Allocation on Low:
 
 | Part | Triangles | Draw calls |
 |---|---|---|
-| Terrain, sea, airfield | 80k | 80 |
-| Cockpit | 35k | 30 |
+| Terrain, sea | 80k | 80 |
+| Airfield | 50k | 40 |
+| Cockpit, or the player's exterior model in chase view | 30k | 25 |
 | Other aircraft, missiles, effects | 20k | 20 |
-| Reserve | 15k | 20 |
+| Reserve | 20k | 15 |
 
-M1 already uses about 80k triangles, so terrain and airfield must not grow on Low.
+M1 already uses about 80k triangles, so terrain must not grow on Low. The
+airfield has its own share: the user accepts lower fps for a realistic airfield.
+The 24 fps floor and the new limits are ESTIMATED until measured.
 
-**Worst case to test from M4 onward:** cockpit view, night, rain, low over the
-airfield. Transparent rain and cloud cost fill rate, which triangle counts do
-not show, so judge by frame time.
+**Worst case to test:** cockpit view, low over the airfield; from M4.5 also at
+night in rain. Transparent rain and cloud cost fill rate, which triangle counts
+do not show, so judge by frame time.
 
 ---
 
@@ -144,8 +149,8 @@ Acceptance
 - The user completes a cold start, take-off and landing without leaving the
   cockpit view.
 
-Status (2026-12-25): built and tested; awaiting the user's cold start, take-off
-and landing in the browser and a frame-rate check on the target laptop.
+Status (2026-12-25): built, tested and played by the user, who reports gameplay
+and performance are good (no fps figures recorded). Two fixes follow in M4.0.
 126 automated tests and the build pass.
 
 What was built
@@ -166,6 +171,7 @@ What was built
 - Mouse: left click next position or press, right click previous, right drag
   look, wheel knobs or zoom. Keys: arrows look, Z zoom, Y centre, End idle
   latch, O canopy, L lights, K kneeboard, \ ground crew, I info overlay.
+  (M4.0 replaces the mouse controls.)
 - HUD: shown only with the avionics bus powered, clipped to the combiner glass.
 - Kneeboard: 65 steps in 7 phases (`data/procedures/mig29a-checklist.json`),
   Russian and English, next control highlighted, skip, phase tabs.
@@ -191,7 +197,7 @@ Voice warnings: no primary source on the voice-warning unit of the 9-12
 (searches found nothing citable). The DCS manual describes a voice warning
 system with TEST and REPEAT buttons, powered with the battery. Modelled from
 that secondary source as subtitles (Russian and English) with a tone; recorded
-voice comes with the sound work. The Russian phrases are our own wording.
+voice comes with the voice audio in M5. The Russian phrases are our own wording.
 
 Known limits of M3
 - Start timings, battery, EGT and hydraulic dynamics are ESTIMATED (no
@@ -201,43 +207,158 @@ Known limits of M3
 - Panel layout is simplified and ESTIMATED, not a measured copy of the 9-12
   cockpit; the geometry is plain boxes with a painted atlas.
 - Oxygen quantity, radios, weapons, IFF and lighting panels are inert.
-- Frame rate checked only in a software renderer here; must be checked on the
-  target laptop.
+- Frame rate measured only in a software renderer here; the user reports good
+  performance, but fps on the target laptop is still to be recorded.
 
-## M4 — Baltic map, weather and graphics ☐
+## M4 — Aircraft, sound, airfield and map ☐
 
-Goal: a real place that looks good, in any weather, on any preset.
+Goal: the MiG-29A looks and sounds right, at a realistic Damgarten, on a real
+Baltic map.
 
-Map
-- True scale 300 × 300 km, centred near 55.0° N, 13.3° E. Covers Damgarten,
-  Rügen, Bornholm, southern Sweden and eastern Denmark.
-- Free elevation data (Copernicus GLO-30 or SRTM), converted offline to tiles.
-- Damgarten in detail: runway 07/25, about 2,600 m (verify), taxiways, shelters,
-  tower, lighting. Everywhere else stays simple.
-- Navigation beacons needed for take-off and landing procedures.
+Six steps in priority order. Each is its own prompt, and ends with passing
+tests, a play check by the user, fps on the target laptop in the log, and a
+commit. All existing flight and cold-start tests must keep passing.
 
-Weather and time
-- Presets: clear, scattered cloud, overcast, rain, storm. Any time of day.
-- Wind, gusts, turbulence, cloud layers, visibility, lightning in storms.
-- Rain on the canopy, wet runway with longer braking distance.
-- Night: runway, city and aircraft lights as cheap emissive sprites; cockpit
-  lighting; landing light.
+### M4.0 — Two fixes ☐
 
-Graphics and sound
-- Low, Medium and High presets with automatic first-run detection.
-- Better exterior aircraft model based off of the MiG 29A, sea, haze, sky, materials; shadows and
-  reflections on Medium and above.
-- Muted, desaturated look. Never cartoonish.
-- Engine, afterburner, wind, rain, gear and switch sounds.
+Mouse look
+- Moving the mouse looks around the cockpit, with no button held (Pointer Lock).
+- The wheel always zooms, smoothly, between a wide and a close view.
+- A small dot at the screen centre is the pointer: tooltips and clicks act on
+  the control under it. Left click next or press, right click previous. Knobs
+  use the same clicks and repeat while held, since the wheel is now zoom only.
+- Right-drag look is removed. Arrow keys stay as an unadvertised alternative.
+- One free key releases the cursor for the kneeboard and menus. Esc also
+  releases it (browser rule); a click in the view captures it again.
+- With mouse-as-stick on, the mouse flies and a held key gives mouse look.
+- Mouse sensitivity setting. Update the controls screen and tooltips.
 
-Release
-- First public build on GitHub Pages, for testing at the internet café.
-- Warn the player if the browser is not using hardware acceleration.
-- Export and import of settings and progress, since café PCs may wipe data.
+Touchdown message
+- Shown only if ground speed is above 150 km/h and the aircraft was airborne
+  for at least 1 s before contact (both ESTIMATED). Disappears after 4 s.
+- Once per landing: bounces do not repeat it. Cleared on reset.
 
 Acceptance
-- The worst-case scene holds 30+ fps on Low on the target laptop.
-- The user has run High on a café PC and recorded the result in the log.
+- Tests: no message from a taxi turn at 30 km/h or from wheel skips on the
+  take-off roll; one message on a normal landing, gone after 4 s.
+- The user completes a cold start using only mouse movement, clicks and wheel.
+
+Status (2026-12-25): built and tested; awaiting the user's cold start in the
+browser. 139 automated tests and the build pass.
+
+- Cause of the false touchdown message: in a tight turn the inner main wheel
+  lifts off, and any main wheel meeting the ground again was counted as a
+  touchdown, at any speed and with the other wheels still down. The message then
+  stayed for as long as the aircraft kept rolling. The new taxi test reproduces
+  it on the old code. A landing is now counted in the ground model by the rules
+  above; a new one needs a climb above 15 m first (ESTIMATED), so bounces longer
+  than 1 s do not repeat it. The kneeboard's touchdown step uses the same count.
+- Mouse keys: U or a middle click releases the cursor, hold T to look around
+  with mouse-as-stick on. While the cursor is free, a bar offers the checklist,
+  ground crew and menu, so these can be reached without the keyboard.
+- Mouse-as-stick moves a virtual stick (small ring), since a captured mouse has
+  no position. It centres when the cursor is released.
+- Held knobs repeat from 10 up to 60 steps/s; Shift gives ×10.
+- Two cold-start steps still need a key, as in M3, or the kneeboard's Skip: the
+  brake check (Space) and the inlet check at 80-90 % RPM (R / F).
+- Open: full pedal held above about 25 km/h tips the aircraft onto a wingtip.
+  Found while tracing the message; not changed here.
+
+### M4.1 — MiG-29A exterior model ☐
+
+- First task: shortlist 2-3 free models whose licence allows changes and
+  redistribution in the repository, and show them to the user to choose. If none
+  is good enough, build our own. Record author and licence in the credits.
+- Correct 9-12 shape and published dimensions; Soviet paint and markings, muted.
+- Moving parts driven by the simulation: gear with strut compression and wheel
+  rotation, flaps, slats, ailerons, stabilators, rudders, airbrake, canopy,
+  nozzles, drag chute, afterburner flame.
+- Wheels must meet the ground where the physics says they do.
+- Detail levels: at most 30k triangles on Low, more on stronger PCs later.
+
+Acceptance
+- The user accepts the look from chase view, parked and in flight.
+- Tests: every moving part follows its simulation state; dimensions match.
+
+### M4.2 — Aircraft sound ☐
+
+- Web Audio, driven by simulation state, never by scripts or timers.
+- Starter, engine light-off, idle to MIL, afterburner, run-down; left and right
+  engines separate. Smooth pitch and volume changes, no audible loop points.
+- Airflow by speed and angle of attack, gear, flaps, airbrake, canopy, wheel
+  roll, brakes, touchdown, drag chute, switches, hydraulics, warning tones.
+- Cockpit and outside mixes; opening the canopy lets outside sound in.
+- Free recordings with a licence that allows redistribution, or synthesised.
+  Sources listed in the credits.
+- Volume settings for master, engines, cockpit and warnings. Pause mutes sound.
+- Sound starts after the first click (browser rule).
+
+Acceptance
+- The user completes a cold start and circuit and accepts the sound.
+- Tests: each sound follows its state. No measurable fps loss.
+
+### M4.3 — Damgarten airfield ☐
+
+- Runway 07/25, 2,600 m concrete (Forgotten Airfields), taxiways, aprons,
+  hardened shelters, tower, hangars, barracks, fuel storage, fences, trees,
+  parked aircraft and vehicles. As it was in 1989-90, not as it is today.
+- Layout from map data and period sources, cited; guesses marked ESTIMATED.
+- Weathered concrete, slab joints, tyre marks, markings and signs.
+- Runway and taxiway light fixtures modelled; they are lit in M4.5.
+- Navigation beacons for the take-off and landing procedures.
+- Built in its own local frame on level ground, placed at its true coordinates,
+  so that M4.4 can fit the terrain around it.
+- Instancing and detail levels first; realism wins over fps down to 24 fps.
+
+Acceptance
+- The user taxis from shelter to runway and flies a circuit, and accepts the look.
+- At least 24 fps on Low on the target laptop, low over the airfield.
+
+### M4.4 — Baltic map ☐
+
+- True scale 300 × 300 km, centred near 55.0° N, 13.3° E. Covers Damgarten,
+  Rügen, Bornholm, southern Sweden and eastern Denmark.
+- Free elevation data (Copernicus GLO-30), converted offline to tiles: 90-120 m
+  spacing, 30 m only around Damgarten. Raw data stays out of git.
+- The data includes buildings and trees, so level the ground at the airfield.
+- Sea and accurate coastline, haze, sky; fields, forest, towns and roads kept
+  simple. Muted, desaturated look. Never cartoonish.
+- Whole game under 50 MB to download (ESTIMATED target). Tiles are committed, so
+  a git pull brings everything. Copernicus source notice in the credits.
+
+Acceptance
+- Tests: known coastline points and heights match the source data; no step
+  between airfield and terrain.
+- The user flies from Damgarten to Rügen and back by landmarks.
+- 30 fps target on Low away from the airfield.
+
+**M4 is complete here, and M5 may start.**
+
+### M4.5 — Extras: weather, time of day, presets ☐
+
+May be done before or after M5, but must be done before M6: that mission is
+flown at night in rain. If time is short, build night, cloud and rain first.
+
+- Any time of day. Night: runway, city and aircraft lights as cheap emissive
+  sprites; cockpit lighting (inert in M3); landing light.
+- Presets: clear, scattered cloud, overcast, rain, storm. Wind, gusts,
+  turbulence, visibility, lightning, rain sound.
+- Rain on the canopy, wet runway with longer braking distance.
+- Low, Medium and High presets with first-run detection; shadows and
+  reflections on Medium and above. Warn if hardware acceleration is off.
+
+Acceptance
+- Tests: wet stopping distance longer than dry; crosswind landing possible; calm
+  weather gives the same flight results as before.
+- The user lands at night in rain with at least 24 fps on Low.
+- The user has run High on a stronger PC and recorded the result in the log.
+
+### Playing on another PC
+
+`git pull`, `npm install`, then the start command, documented in the README. The
+PC needs Git and Node.js. Where these cannot be installed, a GitHub Pages build
+that opens from a link is the fallback; add it only if needed.
+No export or import of settings or progress.
 
 ## M5 — Ground control ☐
 
@@ -256,6 +377,7 @@ Goal: a controller who guides the player from start-up to landing.
   Piper; check each voice's licence), joined from phrases and numbers, then
   given radio filtering, noise and clicks. No live service is needed.
 - Priority queue so urgent calls interrupt and nothing overlaps.
+- The M3 voice warnings get recorded audio from the same tool.
 
 Sample phrases (draft; to be checked by a Russian speaker)
 
@@ -269,13 +391,13 @@ Sample phrases (draft; to be checked by a Russian speaker)
 | Цель уничтожить. Пуск разрешаю. | Destroy the target. Cleared to launch. |
 
 Acceptance
-- The player can fly a full practice intercept of an unarmed target in cloud by
-  following GC alone, then be guided home to land.
+- The player can fly a full practice intercept of an unarmed target by following
+  GC alone, then be guided home to land. Repeat in cloud once M4.5 is done.
 - Tests confirm that vectors lead to the target from varied start positions.
 
 ## M6 — Sensors, missiles and the night intercept ☐
 
-Goal: the main mission, start to finish.
+Goal: the main mission, start to finish. Requires night, cloud and rain (M4.5).
 
 Sensors and weapons
 - N019 radar (search, lock, limits), IRST, helmet sight, HUD symbology, SPO-15
@@ -299,7 +421,7 @@ Mission: night, rain, one intruder
 
 Acceptance
 - Playable from cold start to shutdown without leaving the cockpit view.
-- 30+ fps on Low throughout, including the missile launch.
+- 30 fps target on Low, including the missile launch; 24+ near the airfield.
 
 ## M7 — Release polish ☐
 
@@ -361,6 +483,12 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-25 | Default start is cold and dark; the menu also offers a quick start on the apron with the engines running | M3 goal; players who want to skip the procedure can. |
 | 2026-12-25 | Engines default to running in code; a cold start calls setColdAndDark() | Keeps the M2 flight tests valid without changes. |
 | 2026-12-25 | Cockpit field of view 58° vertical (~90° across), zoom 28°, head pitched 9° down | Shows the HUD, the instrument panel and the horizon together. |
+| 2026-12-25 | M4 split into M4.0-M4.5, ordered: fixes, aircraft model, sound, airfield, map, then extras | User's priorities; one milestone was too large to check. |
+| 2026-12-25 | Mouse movement looks around, wheel zooms only, centre dot selects controls | User found arrow keys and right-drag inconvenient. |
+| 2026-12-25 | Lower fps accepted for a realistic airfield; floor 24 fps on Low | User's choice; the floor figure is ESTIMATED. |
+| 2026-12-25 | No export/import; other PCs use git pull | User is happy to start from the beginning each time. |
+| 2026-12-25 | Weather, time of day and presets are extras, but due before M6 | User's priorities; the M6 mission needs night and rain. |
+| 2026-12-25 | U releases the cursor, T held looks around with mouse-as-stick on | Both keys were free; T is in reach of the left hand while the right is on the mouse. |
 
 ## Log
 
@@ -402,3 +530,12 @@ Start only after M7, one at a time, each with its own plan.
   inlet check let the crew refuse the chocks while RPM was still above idle;
   starter voltage sag was too high for any battery start; the glare shield hid
   the top of the instrument panel.
+- 2026-12-25 — M2 and M3 played by the user: gameplay and performance reported
+  good, no fps figures given. To fix in M4.0: mouse look and zoom are
+  inconvenient; the touchdown message appears in taxi turns at about 30 km/h
+  and stays too long.
+- 2026-12-25 — M4.0 built: mouse look with Pointer Lock, centre dot as pointer,
+  wheel zoom only, held knobs repeat, sensitivity setting; touchdown message
+  only for real landings, 4 s, once. Checked in headless Chromium: capture and
+  release, dot, tooltips, clicks, zoom, mouse-as-stick, crew menu by mouse. Not
+  yet checked on the target laptop, and no fps figure recorded.

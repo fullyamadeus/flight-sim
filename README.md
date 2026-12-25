@@ -14,17 +14,21 @@ npm test           # unit tests
 npm run build && npm run preview   # optimised build, use this for benchmarking
 ```
 
-## Playing (M3)
+## Playing
 
 The game opens cold and dark on the apron. Press **K** for the kneeboard
 checklist (Russian or English; the next control blinks yellow), **H** for the
 controls screen, **Esc** for the menu: cold start, quick start on the apron
 with the engines running, runway, airborne, benchmark. Metric units throughout.
 
-In the cockpit: left click moves a switch to its next position or presses a
-button (held while the mouse button is down), right click moves it back,
-right drag or the arrow keys look around, the wheel turns knobs or zooms
-(**Z** zoom, **Y** centre). Hover a control for its Russian and English name.
+Click in the view to look around with the mouse. The dot at the screen centre
+is the pointer: put it on a control for its Russian and English name. Left
+click moves a switch to its next position or presses a button (held while the
+mouse button is down), right click moves it back; knobs turn up and down the
+same way and keep turning while held (Shift: ×10). The wheel zooms (**Z** zoom,
+**Y** centre). **U**, a middle click or **Esc** releases the cursor for the
+kneeboard and menus. With the mouse as stick (**M**), hold **T** to look
+around. Mouse sensitivity is in the menu.
 **\\** opens the ground crew menu (ground power, chocks), **End** is the
 throttle idle latch, **I** shows the status overlay.
 

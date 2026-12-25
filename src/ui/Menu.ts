@@ -9,9 +9,18 @@ export interface MenuHandlers {
   benchmark: () => void;
 }
 
+/** Mouse sensitivity, a multiplier for looking and for the mouse as stick. */
+const SENS = { key: 'mig29.mouseSens', min: 0.2, max: 3 };
+
+function loadSensitivity(): number {
+  const v = parseFloat(localStorage.getItem(SENS.key) ?? '');
+  return Number.isFinite(v) ? Math.max(SENS.min, Math.min(SENS.max, v)) : 1;
+}
+
 export class Menu {
   readonly el: HTMLDivElement;
   readonly help: HTMLDivElement;
+  mouseSensitivity = loadSensitivity();
 
   constructor(parent: HTMLElement, h: MenuHandlers, labels: { cold: string; apron: string; runway: string; airborne: string }) {
     this.el = document.createElement('div');
@@ -19,7 +28,7 @@ export class Menu {
     this.el.hidden = true;
     this.el.innerHTML = `
       <h1>MiG-29A</h1>
-      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M3 test build: cockpit and cold start · placeholder terrain and airfield</p>
+      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M4.0 test build · placeholder terrain and airfield</p>
       <button data-a="resume">Resume</button>
       <button data-a="cold">Start: ${labels.cold}</button>
       <button data-a="apron">Start: ${labels.apron}</button>
@@ -27,10 +36,16 @@ export class Menu {
       <button data-a="airborne">Start: ${labels.airborne}</button>
       <button data-a="controls">Controls (H)</button>
       <button data-a="benchmark">Performance benchmark</button>
+      <label>Mouse sensitivity <input type="range" min="${SENS.min}" max="${SENS.max}" step="0.1" value="${this.mouseSensitivity}"><output>${this.mouseSensitivity.toFixed(1)}</output></label>
       <p class="hint">Esc closes this menu</p>`;
     this.el.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).dataset.a as keyof MenuHandlers | undefined;
       if (a) h[a]();
+    });
+    this.el.querySelector('input')!.addEventListener('input', (e) => {
+      this.mouseSensitivity = parseFloat((e.target as HTMLInputElement).value);
+      this.el.querySelector('output')!.textContent = this.mouseSensitivity.toFixed(1);
+      localStorage.setItem(SENS.key, String(this.mouseSensitivity));
     });
 
     this.help = document.createElement('div');
@@ -66,7 +81,8 @@ ${row('A / D', 'Roll left / right')}
 ${row('Q / E', 'Rudder and nosewheel steering')}
 ${row('R / F', 'Throttle up / down. The lever stops at MIL (100 %).<br>Release and press R again for afterburner; hold R for more.<br>F stops at minimum afterburner; press again to cancel it.')}
 ${row('[ / ]', 'Pitch trim nose down / nose up')}
-${row('M', 'Mouse as stick on / off (mouse position = stick)')}
+${row('M', 'Mouse as stick on / off: the mouse moves the stick, which stays where you leave it (small ring)')}
+${row('T (hold)', 'Look around with the mouse while it is the stick')}
 <tr><th colspan="2">Systems</th></tr>
 ${row('G', 'Landing gear up / down (not on the ground)')}
 ${row('V', 'Flaps: up → take-off → landing → up')}
@@ -77,10 +93,12 @@ ${row('End', 'Throttle idle latch: STOP ↔ IDLE (only with the lever at idle)')
 ${row('O', 'Canopy handle: open → closed → closed and locked')}
 ${row('L', 'Landing / taxi lights: off → taxi → landing')}
 <tr><th colspan="2">Cockpit</th></tr>
-${row('Left click', 'Switch to the next position, press a button (held while the mouse button is down)')}
-${row('Right click', 'Switch to the previous position')}
-${row('Right drag · arrows', 'Look around')}
-${row('Wheel', 'Turn a knob or a rotary switch (Shift: ×10); elsewhere zoom')}
+${row('Mouse', 'Look around. The dot in the centre is the pointer: names and clicks act on the control under it')}
+${row('Left click', 'Next position, or press a button (held while the mouse button is down)')}
+${row('Right click', 'Previous position')}
+${row('Click on a knob', 'Turn it up (left) or down (right); hold to keep turning, Shift: ×10')}
+${row('Wheel', 'Zoom')}
+${row('U · middle click', 'Release the cursor for the kneeboard and menus (Esc also does). Click in the view to look around again')}
 ${row('Z · Y', 'Zoom in / out · centre the view')}
 ${row('K', 'Kneeboard checklist (RU / EN, highlight of the next control, skip)')}
 ${row('\\', 'Ground crew: ground power, chocks (keys 1-4)')}
@@ -92,7 +110,7 @@ ${row('C', 'Cockpit / chase camera')}
 ${row('P', 'Pause')}
 ${row('Backspace', 'Reset to the last start')}
 ${row('H', 'This screen')}
-${row('Esc', 'Menu: start options, benchmark')}
+${row('Esc', 'Release the cursor; again: menu with start options, mouse sensitivity, benchmark')}
 <tr><th colspan="2">Gamepad (standard layout)</th></tr>
 ${row('Left stick', 'Pitch and roll')}
 ${row('Right stick ↔', 'Rudder')}
@@ -108,7 +126,7 @@ ${row('Buttons 1-8', 'Brakes, gear, flaps, airbrake, trim down, trim up, chute, 
 </div>
 <h2>Cold start</h2>
 <p>The default start is cold and dark on the apron. Open the kneeboard (<b>K</b>): with highlighting on, the next control
-blinks yellow. Hover any control for its Russian and English names. The quick start (menu) begins on the apron with the engines running.</p>
+blinks yellow. Put the centre dot on any control for its Russian and English names. The quick start (menu) begins on the apron with the engines running.</p>
 <h2>First flight</h2>
 <ol>
 <li>From the runway start you are lined up with the engines at idle and flaps at take-off. Hold <b>Space</b>, hold <b>R</b> until 100 %, then release Space.</li>

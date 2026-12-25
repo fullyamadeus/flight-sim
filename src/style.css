@@ -89,3 +89,19 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 }
 #subs .voice { color: #ffcf6b; font-weight: 600; }
 #subs .en { color: #c9c6bb; font-size: 13px; margin-left: 8px; }
+#menu label { display: flex; align-items: center; gap: 10px; padding: 6px 0 0; font-size: 13px; }
+#menu input { flex: 1; }
+#menu output { min-width: 2em; text-align: right; }
+#dot, #mouse-stick { position: fixed; left: 50%; top: 50%; pointer-events: none; border-radius: 50%; box-sizing: border-box; }
+#dot { width: 5px; height: 5px; margin: -2.5px; background: #e9eef0; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); opacity: 0.75; }
+#dot.on { background: #ffd23a; opacity: 1; }
+#mouse-stick { width: 13px; height: 13px; margin: -6.5px; border: 1.5px solid rgba(150, 235, 160, 0.85); }
+#cursor-bar {
+  position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; background: rgba(12, 14, 16, 0.8); color: #d8dcdf; border-radius: 3px;
+  font: 13px 'DejaVu Sans', system-ui, sans-serif;
+}
+#cursor-bar button {
+  padding: 4px 9px; background: #24292c; color: #e3e7e9; border: 1px solid #3a4246; border-radius: 2px; font: inherit; cursor: pointer;
+}
+#dot[hidden], #mouse-stick[hidden], #cursor-bar[hidden] { display: none; }

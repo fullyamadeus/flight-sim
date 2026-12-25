@@ -4,6 +4,8 @@ import type { HudData } from '../render/Hud';
 
 const e = new Euler();
 const RAD = 180 / Math.PI;
+/** How long the touchdown message stays, s of simulated time. */
+const TOUCHDOWN_MESSAGE_TIME = 4;
 
 /** Reads the simulation into HUD values (display units). */
 export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData): HudData {
@@ -41,7 +43,7 @@ export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData):
   if (a.flaps.blownUp) h.warnings.push('FLAPS OVERSPEED');
   if (sim.ground.tailScrape) h.warnings.push('TAIL SCRAPE');
   if (!a.weightOnWheels && a.gear.state !== 'down' && a.heightAboveGround < 150 && a.velocity.y < -1 && a.ias < 400 / 3.6) h.warnings.push('GEAR');
-  if (a.weightOnWheels && sim.ground.touchdowns > 0 && a.ias > 5) {
+  if (!a.crashed && sim.ground.sinceTouchdown < TOUCHDOWN_MESSAGE_TIME) {
     const g = sim.ground;
     h.warnings.push(`TOUCHDOWN ${Math.round(g.lastTouchdownIas * 3.6)} km/h · ${g.lastTouchdownSink.toFixed(1)} m/s · α ${(g.lastTouchdownAoa * RAD).toFixed(1)}°`);
   }

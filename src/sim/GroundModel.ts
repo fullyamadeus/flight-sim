@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { pavedAreas, type MapData, type PavedRect } from '../data/map';
 import type { Aircraft, GroundModel } from './Aircraft';
-import { DEG } from './units';
+import { DEG, KMH } from './units';
 import { clamp } from './table';
 
 export interface Surface {
@@ -11,6 +11,16 @@ export interface Surface {
 
 /** Ultimate load factor: 1.5 × the +9 g limit (ESTIMATED: usual 1.5 safety factor, not a cited MiG-29 figure). */
 export const ULTIMATE_G = 13.5;
+
+/** What counts as a landing, as opposed to a wheel skipping on the ground (all ESTIMATED). */
+export const TOUCHDOWN = {
+  /** Ground speed at contact, m/s. */
+  minGroundSpeed: 150 * KMH,
+  /** Time with every wheel off the ground before contact, s. */
+  minAirTime: 1,
+  /** Wheel height that ends a landing, so that a later contact is a new one and not a bounce, m. */
+  rearmHeight: 15,
+} as const;
 
 const WHEEL_NAMES = ['nose', 'left', 'right'] as const;
 const CONTACT_NAMES = ['nose', 'forward fuselage', 'belly', 'nozzles', 'left wingtip', 'right wingtip', 'left stabilator', 'right stabilator'];
@@ -29,11 +39,20 @@ export class GearGround implements GroundModel {
   readonly load = [0, 0, 0];
   readonly compression = [0, 0, 0];
   private readonly inContact = [false, false, false];
-  /** Sink rate at the last touchdown of the main wheels, m/s. */
+  /** Sink rate at the last landing, m/s: the larger of the two main wheels' first contacts. */
   lastTouchdownSink = 0;
   lastTouchdownIas = 0;
   lastTouchdownAoa = 0;
+  /** Landings (see TOUCHDOWN). Bounces and wheel skips are not counted. */
   touchdowns = 0;
+  /** Time since the last landing, s. */
+  sinceTouchdown = Infinity;
+  /** Time with every wheel off the ground, s; 0 while any wheel touches. */
+  airTime = 0;
+  /** The next qualifying contact is a new landing, not a bounce. */
+  private armed = true;
+  /** Main wheels that have not touched yet in the current landing. */
+  private readonly mainPending = [false, false, false];
   noseSteer = 0; // rad
   tailScrape = false;
   onPaved = true;
@@ -88,13 +107,14 @@ export class GearGround implements GroundModel {
     return out;
   }
 
-  apply(ac: Aircraft, _dt: number, force: Vector3, moment: Vector3): void {
+  apply(ac: Aircraft, dt: number, force: Vector3, moment: Vector3): void {
     const g = ac.data.gear;
     const gearDown = ac.gear.downLocked;
     const pts = [g.nose, g.left, g.right];
     const surf: Surface = { height: 0, paved: true };
     let wow = false;
     let lowest = Infinity;
+    this.sinceTouchdown += dt;
 
     // Ground speed for steering authority.
     const gs = Math.hypot(ac.velocity.x, ac.velocity.z);
@@ -125,13 +145,23 @@ export class GearGround implements GroundModel {
       // Contact point velocity: v + ω × r.
       this.vc.copy(wb).cross(arm).add(ac.velocity);
       const sink = -this.vc.y;
+      // A wheel meeting the ground is not by itself a landing: in a tight taxi
+      // turn the inner main wheel lifts and drops back, and wheels skip on the
+      // take-off roll.
+      if (this.armed && this.airTime >= TOUCHDOWN.minAirTime && gs > TOUCHDOWN.minGroundSpeed) {
+        this.armed = false;
+        this.touchdowns++;
+        this.sinceTouchdown = 0;
+        this.lastTouchdownIas = ac.ias;
+        this.lastTouchdownAoa = ac.alpha;
+        this.lastTouchdownSink = 0;
+        this.mainPending[1] = this.mainPending[2] = true;
+      }
+      if (this.mainPending[i]) {
+        this.mainPending[i] = false;
+        this.lastTouchdownSink = Math.max(this.lastTouchdownSink, sink);
+      }
       if (!this.inContact[i] && i > 0) {
-        this.lastTouchdownSink = Math.max(i === 2 ? this.lastTouchdownSink : 0, sink);
-        if (i === 1 || !this.inContact[1]) {
-          this.lastTouchdownIas = ac.ias;
-          this.lastTouchdownAoa = ac.alpha;
-          this.touchdowns++;
-        }
         if (sink > g.maxSinkRate) {
           ac.crashed = `Hard landing: gear collapsed at ${sink.toFixed(1)} m/s sink`;
           return;
@@ -182,6 +212,8 @@ export class GearGround implements GroundModel {
     ac.weightOnWheels = wow;
     ac.heightAboveGround = Math.max(0, lowest);
     if (!gearDown) ac.heightAboveGround = Math.max(0, ac.position.y + g.left[1] - this.surface(ac.position.x, ac.position.z, surf).height);
+    this.airTime = this.inContact.some(Boolean) ? 0 : this.airTime + dt;
+    if (ac.heightAboveGround > TOUCHDOWN.rearmHeight) this.armed = true;
 
     // Airframe contact points.
     this.tailScrape = false;

@@ -20,7 +20,7 @@ export interface PanelDef {
 /**
  * - toggle / lever: positions 0..n-1, click = next, right click = previous
  * - button: momentary, held while the mouse button is down
- * - knob: continuous value in range [min, max, step], mouse wheel
+ * - knob: continuous value in range [min, max, step], left / right click = up / down, repeats while held
  * - frame: the ALL ON bracket, sets every control in `group`
  * - guard: a cover over the control named in `guards`
  * - throttle: the throttle grip; its position is the idle latch (STOP / IDLE)
