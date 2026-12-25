@@ -5,7 +5,7 @@ type V3 = [number, number, number];
 
 /** Plain-number view of data/aircraft/*.json (sources stripped). */
 export interface AircraftData {
-  geometry: { wingArea: number; span: number; length: number; meanChord: number; cockpitEye: V3 };
+  geometry: { wingArea: number; span: number; length: number; meanChord: number };
   mass: { operatingEmpty: number; internalFuel: number; startFuel: number; lowFuelWarning: number; inertia: V3 };
   engine: {
     count: number;

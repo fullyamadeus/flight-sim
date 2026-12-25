@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ProcedurePilot } from './ProcedurePilot';
 import { CHECKLIST } from '../../src/sim/Checklist';
 import { MIG29A } from '../../src/data/aircraft';
+import { allLamps } from '../../src/data/cockpit';
 
 const ES = MIG29A.engineStart;
 const step = (id: string) => CHECKLIST.steps.find((s) => s.id === id)!;
@@ -335,7 +336,7 @@ describe('shutdown by the checklist', () => {
   it('the checklist names only controls, gauges and lamps that exist', () => {
     const p = new ProcedurePilot('cold');
     const c = p.sys.cockpit;
-    const ids = new Set([...c.controls.map((x) => x.id), ...c.gauges.map((x) => x.id), ...c.lamps.map((x) => x.id), ...c.tlp.lamps.map((x) => x.id)]);
+    const ids = new Set([...c.controls.map((x) => x.id), ...c.gauges.map((x) => x.id), ...allLamps(c).map((x) => x.id)]);
     for (const s of CHECKLIST.steps) {
       if (s.control) expect(ids.has(s.control), s.id).toBe(true);
       for (const a of s.do) {

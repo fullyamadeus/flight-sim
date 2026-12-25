@@ -32,7 +32,7 @@ Target laptop: Intel Core i3-N305, integrated graphics, 8 GB DDR4.
 
 | Preset | For | Resolution | Triangles | Draw calls | Goal |
 |---|---|---|---|---|---|
-| Low | Target laptop | 1280 × 720 | < 200k | < 180 | 30 fps target; 24+ fps accepted near the airfield |
+| Low | Target laptop | 1280 × 720 | < 230k | < 180 | 30 fps target; 24+ fps accepted near the airfield |
 | Medium | Newer laptops | up to 1080p | < 300k | < 250 | 60 fps |
 | High | Internet café PC | 1080p+ | < 1M | < 500 | 60 fps |
 
@@ -45,9 +45,9 @@ Allocation on Low:
 |---|---|---|
 | Terrain, sea | 80k | 80 |
 | Airfield | 50k | 40 |
-| Cockpit, or the player's exterior model in chase view | 30k | 25 |
+| Cockpit (the player's exterior model in chase view: 30k) | 70k | 25 |
 | Other aircraft, missiles, effects | 20k | 20 |
-| Reserve | 20k | 15 |
+| Reserve | 10k | 15 |
 
 M1 already uses about 80k triangles, so terrain must not grow on Low. The
 airfield has its own share: the user accepts lower fps for a realistic airfield.
@@ -351,8 +351,8 @@ Acceptance
 - The user completes a cold start and circuit and accepts the sound.
 - Tests: each sound follows its state. No measurable fps loss.
 
-Status (2026-12-25): built and tested; awaiting the user's cold start and circuit
-by ear. 189 automated tests and the build pass.
+Status (2026-12-25): built, tested and accepted by the user, who reports it fully
+functional. 189 automated tests and the build pass.
 
 - Files: sounds, loop points and licences in `data/aircraft/mig29a-sound/`, mixer
   and player in `src/audio/` (as supplied), build script in `tools/mig29a/`.
@@ -386,40 +386,75 @@ Where the README and the simulation disagreed (simulation followed)
 - The airbrake switch is not in the cockpit yet; its key clicks as a toggle.
 
 Known limits of M4.2
-- All levels were checked by measurement and tests, not by ear.
+- Levels were set by measurement; the user accepts the sound by ear.
 - Flap, chute and gear keys also click in the chase view.
 
-### M4.2b — Cockpit revamp ☐
+### M4.2b — Cockpit revamp ☑ (built; the user's play check is open)
 
-Numbered 2b so that M4.3 to M4.5 keep their names. Like M4.1 and M4.2, the design
-is prepared first as a hand-over folder; do not start without it.
+Numbered 2b so that M4.3 to M4.5 keep their names. Design is finished; this step
+is integration only. The specification is `docs/m4.2b-cockpit/README.md`. The
+hand-over folder was split up: model, rig and click areas are in
+`data/aircraft/mig29a-cockpit/`, the scripts in `tools/mig29a/cockpit/`.
 
-Faults reported by the user (2026-12-25). Find each cause before fixing it, and
-add a test or a fixed-camera screenshot check for each:
-- Three lamps of the warning-lamp panel (табло) on the left sit inside the
-  aircraft's structure instead of on the panel.
-- The canopy looks broken, above all when looking up.
-- The ground below the aircraft can be seen through the cockpit. The floor, side
-  walls and rear must close it completely, for every head direction and zoom.
+Faults reported by the user (2026-12-25), and their causes in the old cockpit
+- Lamps of the warning panel (табло) covered: the canopy rail ran through it.
+- Canopy broken when looking up: its bars ended in mid-air.
+- Ground visible below and beside the pilot: loose boxes that did not meet.
+Each gets a test or a fixed-camera picture.
 
-Better and more organised
-- Starting point: the FlightGear 9-12 cockpit, from the same GPL source as the
-  exterior: shell, instruments and panels, to replace the plain boxes.
-- Controls grouped by system in their real places, with even spacing, one label
-  style and lamps that clearly read as on or off. Labels legible without zoom
-  where the real ones are.
-- The control under the centre dot lights up as clickable and the dot changes
-  shape (asked for in M4.0; check whether it was built).
-- Canopy frame, glass, mirrors, seat, stick, throttles and pedals modelled; stick,
-  throttles and pedals move.
-- Systems, control names, key bindings and the checklist stay as they are.
-- At most 30k triangles and 25 draw calls on Low.
+What replaces it
+- The FlightGear 9-12 cockpit, same source, frame and licence as the exterior:
+  closed shell, canopy frame, glass, mirrors, all instruments, panels, seat,
+  stick, throttles, pedals. Repainted dark grey, with shading in the corners.
+- 65,867 triangles in 7 meshes, one texture, 5.5 MB. More than the old 30k limit,
+  because knobs and labels need it; the budget above is changed.
+- 390 moving joints, 144 lamps, 209 click areas. The existing controls are mapped
+  onto them; systems, control ids, key bindings and the checklist stay as they are.
+- The control under the centre dot gets corner brackets and the dot becomes a
+  ring; the checklist's next control gets the same brackets in amber.
+- A key hides the stick, which covers part of the panel. M is taken.
+- The airbrake switch, missing in the old cockpit (M4.2), is on the right
+  throttle: channel `controls/flight/speedbrake`. It follows the airbrake key; it
+  has no click area, so add one around the part.
+- M4.2 clicks keep working: every control keeps its `click` kind.
+- Warm flood lamps for the night, built now and used from M4.5.
 
 Acceptance
 - Looking in every direction, zoomed in and out, on the ground and in the air:
   nothing pokes through, flickers or shows the outside where structure should be.
 - The scripted cold start still passes; the user completes one with mouse only.
 - The user accepts the look.
+
+As built
+- `data/aircraft/mig29a-cockpit.json` keeps every control id, position, click kind
+  and text; the old panel layout is replaced by a `model` entry per control.
+- Unused controls of the model (148) show a name and "not used". The names were
+  written for this step from the panel texts and the source's ids, so check them.
+- 13 lamps without a counterpart are rows on the five blank lamps. Failure flags,
+  AEKRAN text and these rows are drawn on small quads in two draw calls.
+- J hides the stick. The flood lamps got a knob (`floodLights`), because no existing
+  control drove them. The airbrake key and its switch are one control.
+- Rig channel `o/snv` moved the cabin heat lever together with unrelated parts; the
+  code gives the lever its own channel. The rig file is unchanged.
+- ESTIMATED: throttle lever angles, ball gain, brake gauge scale, panel glow.
+
+Doubtful matches, for the user to judge
+- ALL ON bars (`elecAll`, `sysAll`): the painted frames round the switches.
+- `chute`: two buttons, release and jettison; both do the one existing command.
+- `ejectArm`: the red-brown loops at the front of the seat.
+- `clockButton`: the right crown of the clock. `compZero`: ВК / ОБНУЛ.
+- `gyroSel`: ИКВ ОСН / ЗАП. `adfMode`: КУР РСБН / АРК. `heatMode`: ХОЛ / АВТ / ГОР.
+- Flap buttons: front up, middle take-off, rear landing; the texture has no labels.
+- `startMode`: ЗАПУСК, ДВИГ ПРОКРУТКА and Э/УЗЕЛ positions.
+- `genDC` is generator 1 (−ТОКА), `genAC` generator 2 (~ТОКА).
+- Lamps: `IP-52.flaps1/2` for the flap lamps, `IP-52.cp` for gear in transit,
+  СБРОСЬ ОБОР for engine overheat.
+- 17 controls are fixed in the model and do not move when used: the two bars, flap
+  buttons, chute, five AFCS buttons, `compZero`, `masterCaution`, `clockButton`,
+  `ejectArm`, the throttle idle latch and the altimeter knob. The last two show on
+  the throttle and on the pressure drums.
+- Without a function, because the simulation has none: fuel shut-off guards, air
+  start, AFCS off, nosewheel brake, emergency oxygen, ARK channel, canopy pin.
 
 ### M4.3 — Damgarten airfield ☐
 
@@ -618,6 +653,8 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-25 | Sound: layered loops whose volume and pitch follow the simulation, mostly real recordings | One recording per state would jump audibly; layers change smoothly with RPM, power and speed. |
 | 2026-12-25 | Before any public release, settle the origin of the F-16 recordings or replace them | That project is GPL but does not say where each recording came from. |
 | 2026-12-25 | Cockpit revamp added as M4.2b, after sound and before the airfield | User's request: faults in the canopy, lamps and floor, and a better, more organised look. |
+| 2026-12-25 | Cockpit from the FlightGear 9-12, dark grey; DCS World pictures only as a reference for the mood | Complete, real layout under an open licence; the DCS cockpit itself may not be copied. |
+| 2026-12-25 | Cockpit may use 70k triangles on Low, total limit 230k | The exterior's 30k cost 1.3 ms per frame on the i3-N305, so about 3 ms is expected (ESTIMATED). |
 
 ## Log
 
@@ -688,4 +725,15 @@ Start only after M7, one at a time, each with its own plan.
   simulation, clicks for every cockpit control, volume settings, credits. 189
   tests and the build pass. Checked in headless Chromium on an i3-N305: all 45
   sounds load, 31 loops run, pause mutes, no console errors, 0.2-0.3 ms per frame,
-  60 fps. Sound and fps in the user's own browser still to be confirmed.
+  60 fps.
+- 2026-12-25 — M4.2 accepted by the user in play. fps in the user's own browser
+  still to be recorded.
+- 2026-12-25 — M4.2b built: FlightGear cockpit driven by the simulation, old
+  geometry removed, airbrake switch, brackets, stick key, flood lamps. 233 tests, the
+  gap check and the build pass. Pictures ahead, down, left, right, up and behind
+  agree with `preview.jpg`; the outside light makes the panels slightly lighter.
+  Production build, headless Chromium, 1280 × 720, i3-N305, no vsync, old → new
+  mean frame time: cold start 2.9 → 3.4 ms, airborne 2.7 → 3.6 ms (about 280-300
+  fps). When the processor throttles, both take 5.5-9 ms (115-180 fps). Whole
+  scene in the cockpit view: 87-93 draw calls, 150-155k triangles. fps in the
+  user's own browser still to be recorded.

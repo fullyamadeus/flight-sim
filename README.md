@@ -17,7 +17,7 @@ npm run build && npm run preview   # optimised build, use this for benchmarking
 ## Playing
 
 The game opens cold and dark on the apron. Press **K** for the kneeboard
-checklist (Russian or English; the next control blinks yellow), **H** for the
+checklist (Russian or English; amber corners mark the next control), **H** for the
 controls screen, **Esc** for the menu: cold start, quick start on the apron
 with the engines running, runway, airborne, benchmark, credits. **C** switches
 between the cockpit and the chase view. Metric units throughout.
@@ -27,7 +27,7 @@ is the pointer: put it on a control for its Russian and English name. Left
 click moves a switch to its next position or presses a button (held while the
 mouse button is down), right click moves it back; knobs turn up and down the
 same way and keep turning while held (Shift: ×10). The wheel zooms (**Z** zoom,
-**Y** centre). **U**, a middle click or **Esc** releases the cursor for the
+**Y** centre). **J** hides the stick, which covers part of the panel. **U**, a middle click or **Esc** releases the cursor for the
 kneeboard and menus. With the mouse as stick (**M**), hold **T** to look
 around. Mouse sensitivity is in the menu.
 Sound starts with the first click or key press; volumes and the pilot's

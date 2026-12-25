@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MIG29A } from '../../src/data/aircraft';
-import { COCKPIT, allLamps, scaleAngle } from '../../src/data/cockpit';
+import { COCKPIT, allLamps } from '../../src/data/cockpit';
 import { Switches } from '../../src/sim/sys/Switches';
 import { Electrical, Hydraulics } from '../../src/sim/sys/power';
 import { Starter } from '../../src/sim/sys/Starter';
@@ -248,18 +248,9 @@ describe('warnings', () => {
 describe('cockpit data', () => {
   const ac = new Aircraft(MIG29A);
   const controls = new Set(COCKPIT.controls.map((c) => c.id));
-  const panels = new Set(COCKPIT.panels.map((p) => p.id));
 
-  it('has unique ids, known panels and positions inside their panels', () => {
-    const ids = COCKPIT.controls.map((c) => c.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    const size = new Map(COCKPIT.panels.map((p) => [p.id, p.size]));
-    for (const c of [...COCKPIT.controls, ...COCKPIT.gauges, ...allLamps()]) {
-      expect(panels.has(c.panel), c.id).toBe(true);
-      const [w, h] = size.get(c.panel)!;
-      expect(Math.abs(c.at[0]), c.id).toBeLessThanOrEqual(w / 2);
-      expect(Math.abs(c.at[1]), c.id).toBeLessThanOrEqual(h / 2);
-    }
+  it('has unique ids', () => {
+    for (const list of [COCKPIT.controls, COCKPIT.gauges, allLamps()]) expect(new Set(list.map((c) => c.id)).size).toBe(list.length);
   });
 
   it('every control the systems code reads exists in the data', () => {
@@ -271,21 +262,9 @@ describe('cockpit data', () => {
 
   it('every TLP lamp has a condition, and every warning text belongs to a condition or event', () => {
     ac.sys.refreshConditions();
-    for (const l of COCKPIT.tlp.lamps) expect(ac.sys.cond.has(l.id), l.id).toBe(true);
+    for (const l of COCKPIT.tlp) expect(ac.sys.cond.has(l.id), l.id).toBe(true);
     const events = ['startFail', 'starterFail', 'canopyLost', 'engDamage'];
     for (const w of COCKPIT.warnings) expect(ac.sys.cond.has(w.id) || events.includes(w.id), w.id).toBe(true);
-  });
-
-  it('gauge marks match the aircraft data', () => {
-    const egt = COCKPIT.gauges.find((g) => g.id === 'egt')!.scales[0].marks!;
-    expect(egt[0][0]).toBe(MIG29A.engineStart.egtStartLimit_degC);
-    expect(egt[1][0]).toBe(MIG29A.engineStart.egtMaxLimit_degC);
-    const fuel = COCKPIT.gauges.find((g) => g.id === 'fuel')!.scales[0].marks!;
-    expect(fuel[0][0]).toBe(MIG29A.mass.lowFuelWarning);
-    const hyd = COCKPIT.gauges.find((g) => g.id === 'hyd')!.scales[0];
-    expect(hyd.marks![0][0]).toBe(MIG29A.hydraulics.accumulator_kgfcm2);
-    expect(hyd.bands![0][1]).toBe(MIG29A.hydraulics.failure_kgfcm2);
-    expect(scaleAngle(hyd.map, 0)).toBe(-135);
   });
 
   it('about 40 controls work, the rest are modelled but inert', () => {

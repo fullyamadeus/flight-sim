@@ -103,7 +103,7 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 #menu output { min-width: 3em; text-align: right; }
 #dot, #mouse-stick { position: fixed; left: 50%; top: 50%; pointer-events: none; border-radius: 50%; box-sizing: border-box; }
 #dot { width: 5px; height: 5px; margin: -2.5px; background: #e9eef0; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); opacity: 0.75; }
-#dot.on { background: #ffd23a; opacity: 1; }
+#dot.on { width: 13px; height: 13px; margin: -6.5px; background: none; border: 2px solid #fff1d6; opacity: 1; }
 #mouse-stick { width: 13px; height: 13px; margin: -6.5px; border: 1.5px solid rgba(150, 235, 160, 0.85); }
 #cursor-bar {
   position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 8px;

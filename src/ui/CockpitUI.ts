@@ -1,7 +1,7 @@
 import type { Bilingual } from '../data/cockpit';
 import type { Checklist } from '../sim/Checklist';
 import type { CrewAction } from '../sim/GroundCrew';
-import type { Hit } from '../render/cockpit/Picker';
+import type { Spot } from '../render/cockpit/spots';
 import type { AircraftSystems } from '../sim/sys/AircraftSystems';
 
 export type Lang = 'ru' | 'en';
@@ -109,7 +109,7 @@ export class CockpitUI {
   }
 
   /**
-   * Pointer overlays: the dot (bright on a control), the mouse-stick ring
+   * Pointer overlays: the dot (a ring on a control), the mouse-stick ring
    * (null = off), and the bar with buttons and a hint while the cursor is free.
    */
   pointer(s: { dot: boolean; onControl: boolean; stick: { x: number; y: number } | null; free: boolean }): void {
@@ -133,7 +133,7 @@ export class CockpitUI {
   }
 
   /** Tooltip for the item under the dot, at client position (x, y). */
-  tooltip(hit: Hit | null, x: number, y: number, sys: AircraftSystems): void {
+  tooltip(hit: Spot | null, x: number, y: number, sys: AircraftSystems): void {
     if (!hit) {
       this.tip.hidden = true;
       return;
@@ -149,9 +149,12 @@ export class CockpitUI {
       if (pos) extra = `${pos[0]} · ${pos[1]}`;
       else if (d.kind === 'knob') extra = String(+sys.sw.get(d.id).toFixed(2));
       if (!d.working) extra += `${extra ? ' — ' : ''}<i>not simulated</i>`;
+    } else if (hit.kind === 'inert') {
+      ({ ru, en } = hit.label);
+      extra = '<i>не используется · not used</i>';
     } else if (hit.kind === 'display') {
-      ru = hit.tipRu;
-      en = hit.tipEn;
+      ru = hit.def.tipRu;
+      en = hit.def.tipEn;
     } else {
       ru = hit.def.ru.replace(/\n/g, ' ');
       en = hit.def.en.replace(/\n/g, ' ');

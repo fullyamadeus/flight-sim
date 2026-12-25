@@ -1,4 +1,5 @@
 import licenceUrl from '../../data/aircraft/mig29a-exterior/LICENSE-GPL-3.0.txt?url';
+import cockpitLicenceUrl from '../../data/aircraft/mig29a-cockpit/LICENSE-GPL-3.0.txt?url';
 import soundMig29Url from '../../data/aircraft/mig29a-sound/GPL-3.0-mig29.txt?url';
 import soundF16Url from '../../data/aircraft/mig29a-sound/GPL-2.0-f16.txt?url';
 import { VOLUMES, loadSound, saveSound, type SoundSettings } from '../audio/settings';
@@ -141,6 +142,7 @@ ${row('Click on a knob', 'Turn it up (left) or down (right); hold to keep turnin
 ${row('Wheel', 'Zoom')}
 ${row('U · middle click', 'Release the cursor for the kneeboard and menus (Esc also does). Click in the view to look around again')}
 ${row('Z · Y', 'Zoom in / out · centre the view')}
+${row('J', 'Hide / show the control stick, which covers part of the panel. It still flies')}
 ${row('K', 'Kneeboard checklist (RU / EN, highlight of the next control, skip)')}
 ${row('\\', 'Ground crew: ground power, chocks (keys 1-4)')}
 ${row('I', 'Info overlay: status, controls and text warnings')}
@@ -166,8 +168,8 @@ ${row('Buttons 1-8', 'Brakes, gear, flaps, airbrake, trim down, trim up, chute, 
 </table>
 </div>
 <h2>Cold start</h2>
-<p>The default start is cold and dark on the apron. Open the kneeboard (<b>K</b>): with highlighting on, the next control
-blinks yellow. Put the centre dot on any control for its Russian and English names. The quick start (menu) begins on the apron with the engines running.</p>
+<p>The default start is cold and dark on the apron. Open the kneeboard (<b>K</b>): with highlighting on, amber corners
+mark the next control. Put the centre dot on any control for its Russian and English names. The quick start (menu) begins on the apron with the engines running.</p>
 <h2>First flight</h2>
 <ol>
 <li>From the runway start you are lined up with the engines at idle and flaps at take-off. Hold <b>Space</b>, hold <b>R</b> until 100 %, then release Space.</li>
@@ -191,6 +193,10 @@ const CREDITS_HTML = `
 <p>Changed 2026-12-25: converted to glTF, merged into one rigid-skinned mesh, grey and dark grey scheme repainted from the
 original base colours, shading template and shared livery detail, right stabilator axis corrected, main strut compression added.
 The rig, effects and build scripts for this model are under the same licence.</p>
+<h3>MiG-29A cockpit</h3>
+<p>From the same FlightGear MiG-29 (9-12), commit 7aefb8c. Authors: S. Salov, E. Laso Leon and contributors.
+Licence: GNU General Public License, version 3 or later (${link(cockpitLicenceUrl, 'full text')}). No warranty.</p>
+<p>Changed 2026-12-25: merged into one mesh and texture, hidden faces removed, simplified, gaps closed, repainted dark grey, corner shading baked.</p>
 <h3>Aircraft sound</h3>
 <p>Engine recordings: FlightGear MiG-29 (9-12), ${link('https://github.com/alexeijd/MiG-29_9-12', 'github.com/alexeijd/MiG-29_9-12')}, commit 7aefb8c,
 S. Salov and contributors. Licence: GNU GPL, version 3 or later (${link(soundMig29Url, 'full text')}).</p>

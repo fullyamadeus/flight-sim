@@ -175,16 +175,13 @@ export class Flaps {
 }
 
 // ---------------------------------------------------------------------------
-// Airbrake: toggled; blown back at high speed; inhibited with the gear down.
+// Airbrake: follows its switch; blown back at high speed; inhibited with the gear down.
 
 export class Airbrake {
+  /** Set from the cockpit switch every step. */
   commanded = false;
   position = 0;
   constructor(readonly transitTime: number, readonly blowbackIas: number) {}
-
-  toggle(): void {
-    this.commanded = !this.commanded;
-  }
 
   /** Inhibited when the gear is not up (source: DCS manual) or above the blow-back speed. */
   inhibited(gearUp: boolean, ias: number): boolean {

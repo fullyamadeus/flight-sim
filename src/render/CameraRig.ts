@@ -4,7 +4,11 @@ import type { PoseSnapshot } from '../sim/Simulation';
 export type CameraMode = 'cockpit' | 'chase';
 
 /** Default head pitch: a little down, so the HUD and the top of the panel are in view. */
-const DEFAULT_PITCH = -0.16;
+const DEFAULT_PITCH = (-12 * Math.PI) / 180;
+/** Head turn limits, rad: 150° to each side, 75° up, 70° down. */
+const YAW_MAX = (150 * Math.PI) / 180;
+const PITCH_UP = (75 * Math.PI) / 180;
+const PITCH_DOWN = (70 * Math.PI) / 180;
 
 /**
  * Cockpit: eye point fixed in the airframe, looking along the nose.
@@ -48,8 +52,8 @@ export class CameraRig {
 
   /** Turns the head by (dYaw, dPitch) rad, within the limits of a strapped-in pilot. */
   look(dYaw: number, dPitch: number): void {
-    this.headYaw = Math.max(-2.6, Math.min(2.6, this.headYaw + dYaw));
-    this.headPitch = Math.max(-1.25, Math.min(1.3, this.headPitch + dPitch));
+    this.headYaw = Math.max(-YAW_MAX, Math.min(YAW_MAX, this.headYaw + dYaw));
+    this.headPitch = Math.max(-PITCH_DOWN, Math.min(PITCH_UP, this.headPitch + dPitch));
   }
 
   centre(): void {

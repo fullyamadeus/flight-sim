@@ -140,10 +140,7 @@ export class Aircraft {
       const s = this.flaps.selected;
       sw.onMove(s === 'up' ? 'flapsUp' : s === 'takeoff' ? 'flapsTo' : 'flapsLdg', s === 'up');
     }
-    if (c.airbrake) {
-      this.airbrake.toggle();
-      sw.onMove('airbrake', !this.airbrake.commanded);
-    }
+    if (c.airbrake) sw.step('airbrake', 1);
     if (c.chute) sw.tap('chute');
     if (c.canopy) sw.set('canopy', sw.get('canopy') === 2 ? 0 : 2);
     if (c.lights) sw.set('landLights', (sw.get('landLights') + 1) % 3);

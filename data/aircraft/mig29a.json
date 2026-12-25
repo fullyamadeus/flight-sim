@@ -11,8 +11,7 @@
     "wingArea": { "v": 38.0, "src": "WP", "note": "AW: 38.0 m2" },
     "span": { "v": 11.36, "src": "WP", "note": "AW agrees" },
     "length": { "v": 17.32, "src": "WP", "note": "AW agrees" },
-    "meanChord": { "v": 3.345, "src": "DERIVED", "note": "wingArea / span" },
-    "cockpitEye": { "v": [0, 1.05, -5.6], "src": "ESTIMATED", "note": "pilot eye point relative to CG" }
+    "meanChord": { "v": 3.345, "src": "DERIVED", "note": "wingArea / span" }
   },
 
   "mass": {

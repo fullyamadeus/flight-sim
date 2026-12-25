@@ -34,6 +34,7 @@ export type AppAction =
   | 'info'
   | 'viewCentre'
   | 'zoom'
+  | 'hideStick'
   | 'freeCursor'
   | 'mouseLook'
   | 'lookLeft'
@@ -73,6 +74,7 @@ export const DEFAULT_BINDINGS: Record<string, Action> = {
   KeyI: 'info',
   KeyY: 'viewCentre',
   KeyZ: 'zoom',
+  KeyJ: 'hideStick',
   KeyU: 'freeCursor',
   KeyT: 'mouseLook',
   ArrowLeft: 'lookLeft',
@@ -82,7 +84,7 @@ export const DEFAULT_BINDINGS: Record<string, Action> = {
 };
 
 const APP_ACTIONS = new Set<Action>([
-  'camera', 'mouseStick', 'pause', 'reset', 'help', 'menu', 'kneeboard', 'crew', 'info', 'viewCentre', 'zoom', 'freeCursor', 'mouseLook',
+  'camera', 'mouseStick', 'pause', 'reset', 'help', 'menu', 'kneeboard', 'crew', 'info', 'viewCentre', 'zoom', 'hideStick', 'freeCursor', 'mouseLook',
   'lookLeft', 'lookRight', 'lookUp', 'lookDown',
 ]);
 

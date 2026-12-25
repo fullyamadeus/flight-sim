@@ -7,12 +7,13 @@ import { exteriorRest, type ExteriorState } from '../src/sim/Exterior';
 import type { Simulation } from '../src/sim/Simulation';
 
 /** Loads the real GLB with three's loader. Node cannot decode images, so the textures are left out. */
-export async function loadScene(): Promise<Object3D> {
-  const file = await (await fetch(glb)).arrayBuffer();
+export async function loadScene(url: string = glb): Promise<Object3D> {
+  const file = await (await fetch(url)).arrayBuffer();
   const n = new DataView(file).getUint32(12, true);
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 20, n)));
   delete json.images;
   delete json.textures;
+  delete json.extensionsRequired; // WebP pictures, left out as well
   for (const m of json.materials) delete m.pbrMetallicRoughness.baseColorTexture;
   // Same length as before, padded with spaces, so the headers stay valid.
   const text = new TextEncoder().encode(JSON.stringify(json));

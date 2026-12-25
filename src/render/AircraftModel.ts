@@ -55,6 +55,16 @@ export class AircraftModel {
     return new AircraftModel(gltf.scene, tex);
   }
 
+  /** The model's textures by material name; the cockpit's outer skin uses them too. */
+  textures(): Map<string, Texture> {
+    const out = new Map<string, Texture>();
+    this.group.traverse((o) => {
+      const m = o instanceof Mesh ? (o.material as MeshStandardMaterial) : null;
+      if (m?.map) out.set(m.name, m.map);
+    });
+    return out;
+  }
+
   /** Draws everything once, so that shaders and textures are ready before the first switch to the chase view. */
   warmUp(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera): void {
     const saved: [Object3D, boolean, boolean][] = [];

@@ -1,6 +1,8 @@
 import { Quaternion, Vector3 } from 'three';
 import { FixedStepLoop } from '../core/FixedStepLoop';
 import { MIG29A } from '../data/aircraft';
+import { COCKPIT } from '../data/cockpit';
+import { EXTERIOR } from '../data/exterior';
 import { MAP } from '../data/map';
 import { Keyboard } from '../input/Keyboard';
 import { GamepadReader } from '../input/Gamepad';
@@ -14,9 +16,8 @@ import { Checklist, type ProbeRoot } from '../sim/Checklist';
 import { World, WIDTH, HEIGHT } from '../render/World';
 import { AircraftModel } from '../render/AircraftModel';
 import { CameraRig } from '../render/CameraRig';
-import { CockpitModel } from '../render/cockpit/CockpitModel';
-import { panelPoint } from '../render/cockpit/layout';
-import { Picker, type Hit } from '../render/cockpit/Picker';
+import { CockpitModel, EYE } from '../render/cockpit/CockpitModel';
+import type { Spot } from '../render/cockpit/spots';
 import { Hud, HudData } from '../render/Hud';
 import { hudFromSim } from './hudData';
 import { Menu } from '../ui/Menu';
@@ -43,16 +44,19 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   const [model] = await Promise.all([AircraftModel.load(), soundReady]);
   world.scene.add(model.group, model.shadow);
   model.warmUp(world.renderer, world.scene, world.camera);
-  const rig = new CameraRig(MIG29A.geometry.cockpitEye);
-  const cockpit = new CockpitModel(rig.fovCockpit, WIDTH / HEIGHT);
-  const picker = new Picker(cockpit.layout);
+  // The cockpit shares the exterior model's frame, so one offset places both.
+  const [ox, oy, oz] = EXTERIOR.offset;
+  const rig = new CameraRig([EYE.x + ox, EYE.y + oy, EYE.z + oz]);
+  const cockpit = await CockpitModel.load(model.textures(), rig.fovCockpit, WIDTH / HEIGHT);
+  cockpit.warmUp(world.renderer);
   const hud = new Hud(parent, WIDTH, HEIGHT);
   const list = new Checklist();
   const ui = new CockpitUI(parent, list);
   const sys = () => sim.aircraft.sys;
+  const corner = new Vector3();
   const sound = new Sound();
   const listener: Listener = { interior: true, camDist: 0, camFront: 0 };
-  if (import.meta.env.DEV) Object.assign(window, { sim, rig, world, model, audio, sound }); // for debugging in the browser console
+  if (import.meta.env.DEV) Object.assign(window, { sim, rig, world, model, cockpit, hud, audio, sound }); // for debugging in the browser console
   const root = (): ProbeRoot => ({ sw: sys().sw.pos, sys: sys(), ac: sim.aircraft, sim });
 
   const kb = new Keyboard();
@@ -98,15 +102,15 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   /** A new flight has a new aircraft: listen to its controls, forget the sound state of the last one. */
   function connectSound(): void {
     sound.reset(sim);
-    sys().sw.onMove = (id, back) => audio.click(cockpit.layout.controls.find((c) => c.id === id)?.click ?? 'toggle', panOf(id), back);
+    sys().sw.onMove = (id, back) => audio.click(COCKPIT.controls.find((c) => c.id === id)?.click ?? 'toggle', panOf(id), back);
   }
 
-  /** Where a control sits across the view, −1 left .. 1 right. Controls that are not on a panel: centre. */
+  /** Where a control sits across the view, −1 left .. 1 right. Things that are not in the cockpit model: centre. */
   function panOf(id: string): number {
-    const c = cockpit.layout.controls.find((d) => d.id === id);
-    if (!c || rig.mode !== 'cockpit') return 0;
+    const spot = cockpit.spots.find(id);
+    if (!spot || rig.mode !== 'cockpit') return 0;
     const cam = cockpit.camera;
-    const p = panelPoint(cockpit.layout.panels.get(c.panel)!, c.at[0], c.at[1]).applyMatrix4(cam.matrixWorldInverse);
+    const p = cockpit.spots.boxOf(spot).getCenter(corner).applyMatrix4(cam.matrixWorldInverse);
     const half = Math.tan((cam.fov / 2) * DEG) * cam.aspect;
     return p.z < 0 ? Math.max(-1, Math.min(1, p.x / (-p.z * half))) : Math.sign(p.x);
   }
@@ -180,6 +184,9 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
       case 'zoom':
         rig.toggleZoom();
         break;
+      case 'hideStick':
+        cockpit.setStickVisible(!cockpit.stickVisible);
+        break;
       case 'freeCursor':
         if (captured()) freeCursor();
         else capture();
@@ -194,7 +201,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   // ordinary cursor for the kneeboard and menus; a click in the view captures.
 
   const canvas = world.renderer.domElement;
-  let hover: Hit | null = null;
+  let hover: Spot | null = null;
   /** The menu took the cursor from a captured view: give it back when the menu closes. */
   let recapture = false;
 
@@ -262,10 +269,29 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   );
 
   /** What is under the dot. */
-  function pickNow(): Hit | null {
-    if (rig.mode !== 'cockpit') return null;
-    cockpit.camera.updateMatrixWorld();
-    return picker.pick(cockpit.camera, 0, 0);
+  function pickNow(): Spot | null {
+    return rig.mode === 'cockpit' ? cockpit.pick() : null;
+  }
+
+  /** Corner brackets around a spot, if it is in view. */
+  function bracket(spot: Spot, color: string, alpha: number): void {
+    const b = cockpit.spots.boxOf(spot);
+    let l = Infinity;
+    let t = Infinity;
+    let r = -Infinity;
+    let d = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(cockpit.camera.matrixWorldInverse);
+      if (corner.z > -cockpit.camera.near) return; // beside or behind the head
+      corner.applyMatrix4(cockpit.camera.projectionMatrix);
+      const x = (corner.x * 0.5 + 0.5) * WIDTH;
+      const y = (-corner.y * 0.5 + 0.5) * HEIGHT;
+      l = Math.min(l, x);
+      r = Math.max(r, x);
+      t = Math.min(t, y);
+      d = Math.max(d, y);
+    }
+    if (r > 0 && l < WIDTH && d > 0 && t < HEIGHT) hud.brackets([l, t, r, d], color, alpha);
   }
 
   // ---------------------------------------------------------------------------
@@ -274,7 +300,6 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   const exterior = exteriorRest();
   const sunBody = new Vector3();
   const inv = new Quaternion();
-  const corner = new Vector3();
   const toCamera = new Vector3();
   const nose = new Vector3();
   const clip: { x: number; y: number }[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }));
@@ -345,8 +370,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
       cam.quaternion.copy(rig.head);
       cam.updateMatrixWorld();
       sunBody.copy(SUN).applyQuaternion(inv.copy(pose.orientation).invert());
-      const next = ui.highlight ? (list.current?.control ?? null) : null;
-      cockpit.update(sim, sunBody, now / 1000, next);
+      cockpit.update(sim, sunBody, now / 1000, dt);
       r.autoClear = false;
       r.clearDepth();
       r.render(cockpit.scene, cam);
@@ -359,6 +383,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
       hover = null;
       ui.tooltip(null, 0, 0, sys());
     }
+    const next = inCockpit && ui.highlight && list.current?.control ? cockpit.spots.find(list.current.control) : undefined;
     ui.pointer({
       dot: inCockpit && captured(),
       onControl: hover?.kind === 'control',
@@ -391,6 +416,8 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
       world.camera,
       rig.orientation,
     );
+    if (hover?.kind === 'control' && hover !== next) bracket(hover, '#fff1d6', 1);
+    if (next) bracket(next, '#ffb43a', 0.6 + 0.4 * Math.sin((now / 1000) * 2 * Math.PI)); // one pulse per second
     ui.update(sys(), sim.crew.message, sim.time, now);
   }
   requestAnimationFrame((t) => {

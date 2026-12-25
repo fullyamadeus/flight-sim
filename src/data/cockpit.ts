@@ -1,20 +1,11 @@
 import raw from '../../data/aircraft/mig29a-cockpit.json';
 
-type V3 = [number, number, number];
-type V2 = [number, number];
+export type V3 = [number, number, number];
+export type BoxDef = [V3, V3];
 
 export interface Bilingual {
   ru: string;
   en: string;
-}
-
-export interface PanelDef {
-  id: string;
-  centre: V3;
-  size: V2;
-  n: V3;
-  up: V3;
-  color: string;
 }
 
 /** What a control sounds like when it moves. */
@@ -31,10 +22,28 @@ export type ClickKind = 'toggle' | 'button' | 'knob' | 'guard' | 'lever';
  */
 export type ControlKind = 'toggle' | 'lever' | 'button' | 'knob' | 'frame' | 'guard' | 'throttle' | 'lampButton';
 
+/** Where a control is on the 3D cockpit, and how it moves there. */
+export interface ModelRef {
+  /** Id in cockpit-controls.json; none = `box` alone. */
+  control?: string;
+  /** Tells two model controls with one id apart. */
+  panel?: string;
+  /** One zone of the model control instead of the whole of it. */
+  zone?: number;
+  /** Click area where the model has none. */
+  box?: BoxDef;
+  /** Joint the box moves with. */
+  carrier?: string;
+  /** Rig channel, if it is not the control id. */
+  channel?: string;
+  /** Channel value per position; for a knob [at minimum, at maximum]. None: nothing moves, or the instruments drive it. */
+  values?: number[];
+  /** Further click areas of the same control. */
+  also?: ModelRef[];
+}
+
 export interface ControlDef {
   id: string;
-  panel: string;
-  at: V2;
   kind: ControlKind;
   click: ClickKind;
   working: boolean;
@@ -47,70 +56,46 @@ export interface ControlDef {
   range?: [number, number, number];
   wrap?: boolean;
   group?: string[];
-  span?: number;
   guard?: string;
   guards?: string;
-  style?: string;
+  model: ModelRef;
   cold: number;
   ready: number;
 }
 
 export type LampColor = 'red' | 'green' | 'amber' | 'white' | 'gear' | 'flag';
 
+/** Exactly one of `lamp`, `plate` and `quad`. */
 export interface LampDef {
   id: string;
-  panel: string;
-  at: V2;
-  size: V2;
   color: LampColor;
   ru: string;
   en: string;
-  button?: string;
-}
-
-export interface ScaleDef {
-  /** Piecewise-linear value → angle (deg clockwise from 12 o'clock). */
-  map: V2[];
-  radius?: number;
-  pivot?: V2;
-  major: number;
-  minor: number;
-  label: number;
-  labelDiv: number;
-  ticks?: number[];
-  labels?: number[];
-  bands?: [number, number, string][];
-  marks?: [number, string][];
-  skipLast?: boolean;
-  skipZeroLabel?: boolean;
-  from?: number;
-}
-
-export interface NeedleDef {
-  value: string;
-  /** Index into scales; −1 = raw angle in degrees. */
-  scale: number;
-  len: number;
-  color?: string;
-  width?: number;
-  wrap?: number;
-  pivot?: V2;
-  tag?: string;
-  style?: string;
+  /** Lamp of the rig. */
+  lamp?: string;
+  /** A row painted on one of the model's five blank lamps. */
+  plate?: { lamp: string; row: number; rows: number };
+  /** A failure flag on an instrument. */
+  quad?: { centre: V3; size: [number, number] };
 }
 
 export interface GaugeDef {
   id: string;
-  panel: string;
-  at: V2;
-  r: number;
-  type?: 'adi' | 'hsi';
+  /** Bus it needs; null = mechanical or self-generating. */
   power: 'dc' | 'ac' | null;
   ru: string;
   en: string;
-  text?: string;
-  scales: ScaleDef[];
-  needles: NeedleDef[];
+  box: BoxDef;
+}
+
+export interface DisplayDef {
+  id: string;
+  /** Corners: top left, top right, bottom right, bottom left. */
+  quad: [V3, V3, V3, V3];
+  ru: string;
+  en: string;
+  tipRu: string;
+  tipEn: string;
 }
 
 export interface WarningDef {
@@ -121,13 +106,14 @@ export interface WarningDef {
 }
 
 export interface CockpitData {
-  panels: PanelDef[];
-  titles: { panel: string; at: V2; ru: string }[];
   controls: ControlDef[];
   lamps: LampDef[];
-  tlp: { panel: string; origin: V2; pitch: V2; columns: number; size: V2; lamps: { id: string; color: LampColor; ru: string; en: string }[] };
-  displays: { id: string; panel: string; at: V2; size: V2; ru: string; en: string; tipRu: string; tipEn: string }[];
+  /** The warning-lamp panel (табло). */
+  tlp: LampDef[];
   gauges: GaugeDef[];
+  displays: DisplayDef[];
+  /** Names of the model controls that do nothing here, by model id. */
+  inert: Record<string, Bilingual>;
   warnings: WarningDef[];
   voice: Record<'seeAekran' | 'test', Bilingual>;
   aekranText: Record<'selfTest' | 'ready', Bilingual>;
@@ -135,30 +121,4 @@ export interface CockpitData {
 
 export const COCKPIT = raw as unknown as CockpitData;
 
-/** Every lamp, the TLP grid expanded to panel positions. */
-export function allLamps(c: CockpitData = COCKPIT): LampDef[] {
-  const t = c.tlp;
-  const grid = t.lamps.map((l, i): LampDef => ({
-    id: l.id,
-    panel: t.panel,
-    at: [t.origin[0] + (i % t.columns) * t.pitch[0], t.origin[1] + Math.floor(i / t.columns) * t.pitch[1]],
-    size: t.size,
-    color: l.color,
-    ru: l.ru,
-    en: l.en,
-  }));
-  return [...c.lamps, ...grid];
-}
-
-/** Value of a piecewise-linear scale at `v`, clamped. */
-export function scaleAngle(map: readonly V2[], v: number): number {
-  if (v <= map[0][0]) return map[0][1];
-  for (let i = 1; i < map.length; i++) {
-    if (v <= map[i][0]) {
-      const [x0, a0] = map[i - 1];
-      const [x1, a1] = map[i];
-      return a0 + ((v - x0) / (x1 - x0)) * (a1 - a0);
-    }
-  }
-  return map[map.length - 1][1];
-}
+export const allLamps = (c: CockpitData = COCKPIT): LampDef[] => [...c.lamps, ...c.tlp];

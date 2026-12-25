@@ -30,6 +30,18 @@ Third-party code and assets, with licences. Only free licences are allowed.
 - If the game is given to others or published, its source must be released under
   GPL-3.0 or later (see the decision in `docs/PLAN.md`).
 
+### MiG-29A cockpit — GPL-3.0-or-later
+
+- Files: `data/aircraft/mig29a-cockpit/` (model, rig, click areas, licence text),
+  `src/render/cockpit/cockpitRig.ts`, `tools/mig29a/cockpit/`,
+  `docs/m4.2b-cockpit/`.
+- FlightGear MiG-29 (9-12), <https://github.com/alexeijd/MiG-29_9-12>, commit
+  7aefb8c, S. Salov, E. Laso Leon and contributors.
+- Licence: GNU GPL version 3 or later, full text in
+  `data/aircraft/mig29a-cockpit/LICENSE-GPL-3.0.txt`.
+- Changed 2026-12-25: merged into one mesh and texture, hidden faces removed,
+  simplified, gaps closed, repainted dark grey, corner shading baked.
+
 ### Aircraft sound — GPL
 
 - Files: `data/aircraft/mig29a-sound/` (45 sounds, loop points, licence texts),

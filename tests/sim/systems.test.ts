@@ -91,7 +91,7 @@ describe('Flaps', () => {
 describe('Airbrake', () => {
   it('extends in 3 s with the gear up, and stays in with the gear down or above blow-back', () => {
     const a = new Airbrake(3, 277);
-    a.toggle();
+    a.commanded = true;
     hold((dt) => a.step(dt, false, 100), 4);
     expect(a.position).toBe(0);
     hold((dt) => a.step(dt, true, 100), 1.5);

@@ -130,7 +130,7 @@ export class ProcedurePilot {
 
   /** Red TLP lamps lit now. */
   redLamps(): string[] {
-    const red = this.sys.cockpit.tlp.lamps.filter((l) => l.color === 'red').map((l) => l.id);
+    const red = this.sys.cockpit.tlp.filter((l) => l.color === 'red').map((l) => l.id);
     return red.filter((id) => this.sys.lamp(id).on);
   }
 }

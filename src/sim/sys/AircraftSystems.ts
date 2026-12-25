@@ -82,7 +82,7 @@ export class AircraftSystems {
     this.afcs = new Afcs(d.avionics);
     this.canopy = new Canopy(d.canopy);
     for (const w of cockpit.warnings) this.warningDefs.set(w.id, w);
-    this.red = new Set(cockpit.tlp.lamps.filter((l) => l.color === 'red').map((l) => l.id));
+    this.red = new Set(cockpit.tlp.filter((l) => l.color === 'red').map((l) => l.id));
     this.tlp = new Annunciators(this.red);
     this.aekran = new Aekran(this.warningDefs, d.avionics.aekranTestTime, cockpit.aekranText);
     this.sw.onEvent = (name) => this.events.set(name, this.time);
@@ -318,6 +318,7 @@ export class AircraftSystems {
     const util = this.hyd.utilityFactor;
     ac.gear.step(dt, util);
     ac.flaps.step(dt * util, ac.ias);
+    ac.airbrake.commanded = sw.on('airbrake');
     // The airbrake retracts on an electrical failure (DCS).
     ac.airbrake.step(dt * util, ac.gear.state === 'up' && dc, ac.ias);
     ac.chute.step(dt, ac.ias);

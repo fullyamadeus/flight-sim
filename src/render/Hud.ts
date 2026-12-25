@@ -237,6 +237,32 @@ export class Hud {
     return { x: (this.p.x * 0.5 + 0.5) * this.width, y: (-this.p.y * 0.5 + 0.5) * this.height, ok: this.p.z < 1 && this.p.z > -1 };
   }
 
+  /**
+   * Corner brackets around something in the cockpit, on top of the last
+   * `draw`: `box` in pixels (left, top, right, bottom).
+   */
+  brackets(box: readonly [number, number, number, number], color: string, alpha: number): void {
+    const g = this.g;
+    const [l, t, r, b] = box;
+    const arm = Math.max(5, Math.min(14, Math.min(r - l, b - t) * 0.3));
+    g.save();
+    g.globalAlpha = alpha;
+    g.beginPath();
+    for (const [x, y, sx, sy] of [[l, t, 1, 1], [r, t, -1, 1], [r, b, -1, -1], [l, b, 1, -1]]) {
+      g.moveTo(x + sx * arm, y);
+      g.lineTo(x, y);
+      g.lineTo(x, y + sy * arm);
+    }
+    // A dark edge keeps them readable on light parts.
+    g.lineWidth = 4;
+    g.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+    g.stroke();
+    g.lineWidth = 2;
+    g.strokeStyle = color;
+    g.stroke();
+    g.restore();
+  }
+
   private drawConformal(h: HudData, camera: PerspectiveCamera, _q: Quaternion, ax: number, ay: number, aw: number, ah: number): void {
     const g = this.g;
     const hr = (h.heading * Math.PI) / 180;
