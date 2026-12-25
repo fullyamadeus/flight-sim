@@ -39,6 +39,12 @@ export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData):
   if (a.limiterActive) h.warnings.push('LIMIT');
   if (a.fuel < a.data.mass.lowFuelWarning) h.warnings.push('LOW FUEL');
   if (a.flaps.blownUp) h.warnings.push('FLAPS OVERSPEED');
+  if (sim.ground.tailScrape) h.warnings.push('TAIL SCRAPE');
+  if (!a.weightOnWheels && a.gear.state !== 'down' && a.heightAboveGround < 150 && a.velocity.y < -1 && a.ias < 400 / 3.6) h.warnings.push('GEAR');
+  if (a.weightOnWheels && sim.ground.touchdowns > 0 && a.ias > 5) {
+    const g = sim.ground;
+    h.warnings.push(`TOUCHDOWN ${Math.round(g.lastTouchdownIas * 3.6)} km/h · ${g.lastTouchdownSink.toFixed(1)} m/s · α ${(g.lastTouchdownAoa * RAD).toFixed(1)}°`);
+  }
   if (h.afterburner[0] || h.afterburner[1]) h.throttle += ' — AB LIT';
   h.message = a.crashed ? `${a.crashed} — Backspace to reset` : null;
   h.velocity.copy(a.velocity);

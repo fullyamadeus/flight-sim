@@ -37,7 +37,7 @@ export function createPlaceholderAirframe(): Mesh {
   for (const x of [-1.05, 1.05]) {
     const nac = new CylinderGeometry(0.62, 0.55, 9.5, 10);
     nac.rotateX(Math.PI / 2);
-    nac.translate(x, -0.35, 3.3);
+    nac.translate(x, 0.2, 3.3);
     parts.push(nac);
   }
   // Wing: swept trapezoid planform, extruded thin.

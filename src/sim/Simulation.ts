@@ -6,6 +6,8 @@ import { Aircraft } from './Aircraft';
 import { DEG, KMH } from './units';
 import { atmosphere, tasFromCas } from './atmosphere';
 import { trimLevel } from './trim';
+import { GearGround } from './GroundModel';
+import { neutralFrame } from '../input/PilotInput';
 
 export type StartKind = 'runway' | 'airborne';
 
@@ -18,6 +20,7 @@ export interface PoseSnapshot {
 /** World + aircraft, stepped at a fixed rate. Pure logic: no DOM, no rendering. */
 export class Simulation {
   aircraft!: Aircraft;
+  ground!: GearGround;
   readonly prev: PoseSnapshot = { position: new Vector3(), orientation: new Quaternion() };
   time = 0;
   startKind: StartKind = 'runway';
@@ -43,6 +46,7 @@ export class Simulation {
   start(kind: StartKind): void {
     this.startKind = kind;
     this.aircraft = new Aircraft(this.data);
+    this.ground = new GearGround(this.map, this.groundHeight);
     const a = this.aircraft;
     const { threshold, dir, elevation } = this.runwayFrame();
     if (kind === 'runway') {
@@ -51,7 +55,13 @@ export class Simulation {
       a.position.y = elevation - this.data.gear.left[1];
       a.orientation.setFromAxisAngle(new Vector3(0, 1, 0), -s.heading_deg * DEG);
       a.flaps.setImmediate(s.flaps);
-      a.held = true; // M2 step 2: no ground model yet
+      // Let the struts settle under the aircraft's weight, brakes on, before handing over.
+      const f = neutralFrame();
+      f.brake = 1;
+      for (let i = 0; i < 240; i++) a.step(1 / 120, f, this.ground);
+      a.velocity.set(0, 0, 0);
+      a.rates.set(0, 0, 0);
+      this.ground.touchdowns = 0;
     } else {
       const s = this.map.starts.airborne;
       const centre = new Vector3(this.map.runway.centre[0], elevation, this.map.runway.centre[1]);
@@ -80,8 +90,12 @@ export class Simulation {
   step(dt: number, c: ControlFrame): void {
     this.snapshot();
     const a = this.aircraft;
-    a.heightAboveGround = a.position.y + this.data.gear.left[1] - this.groundHeight(a.position.x, a.position.z);
-    a.step(dt, c, null);
+    if (a.crashed) {
+      a.velocity.set(0, 0, 0);
+      a.rates.set(0, 0, 0);
+      return;
+    }
+    a.step(dt, c, this.ground);
     this.time += dt;
   }
 

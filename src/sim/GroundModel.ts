@@ -1,0 +1,215 @@
+import { Vector3 } from 'three';
+import type { MapData } from '../data/map';
+import type { Aircraft, GroundModel } from './Aircraft';
+import { DEG } from './units';
+import { clamp } from './table';
+
+export interface Surface {
+  height: number;
+  paved: boolean;
+}
+
+/** Ultimate load factor: 1.5 × the +9 g limit (ESTIMATED: usual 1.5 safety factor, not a cited MiG-29 figure). */
+export const ULTIMATE_G = 13.5;
+
+const WHEEL_NAMES = ['nose', 'left', 'right'] as const;
+const CONTACT_NAMES = ['nose', 'forward fuselage', 'belly', 'nozzles', 'left wingtip', 'right wingtip', 'left stabilator', 'right stabilator'];
+
+/**
+ * Landing gear and airframe contact with the ground.
+ *
+ * Each wheel is a vertical spring-damper strut at its contact point with
+ * tyre friction: rolling resistance plus brakes along the wheel, a stiff
+ * saturating side force across it, limited to a friction circle. The nose
+ * wheel steers with the pedals. Airframe points touching the ground end the
+ * flight, except a light nozzle scrape.
+ */
+export class GearGround implements GroundModel {
+  /** Wheel loads from the last step, N. */
+  readonly load = [0, 0, 0];
+  readonly compression = [0, 0, 0];
+  private readonly inContact = [false, false, false];
+  /** Sink rate at the last touchdown of the main wheels, m/s. */
+  lastTouchdownSink = 0;
+  lastTouchdownIas = 0;
+  lastTouchdownAoa = 0;
+  touchdowns = 0;
+  noseSteer = 0; // rad
+  tailScrape = false;
+  onPaved = true;
+  private readonly runwayDir: Vector3;
+  private readonly runwayElev: number;
+
+  private readonly p = new Vector3();
+  private readonly r = new Vector3();
+  private readonly vc = new Vector3();
+  private readonly f = new Vector3();
+  private readonly fwd = new Vector3();
+  private readonly right = new Vector3();
+  private readonly up = new Vector3(0, 1, 0);
+
+  constructor(
+    private readonly map: MapData,
+    private readonly terrain: (x: number, z: number) => number,
+  ) {
+    const h = map.runway.heading_deg * DEG;
+    this.runwayDir = new Vector3(Math.sin(h), 0, -Math.cos(h));
+    this.runwayElev = terrain(map.runway.centre[0], map.runway.centre[1]) + map.runway.surfaceOffset;
+  }
+
+  /** Runway-relative coordinates: along the heading from the centre, and to the right. */
+  runwayCoords(x: number, z: number): { along: number; across: number } {
+    const dx = x - this.map.runway.centre[0];
+    const dz = z - this.map.runway.centre[1];
+    const d = this.runwayDir;
+    return { along: dx * d.x + dz * d.z, across: dx * -d.z + dz * d.x };
+  }
+
+  onRunway(x: number, z: number, margin = 0): boolean {
+    const { along, across } = this.runwayCoords(x, z);
+    const rw = this.map.runway;
+    return Math.abs(along) <= rw.length / 2 + margin && Math.abs(across) <= rw.width / 2 + margin;
+  }
+
+  surface(x: number, z: number, out: Surface = { height: 0, paved: false }): Surface {
+    const rw = this.map.runway;
+    const { along, across } = this.runwayCoords(x, z);
+    const tw = this.map.taxiway;
+    const onRw = Math.abs(along) <= rw.length / 2 && Math.abs(across) <= rw.width / 2;
+    const onTw = Math.abs(along) <= tw.length / 2 && Math.abs(across - tw.offset) <= tw.width / 2;
+    if (onRw || onTw) {
+      out.height = this.runwayElev;
+      out.paved = true;
+    } else {
+      out.height = this.terrain(x, z);
+      out.paved = false;
+    }
+    return out;
+  }
+
+  apply(ac: Aircraft, _dt: number, force: Vector3, moment: Vector3): void {
+    const g = ac.data.gear;
+    const gearDown = ac.gear.downLocked;
+    const pts = [g.nose, g.left, g.right];
+    const surf: Surface = { height: 0, paved: true };
+    let wow = false;
+    let lowest = Infinity;
+
+    // Ground speed for steering authority.
+    const gs = Math.hypot(ac.velocity.x, ac.velocity.z);
+    const [s0, s1] = g.noseSteerFadeSpeed;
+    const steerMax = (g.noseSteerLow_deg + (g.noseSteerHigh_deg - g.noseSteerLow_deg) * clamp((gs - s0) / (s1 - s0), 0, 1)) * DEG;
+    this.noseSteer = ac.stick.yaw * steerMax;
+
+    // Rates in the three.js body frame for contact-point velocities.
+    const w = ac.rates;
+    const wb = this.r.set(w.y, -w.z, -w.x).applyQuaternion(ac.orientation); // world-frame angular velocity
+
+    for (let i = 0; i < 3; i++) {
+      const [bx, by, bz] = pts[i];
+      this.p.set(bx, by, bz).applyQuaternion(ac.orientation);
+      const arm = this.f.copy(this.p);
+      this.p.add(ac.position);
+      this.surface(this.p.x, this.p.z, surf);
+      lowest = Math.min(lowest, this.p.y - surf.height);
+      if (i === 1) this.onPaved = surf.paved;
+      const depth = surf.height - this.p.y;
+      if (!gearDown || depth <= 0) {
+        this.load[i] = 0;
+        this.compression[i] = 0;
+        this.inContact[i] = false;
+        continue;
+      }
+      // Contact point velocity: v + ω × r.
+      this.vc.copy(wb).cross(arm).add(ac.velocity);
+      const sink = -this.vc.y;
+      if (!this.inContact[i] && i > 0) {
+        this.lastTouchdownSink = Math.max(i === 2 ? this.lastTouchdownSink : 0, sink);
+        if (i === 1 || !this.inContact[1]) {
+          this.lastTouchdownIas = ac.ias;
+          this.lastTouchdownAoa = ac.alpha;
+          this.touchdowns++;
+        }
+        if (sink > g.maxSinkRate) {
+          ac.crashed = `Hard landing: gear collapsed at ${sink.toFixed(1)} m/s sink`;
+          return;
+        }
+      }
+      this.inContact[i] = true;
+      const k = i === 0 ? g.noseStiffness : g.mainStiffness;
+      const c = i === 0 ? g.noseDamping : g.mainDamping;
+      let n = k * depth + c * sink;
+      if (depth > g.travel) {
+        n += 10 * k * (depth - g.travel); // bottomed out
+        if (depth > g.travel + 0.15) {
+          ac.crashed = 'Hard landing: gear collapsed';
+          return;
+        }
+      }
+      n = Math.max(0, n);
+      this.load[i] = n;
+      this.compression[i] = Math.min(depth, g.travel);
+      if (n > 0) wow = true;
+
+      // Wheel axes on the ground plane.
+      this.fwd.set(0, 0, -1);
+      if (i === 0) this.fwd.applyAxisAngle(this.up, -this.noseSteer);
+      this.fwd.applyQuaternion(ac.orientation);
+      this.fwd.y = 0;
+      if (this.fwd.lengthSq() < 1e-6) continue;
+      this.fwd.normalize();
+      this.right.crossVectors(this.fwd, this.up);
+      const vLong = this.vc.dot(this.fwd);
+      const vLat = this.vc.dot(this.right);
+      const roll = surf.paved ? g.rollingFriction : g.grassFriction;
+      const mu = roll + g.brakeFriction * ac.brake * (surf.paved ? 1 : 0.6);
+      let fl = -mu * n * clamp(vLong / 0.1, -1, 1);
+      let fs = -g.lateralFriction * n * clamp(vLat / 0.25, -1, 1);
+      const lim = Math.max(g.lateralFriction, mu) * n;
+      const mag = Math.hypot(fl, fs);
+      if (mag > lim) {
+        fl *= lim / mag;
+        fs *= lim / mag;
+      }
+      const fw = this.vc.set(0, n, 0).addScaledVector(this.fwd, fl).addScaledVector(this.right, fs);
+      force.add(fw);
+      ac.addWorldForceMoment(fw.clone(), bx, by, bz, moment);
+    }
+    ac.weightOnWheels = wow;
+    ac.heightAboveGround = Math.max(0, lowest);
+    if (!gearDown) ac.heightAboveGround = Math.max(0, ac.position.y + g.left[1] - this.surface(ac.position.x, ac.position.z, surf).height);
+
+    // Airframe contact points.
+    this.tailScrape = false;
+    const cp = ac.data.contacts;
+    for (let j = 0; j < cp.points.length; j++) {
+      const [bx, by, bz] = cp.points[j];
+      this.p.set(bx, by, bz).applyQuaternion(ac.orientation);
+      const arm = this.f.copy(this.p);
+      this.p.add(ac.position);
+      const h = this.surface(this.p.x, this.p.z, surf).height;
+      const depth = h - this.p.y;
+      if (depth <= 0) continue;
+      this.vc.copy(wb).cross(arm).add(ac.velocity);
+      const sink = -this.vc.y;
+      if (j === cp.tailIndex && gearDown && sink < cp.scrapeSinkRate && depth < 0.3) {
+        // Nozzles scraping: stiff contact, sliding friction, no crash.
+        this.tailScrape = true;
+        const n = Math.max(0, 2e6 * depth + 2e5 * sink);
+        const fw = this.vc.set(-this.vc.x * 0.5, 0, -this.vc.z * 0.5).setLength(n * 0.5 * Math.min(1, this.vc.length()));
+        fw.y = n;
+        force.add(fw);
+        ac.addWorldForceMoment(fw.clone(), bx, by, bz, moment);
+        continue;
+      }
+      ac.crashed = !gearDown && (j === 1 || j === 2 || j === cp.tailIndex) ? 'Landed with the gear up' : `Crashed: ${CONTACT_NAMES[j] ?? 'airframe'} hit the ground`;
+      return;
+    }
+
+    if (ac.nz > ULTIMATE_G) ac.crashed = `Structural failure at ${ac.nz.toFixed(1)} g`;
+  }
+
+  get wheelNames(): readonly string[] {
+    return WHEEL_NAMES;
+  }
+}

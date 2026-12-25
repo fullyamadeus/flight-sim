@@ -89,7 +89,7 @@
     "highAlphaRollFade_deg": { "v": [25, 45], "src": "ESTIMATED", "note": "roll authority fades linearly to 30 % between these AOAs" },
 
     "flaps": {
-      "takeoffDeltaCl": { "v": 0.20, "src": "ESTIMATED", "note": "tuned so lift-off falls at the DCS 140-150 kt at ~10 deg pitch" },
+      "takeoffDeltaCl": { "v": 0.22, "src": "ESTIMATED", "note": "tuned so lift-off falls at the DCS 140-150 kt at ~10 deg pitch" },
       "landingDeltaCl": { "v": 0.21, "src": "ESTIMATED", "note": "tuned to the DCS touchdown at ~140 kt and 11 deg AOA" },
       "takeoffDeltaCd": { "v": 0.012, "src": "ESTIMATED" },
       "landingDeltaCd": { "v": 0.025, "src": "ESTIMATED" },
@@ -133,28 +133,28 @@
   },
 
   "gear": {
-    "_note": "Contact points at full strut extension. ESTIMATED geometry: wheelbase about 3.7 m, track about 3.1 m, CG about 1.7 m above the runway.",
-    "nose": { "v": [0, -1.72, -3.1], "src": "ESTIMATED" },
-    "left": { "v": [-1.55, -1.72, 0.6], "src": "ESTIMATED" },
-    "right": { "v": [1.55, -1.72, 0.6], "src": "ESTIMATED" },
+    "_note": "Contact points at full strut extension. ESTIMATED geometry: wheelbase about 3.7 m, track about 3.1 m, CG about 2 m above the runway; tail clearance about 13.6 deg at static compression so the DCS 8-10 deg take-off attitude and 13 deg maximum touchdown AOA clear the nozzles.",
+    "nose": { "v": [0, -2.1, -3.1], "src": "ESTIMATED" },
+    "left": { "v": [-1.55, -2.1, 0.6], "src": "ESTIMATED" },
+    "right": { "v": [1.55, -2.1, 0.6], "src": "ESTIMATED" },
     "travel": { "v": 0.35, "src": "ESTIMATED", "note": "m of strut stroke" },
-    "noseStiffness": { "v": 200000, "src": "ESTIMATED", "note": "N/m" },
+    "noseStiffness": { "v": 380000, "src": "ESTIMATED", "note": "N/m" },
     "mainStiffness": { "v": 420000, "src": "ESTIMATED" },
-    "noseDamping": { "v": 30000, "src": "ESTIMATED", "note": "N s/m" },
+    "noseDamping": { "v": 45000, "src": "ESTIMATED", "note": "N s/m" },
     "mainDamping": { "v": 65000, "src": "ESTIMATED" },
     "rollingFriction": { "v": 0.02, "src": "ESTIMATED", "note": "paved runway" },
     "grassFriction": { "v": 0.08, "src": "ESTIMATED" },
     "brakeFriction": { "v": 0.7, "src": "ESTIMATED", "note": "all three wheels braked; holds the aircraft at full dry thrust, as the DCS run-up procedure requires" },
     "lateralFriction": { "v": 0.75, "src": "ESTIMATED" },
     "noseSteerLow_deg": { "v": 30, "src": "ESTIMATED", "note": "max nosewheel angle below noseSteerFadeSpeed[0]" },
-    "noseSteerHigh_deg": { "v": 8, "src": "ESTIMATED", "note": "max nosewheel angle above noseSteerFadeSpeed[1]" },
-    "noseSteerFadeSpeed": { "v": [8, 30], "src": "ESTIMATED", "note": "m/s" },
+    "noseSteerHigh_deg": { "v": 4, "src": "ESTIMATED", "note": "max nosewheel angle above noseSteerFadeSpeed[1]" },
+    "noseSteerFadeSpeed": { "v": [8, 40], "src": "ESTIMATED", "note": "m/s" },
     "maxSinkRate": { "v": 4.0, "src": "ESTIMATED", "note": "m/s at touchdown before the gear fails" }
   },
 
   "contacts": {
     "_note": "Airframe points that end the flight if they touch the ground hard (ESTIMATED, matching the placeholder model).",
-    "points": { "v": [[0, 0.3, -10.4], [0, -0.75, -4.0], [0, -0.95, 0.5], [0, -0.55, 7.6], [-5.68, 0.1, 3.5], [5.68, 0.1, 3.5], [-4.3, -0.15, 7.8], [4.3, -0.15, 7.8]], "src": "ESTIMATED", "note": "nose, forward belly, belly, nozzles (tail strike), wingtips, stabilator tips" },
+    "points": { "v": [[0, 0.3, -10.4], [0, -0.45, -4.0], [0, -0.4, 0.5], [0, -0.3, 7.4], [-5.68, 0.1, 3.5], [5.68, 0.1, 3.5], [-4.3, -0.15, 7.8], [4.3, -0.15, 7.8]], "src": "ESTIMATED", "note": "nose, forward belly, belly, nozzles (tail strike), wingtips, stabilator tips" },
     "tailIndex": { "v": 3, "src": "ESTIMATED", "note": "index of the nozzle point: light contact is a tail scrape, not a crash" },
     "scrapeSinkRate": { "v": 1.5, "src": "ESTIMATED", "note": "m/s; harder nozzle contact ends the flight" }
   },

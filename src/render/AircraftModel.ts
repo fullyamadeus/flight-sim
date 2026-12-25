@@ -20,7 +20,7 @@ export class AircraftModel {
 
     // Gear legs and wheels from the data's contact points, at full extension.
     const parts: BufferGeometry[] = [];
-    this.gearTop = -0.8; // underside of the placeholder fuselage
+    this.gearTop = -0.4; // underside of the placeholder fuselage
     for (const [p, wheelR, wheelW] of [
       [data.gear.nose, 0.30, 0.2],
       [data.gear.left, 0.40, 0.3],
