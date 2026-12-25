@@ -64,7 +64,7 @@ Result on the target laptop: 60 fps, about 70 draw calls, about 80k triangles.
 The aircraft follows a scripted path, so there is no player control yet. That is
 by design and is what M2 adds. Keep the benchmark as a separate menu entry.
 
-## M2 — Playable flight ☐
+## M2 — Playable flight ◐
 
 Goal: the player takes off, flies a circuit and lands using the keyboard.
 
@@ -100,6 +100,24 @@ Acceptance
 - Reference check from the DCS manual (secondary source): rotate at 125-135 kt
   (232-250 km/h), lift off at 140-150 kt (259-278 km/h).
 - Still 30+ fps on the target laptop.
+
+Status (2026-12-25): built and tested; awaiting the user's play check on the
+target laptop. 80 automated tests pass. Results against the reference figures
+(model value → reference, source):
+
+| Check | Model | Reference |
+|---|---|---|
+| Rotate / lift-off, MIL, normal take-off mass | 125 kt / 149 kt at 9° pitch | 125-135 kt / 140-150 kt at 8-10° (DCS) |
+| Ground roll MIL / AB | ~510 m / ~290 m | 450-800 / 250-450 m (ESTIMATED) |
+| Climb-out at 270 kt, 985-1480 ft/min | ~82-85 % RPM | 83-85 % (DCS) |
+| Max climb rate, sea level | 329 m/s | 330 m/s (WP; AW 65,000 ft/min) |
+| Max level speed, 11 km | Mach 2.32, 2,466 km/h | Mach 2.3, 2,445 km/h (AW) |
+| Max level speed, sea level | 1,472 km/h | ≥ 1,200 (AW); ≤ 1,550 (ESTIMATED) |
+| Sustained turn, sea level, full AB | 21.8 °/s | 17-22 °/s (ESTIMATED) |
+| Stall, clean, 1 g, at AOA limit | 233 km/h | 210-260 km/h (ESTIMATED) |
+| Touchdown in the keyboard circuit | 147 kt, 12° AOA, 2.0 m/s sink | ~140 kt (+5-10 heavy), ≤ 13° AOA (DCS) |
+| Landing roll with chute and brakes | ~740 m | none |
+| Hands-off, trimmed, subsonic | holds height ±60 m/min; upsets decay | neither diverges nor oscillates |
 
 ## M3 — Cockpit and cold start ☐
 
@@ -261,6 +279,18 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-25 | Pre-generated voice audio | Works on any PC, costs nothing to run, no dependence on installed voices. |
 | 2026-12-25 | Metric units in the cockpit and on the radio | Soviet service practice; SI stays the internal standard. |
 | 2026-12-25 | More aircraft, maps and missions deferred until after M7 | One finished aircraft and map matter more. |
+| 2026-12-25 | Data files hold every number as {v, src}; a test rejects values without a known source, ESTIMATED or DERIVED | Enforces the sourcing rule mechanically. |
+| 2026-12-25 | Sources: Wikipedia spec box (citing RAC MiG, Gordon 2006), Aerospaceweb, DCS manual for procedures | The only figures that could be read and quoted directly. Aerodynamic coefficients: no source found, all ESTIMATED and tuned to the cited points. |
+| 2026-12-25 | Operating mass = AW normal take-off weight 15,240 kg − WP internal fuel 3,500 kg | Starting full of fuel then gives the published normal take-off weight. |
+| 2026-12-25 | Direct stick-to-stabilator control with q- and Mach-scheduled gearing, dampers and a soft AOA/g limiter | The 9-12 has mechanical controls with an ARU gearing unit and dampers, not fly-by-wire. The limiter is a gameplay stand-in, to be checked against the real system in M3. |
+| 2026-12-25 | Pitch trim offsets the stabilator; trim rate scales with the gearing | A fixed stabilator gives natural speed stability hands-off; full-rate trim at high q was too sensitive. |
+| 2026-12-25 | Keyboard stick ramps to full in 0.5 s (pitch) and recentres at 4/s | Smooth keyboard control without touching the physics. |
+| 2026-12-25 | Throttle: R stops at MIL; a fresh press selects afterburner; F stops at minimum AB, a fresh press cancels it | Separate afterburner step with keys only. Joystick throttle: top 15 % of travel is AB. |
+| 2026-12-25 | Flaps on one key cycle up → take-off → landing → up | Only V was assigned; retracting after take-off takes two presses. |
+| 2026-12-25 | CG 2.1 m above the runway, tail clearance ~13.6° | The DCS take-off attitude (8-10°) and maximum touchdown AOA (13°) must clear the nozzles. ESTIMATED. |
+| 2026-12-25 | Cockpit frame drawn in a second pass after clearing depth; runway uses polygon offset | Keeps the world near plane at 1 m without z-fighting or clipping the frame. |
+| 2026-12-25 | Gamepad axes from non-standard devices are used only after they move | Avoids an absent rudder or a centred throttle axis taking over. |
+| 2026-12-25 | The end-to-end test flies the circuit by pressing keys through Keyboard → PilotInput | Tests exactly the path the player uses. |
 
 ## Log
 
@@ -272,3 +302,25 @@ Start only after M7, one at a time, each with its own plan.
   60 fps may be the display cap, so true headroom is unknown.
 - Known limits: placeholder terrain is blotchy and low-detail near the ground
   (~29 m vertex spacing). Replaced in M4.
+- 2026-12-25 — M2 built in four commits: controls, cameras and HUD; flight
+  model and engines; ground handling and crash detection; reference tests.
+  80 tests and the build pass. A scripted pilot flew take-off, left-hand
+  circuit and landing through the keyboard path: lift-off 149 kt, touchdown
+  147 kt at 12° AOA and 2.0 m/s sink, 320 m past the threshold, stop after
+  ~740 m. Dev machine, flight mode: 60 fps (vsync), 78-83 draw calls, 84-89k
+  triangles. Not yet checked on the target laptop.
+- Fixed while testing: tail clearance was ~8° (nozzle strike on a normal
+  rotation), raised to ~13.6°; nose strut bottomed under braking, stiffened;
+  high-speed nosewheel steering rolled the aircraft 10°, reduced to ±4°;
+  brakes crept at MIL, friction slip region narrowed; trim reported success
+  in the thrust gap between MIL and minimum afterburner, now flagged.
+- Known limits of M2:
+  - Transonic (about Mach 0.95-1.1): hands off, trimmed flight is speed
+    unstable (Mach tuck). No Mach trim modelled; source needed.
+  - Afterburner take-off lifts off at up to ~159 kt with the same rotation;
+    the DCS 140-150 kt figure belongs to the MIL procedure.
+  - No wind, turbulence or engine failures; no departure or spin modelling
+    beyond the AOA limiter; no slat schedule (folded into the lift table).
+  - Placeholder airframe and cockpit frame; gear legs do not compress visibly.
+  - Gamepad and joystick mapping fixed (no rebinding until M7); untested on
+    real devices here.
