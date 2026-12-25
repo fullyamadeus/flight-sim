@@ -83,12 +83,15 @@ export class LandingGear {
   state: GearState = 'down';
   /** 1 = down and locked, 0 = up and locked. */
   position = 1;
+  /** Extended by the emergency air system: cannot be retracted. */
+  emergency = false;
+  private emergencyTime = 0;
   constructor(readonly transitTime: number) {}
 
   /** Toggles the gear lever. Retraction is blocked with weight on wheels. Returns false if refused. */
   toggle(weightOnWheels: boolean): boolean {
     if (this.state === 'down' || this.state === 'extending') {
-      if (weightOnWheels) return false;
+      if (weightOnWheels || this.emergency) return false;
       this.state = 'retracting';
     } else {
       this.state = 'extending';
@@ -96,17 +99,32 @@ export class LandingGear {
     return true;
   }
 
+  /** Lever position: true = up. */
+  command(up: boolean): void {
+    if (up && !this.emergency && (this.state === 'down' || this.state === 'extending')) this.state = 'retracting';
+    else if (!up && (this.state === 'up' || this.state === 'retracting')) this.state = 'extending';
+  }
+
+  /** Pneumatic extension over `time` seconds, independent of hydraulics. */
+  emergencyExtend(time: number): void {
+    this.emergency = true;
+    this.emergencyTime = time;
+    if (this.state !== 'down') this.state = 'extending';
+  }
+
   setDown(down: boolean): void {
     this.state = down ? 'down' : 'up';
     this.position = down ? 1 : 0;
+    this.emergency = false;
   }
 
   get downLocked(): boolean {
     return this.state === 'down';
   }
 
-  step(dt: number): void {
-    const rate = dt / this.transitTime;
+  /** `hydraulic`: 0..1 hydraulic power available for normal operation. */
+  step(dt: number, hydraulic = 1): void {
+    const rate = this.emergency ? dt / this.emergencyTime : (dt * hydraulic) / this.transitTime;
     if (this.state === 'retracting') {
       this.position = Math.max(0, this.position - rate);
       if (this.position === 0) this.state = 'up';

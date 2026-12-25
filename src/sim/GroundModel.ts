@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import type { MapData } from '../data/map';
+import { pavedAreas, type MapData, type PavedRect } from '../data/map';
 import type { Aircraft, GroundModel } from './Aircraft';
 import { DEG } from './units';
 import { clamp } from './table';
@@ -39,6 +39,7 @@ export class GearGround implements GroundModel {
   onPaved = true;
   private readonly runwayDir: Vector3;
   private readonly runwayElev: number;
+  private readonly paved: PavedRect[];
 
   private readonly p = new Vector3();
   private readonly r = new Vector3();
@@ -55,6 +56,7 @@ export class GearGround implements GroundModel {
     const h = map.runway.heading_deg * DEG;
     this.runwayDir = new Vector3(Math.sin(h), 0, -Math.cos(h));
     this.runwayElev = terrain(map.runway.centre[0], map.runway.centre[1]) + map.runway.surfaceOffset;
+    this.paved = pavedAreas(map);
   }
 
   /** Runway-relative coordinates: along the heading from the centre, and to the right. */
@@ -74,9 +76,8 @@ export class GearGround implements GroundModel {
   surface(x: number, z: number, out: Surface = { height: 0, paved: false }): Surface {
     const rw = this.map.runway;
     const { along, across } = this.runwayCoords(x, z);
-    const tw = this.map.taxiway;
     const onRw = Math.abs(along) <= rw.length / 2 && Math.abs(across) <= rw.width / 2;
-    const onTw = Math.abs(along) <= tw.length / 2 && Math.abs(across - tw.offset) <= tw.width / 2;
+    const onTw = !onRw && this.paved.some((p) => Math.abs(x - p.x) <= p.hx && Math.abs(z - p.z) <= p.hz);
     if (onRw || onTw) {
       out.height = this.runwayElev;
       out.paved = true;
@@ -99,7 +100,8 @@ export class GearGround implements GroundModel {
     const gs = Math.hypot(ac.velocity.x, ac.velocity.z);
     const [s0, s1] = g.noseSteerFadeSpeed;
     const steerMax = (g.noseSteerLow_deg + (g.noseSteerHigh_deg - g.noseSteerLow_deg) * clamp((gs - s0) / (s1 - s0), 0, 1)) * DEG;
-    this.noseSteer = ac.stick.yaw * steerMax;
+    // Nosewheel steering is hydraulic (main system).
+    this.noseSteer = ac.stick.yaw * steerMax * ac.sys.hyd.utilityFactor;
 
     // Rates in the three.js body frame for contact-point velocities.
     const w = ac.rates;
@@ -162,7 +164,9 @@ export class GearGround implements GroundModel {
       const vLong = this.vc.dot(this.fwd);
       const vLat = this.vc.dot(this.right);
       const roll = surf.paved ? g.rollingFriction : g.grassFriction;
-      const mu = roll + g.brakeFriction * ac.brake * (surf.paved ? 1 : 0.6);
+      let mu = roll + g.brakeFriction * ac.brake * (surf.paved ? 1 : 0.6);
+      // Chocks (at every wheel) hold the aircraft until the thrust overcomes them.
+      if (ac.sys.ext.chocks) mu = Math.max(mu, this.map.groundCrew.chockFriction);
       let fl = -mu * n * clamp(vLong / 0.1, -1, 1);
       let fs = -g.lateralFriction * n * clamp(vLat / 0.25, -1, 1);
       const lim = Math.max(g.lateralFriction, mu) * n;

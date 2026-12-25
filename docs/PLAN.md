@@ -64,7 +64,7 @@ Result on the target laptop: 60 fps, about 70 draw calls, about 80k triangles.
 The aircraft follows a scripted path, so there is no player control yet. That is
 by design and is what M2 adds. Keep the benchmark as a separate menu entry.
 
-## M2 — Playable flight ◐
+## M2 — Playable flight ☑ 
 
 Goal: the player takes off, flies a circuit and lands using the keyboard.
 
@@ -101,8 +101,9 @@ Acceptance
   (232-250 km/h), lift off at 140-150 kt (259-278 km/h).
 - Still 30+ fps on the target laptop.
 
-Status (2026-12-25): built and tested; awaiting the user's play check on the
-target laptop. 80 automated tests pass. Results against the reference figures
+Status (2026-12-25): built and tested. The user moved on to M3 without a
+recorded play check on the target laptop; that check is folded into M3's.
+80 automated tests passed at the end of M2. Results against the reference figures
 (model value → reference, source):
 
 | Check | Model | Reference |
@@ -119,7 +120,7 @@ target laptop. 80 automated tests pass. Results against the reference figures
 | Landing roll with chute and brakes | ~740 m | none |
 | Hands-off, trimmed, subsonic | holds height ±60 m/min; upsets decay | neither diverges nor oscillates |
 
-## M3 — Cockpit and cold start ☐
+## M3 — Cockpit and cold start ☑
 
 Goal: from a dark cockpit to airborne, using cockpit controls.
 
@@ -143,6 +144,66 @@ Acceptance
 - The user completes a cold start, take-off and landing without leaving the
   cockpit view.
 
+Status (2026-12-25): built and tested; awaiting the user's cold start, take-off
+and landing in the browser and a frame-rate check on the target laptop.
+126 automated tests and the build pass.
+
+What was built
+- Systems (`src/sim/sys/`), each a state machine with unit tests: switches with
+  guards and interlocks, electrical (battery, ground power, generators,
+  converter), hydraulics (main pump on the left engine, booster on the right,
+  accumulators), pneumatic brakes, GTDE-117 starter (lighting → crank right →
+  crank left → run-down; cold crank), RD-33 start and run-down (light-off, EGT,
+  hot, wet and hung starts, over-temperature damage), gyros and navigation
+  alignment, AFCS with BIT, canopy, TLP lamps with master caution, AEKRAN,
+  voice warnings, ground crew (power, chocks).
+- Cockpit (`data/aircraft/mig29a-cockpit.json`, `src/render/cockpit/`):
+  8 panels, 65 controls (51 working, 14 modelled but inert), 16 gauges, 42
+  lamps incl. a 24-lamp TLP, AEKRAN display, ADI, HSI. Built procedurally from
+  the data with one painted texture atlas; Russian labels, RU/EN tooltips.
+  About 15 draw calls and a few thousand triangles; whole frame in the cold
+  cockpit 88 calls, ~89k triangles.
+- Mouse: left click next position or press, right click previous, right drag
+  look, wheel knobs or zoom. Keys: arrows look, Z zoom, Y centre, End idle
+  latch, O canopy, L lights, K kneeboard, \ ground crew, I info overlay.
+- HUD: shown only with the avionics bus powered, clipped to the combiner glass.
+- Kneeboard: 65 steps in 7 phases (`data/procedures/mig29a-checklist.json`),
+  Russian and English, next control highlighted, skip, phase tabs.
+- Starts: cold and dark (default), quick start on the apron (engines running,
+  chocks in), runway, airborne.
+
+Results of the scripted cold start (same controls as the player, test
+`tests/sim/coldstart.test.ts`): ground power to both engines at idle in 152 s
+of simulated time, everything through chocks out in 203 s. GND START to right
+engine light-off 13 s, right idle 32 s, left idle 46 s. Peak start EGT 620 °C
+(yellow mark 750). Idle 70 % RPM, 426 °C, hydraulics 210 kgf/cm², 28.5 V.
+No red lamps, AEKRAN queue empty.
+
+Wrong orders tested: no ENGINE CONTROL power, no fuel pump, weak battery (and
+a battery-only start with a full one), throttle left at STOP, throttle open
+(hot start), wet engine with and without a cold crank, anti-surge off (hung
+start, damage; an abort saves it), AEKRAN not self-tested, AFCS on before the
+hydraulics, stick moved during the BIT, heading not aligned, battery run flat,
+taxiing with ground power connected, chocks at MIL, gear lever on the ground,
+canopy unlocked at speed, shutdown, idle latch above idle.
+
+Voice warnings: no primary source on the voice-warning unit of the 9-12
+(searches found nothing citable). The DCS manual describes a voice warning
+system with TEST and REPEAT buttons, powered with the battery. Modelled from
+that secondary source as subtitles (Russian and English) with a tone; recorded
+voice comes with the sound work. The Russian phrases are our own wording.
+
+Known limits of M3
+- Start timings, battery, EGT and hydraulic dynamics are ESTIMATED (no
+  source reachable); the DCS manual gives only the order and a few limits.
+- Shutdown order has no source (the DCS manual gives none): ESTIMATED.
+- Russian labels and texts are not checked by a Russian speaker.
+- Panel layout is simplified and ESTIMATED, not a measured copy of the 9-12
+  cockpit; the geometry is plain boxes with a painted atlas.
+- Oxygen quantity, radios, weapons, IFF and lighting panels are inert.
+- Frame rate checked only in a software renderer here; must be checked on the
+  target laptop.
+
 ## M4 — Baltic map, weather and graphics ☐
 
 Goal: a real place that looks good, in any weather, on any preset.
@@ -164,7 +225,7 @@ Weather and time
 
 Graphics and sound
 - Low, Medium and High presets with automatic first-run detection.
-- Better exterior aircraft model, sea, haze, sky, materials; shadows and
+- Better exterior aircraft model based off of the MiG 29A, sea, haze, sky, materials; shadows and
   reflections on Medium and above.
 - Muted, desaturated look. Never cartoonish.
 - Engine, afterburner, wind, rain, gear and switch sounds.
@@ -291,6 +352,15 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-25 | Cockpit frame drawn in a second pass after clearing depth; runway uses polygon offset | Keeps the world near plane at 1 m without z-fighting or clipping the frame. |
 | 2026-12-25 | Gamepad axes from non-standard devices are used only after they move | Avoids an absent rudder or a centred throttle axis taking over. |
 | 2026-12-25 | The end-to-end test flies the circuit by pressing keys through Keyboard → PilotInput | Tests exactly the path the player uses. |
+| 2026-12-25 | Procedures follow the DCS MiG-29A manual (secondary source), page and item cited per step | No primary 9-12 flight manual available; the DCS one is detailed and consistent. |
+| 2026-12-25 | The checklist is data: each step has the control to highlight, the actions the test performs and the conditions that mark it done | One file drives the kneeboard, the highlight and the acceptance test. |
+| 2026-12-25 | The scripted start works the same Switches, keys and crew menu as the player | The test proves the player's path, not a shortcut. |
+| 2026-12-25 | Mistakes are modelled physically (no fuel, no ignition, wet engine, hung start), never refused by script | CLAUDE.md and the M3 goal: consequences, not refusals. |
+| 2026-12-25 | Voice warnings as subtitles with a tone until recorded audio exists; failure phrases inhibited on the ground until an engine lights (ESTIMATED) | No source for the real unit's inhibit logic; a cold cockpit would otherwise call out every off system. |
+| 2026-12-25 | Cockpit built procedurally from a data file, one canvas atlas, instanced needles and switches | Stays inside the Low budget (~15 draw calls) and keeps layout in data. |
+| 2026-12-25 | Default start is cold and dark; the menu also offers a quick start on the apron with the engines running | M3 goal; players who want to skip the procedure can. |
+| 2026-12-25 | Engines default to running in code; a cold start calls setColdAndDark() | Keeps the M2 flight tests valid without changes. |
+| 2026-12-25 | Cockpit field of view 58° vertical (~90° across), zoom 28°, head pitched 9° down | Shows the HUD, the instrument panel and the horizon together. |
 
 ## Log
 
@@ -324,3 +394,11 @@ Start only after M7, one at a time, each with its own plan.
   - Placeholder airframe and cockpit frame; gear legs do not compress visibly.
   - Gamepad and joystick mapping fixed (no rebinding until M7); untested on
     real devices here.
+- 2026-12-25 — M3 built: systems, cockpit, kneeboard, ground crew, voice
+  subtitles, cold start. 126 tests and the build pass. Checked in Chrome and a
+  headless browser: clicking switches, tooltips, kneeboard, crew menu and the
+  powered HUD work. Fixed while testing: chocks held only the main wheels;
+  the quick start began without chocks; a flat battery still read 21 V; the
+  inlet check let the crew refuse the chocks while RPM was still above idle;
+  starter voltage sag was too high for any battery start; the glare shield hid
+  the top of the instrument panel.

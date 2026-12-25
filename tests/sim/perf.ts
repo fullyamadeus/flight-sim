@@ -23,7 +23,7 @@ export function makeAircraft(alt: number, mass = NORMAL_TOW, opts: { gear?: bool
 
 /** Total thrust of both engines at full afterburner (ab) or MIL. */
 export function thrustAvail(alt: number, mach: number, ab: boolean): number {
-  const e = new Engine(D.engine);
+  const e = new Engine(D);
   e.settle(1, ab, 1);
   e.computeThrust(mach, alt);
   return e.thrust * D.engine.count;

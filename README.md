@@ -14,20 +14,29 @@ npm test           # unit tests
 npm run build && npm run preview   # optimised build, use this for benchmarking
 ```
 
-## Playing (M2)
+## Playing (M3)
 
-The game opens on the runway, lined up, engines at idle, flaps at take-off.
-Press **H** for the controls screen and a first-flight guide, **Esc** for the
-menu (runway or airborne start, benchmark). Metric units throughout.
+The game opens cold and dark on the apron. Press **K** for the kneeboard
+checklist (Russian or English; the next control blinks yellow), **H** for the
+controls screen, **Esc** for the menu: cold start, quick start on the apron
+with the engines running, runway, airborne, benchmark. Metric units throughout.
+
+In the cockpit: left click moves a switch to its next position or presses a
+button (held while the mouse button is down), right click moves it back,
+right drag or the arrow keys look around, the wheel turns knobs or zooms
+(**Z** zoom, **Y** centre). Hover a control for its Russian and English name.
+**\\** opens the ground crew menu (ground power, chocks), **End** is the
+throttle idle latch, **I** shows the status overlay.
 
 Key bindings use physical key positions (QWERTY layout); no Ctrl combinations.
 Gamepads and joysticks work through the browser's Gamepad API: press a button
 on the device after the page loads so the browser exposes it.
 
-Aircraft and map numbers live in `data/` with a source on every value
-(`ESTIMATED` where no source was found). `npm test` checks the flight model
-against them, including a take-off, circuit and landing flown through the
-keyboard input path.
+Aircraft, cockpit, procedure and map numbers live in `data/` with a source on
+every value (`ESTIMATED` where no source was found). `npm test` checks the
+flight model and systems against them, including a take-off, circuit and
+landing flown through the keyboard and a full cold start through the cockpit
+switches.
 
 ## Performance benchmark (M1)
 

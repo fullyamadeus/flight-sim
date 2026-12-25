@@ -100,6 +100,84 @@ export interface AircraftData {
     chuteSeparationIas_kt: number;
     chuteDeployTime: number;
   };
+  electrical: {
+    groundPower_V: number;
+    generator_V: number;
+    batteryFull_V: number;
+    batteryEmpty_V: number;
+    batterySag_V: number;
+    starterSag_V: number;
+    busMin_V: number;
+    starterMin_V: number;
+    batteryCapacity_s: number;
+    starterDrainFactor: number;
+    batteryRecharge_s: number;
+    generatorOnlineRpm_pct: number;
+  };
+  starter: {
+    spinUpTime: number;
+    crankRpm_pct: number;
+    crankRate: number;
+    assistRate: number;
+    cutoffRpm_pct: number;
+    maxCrankTime: number;
+    coldCrankTime: number;
+    apuColdCrankTime: number;
+    rundownTime: number;
+  };
+  engineStart: {
+    lightOffRpm_pct: number;
+    lightOffDelay: number;
+    startAccel: number;
+    stallRpm_pct: number;
+    rampsCloseRpm_pct: number;
+    idleRange_pct: [number, number];
+    rundownTau: number;
+    windmillRpmPerMs: number;
+    egtIdle_degC: number;
+    egtMil_degC: number;
+    egtAb_degC: number;
+    egtStart_degC: number;
+    egtStartLimit_degC: number;
+    egtMaxLimit_degC: number;
+    egtHotStartExcess_degC: number;
+    egtHungRise_degCps: number;
+    egtTau: number;
+    egtCoolTau: number;
+    overtempDamageTime: number;
+    inletCheckRpm_pct: [number, number];
+  };
+  hydraulics: {
+    nominal_kgfcm2: number;
+    accumulator_kgfcm2: number;
+    failure_kgfcm2: number;
+    normalMin_kgfcm2: number;
+    pumpStartRpm_pct: number;
+    pumpFullRpm_pct: number;
+    riseTau: number;
+    bleed_kgfcm2ps: number;
+  };
+  pneumatics: {
+    main_kgfcm2: number;
+    emergency_kgfcm2: number;
+    brakeNormal_kgfcm2: number;
+    emergencyGearUse_kgfcm2: number;
+    emergencyGearTime: number;
+  };
+  avionics: {
+    gyroErectTime: number;
+    magSlaveTime: number;
+    initialHeadingError_deg: number;
+    navPrepTime: number;
+    afcsBitTime: number;
+    afcsStickTolerance: number;
+    aekranTestTime: number;
+    radaltTest_m: number;
+    altimeterInitialError_m: number;
+    trimNeutral_deg: number;
+    oxygenWarningAltitude: number;
+  };
+  canopy: { travelTime: number; ajarPosition: number; lossIas_kmh: number; lostDeltaCd: number };
   gear: {
     nose: V3;
     left: V3;

@@ -1,6 +1,8 @@
 /** DOM menu and controls screen. Plain HTML over the canvas; not counted in render stats. */
 export interface MenuHandlers {
   resume: () => void;
+  cold: () => void;
+  apron: () => void;
   runway: () => void;
   airborne: () => void;
   controls: () => void;
@@ -11,14 +13,16 @@ export class Menu {
   readonly el: HTMLDivElement;
   readonly help: HTMLDivElement;
 
-  constructor(parent: HTMLElement, h: MenuHandlers, labels: { runway: string; airborne: string }) {
+  constructor(parent: HTMLElement, h: MenuHandlers, labels: { cold: string; apron: string; runway: string; airborne: string }) {
     this.el = document.createElement('div');
     this.el.id = 'menu';
     this.el.hidden = true;
     this.el.innerHTML = `
       <h1>MiG-29A</h1>
-      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M2 test build: placeholder terrain and airfield</p>
+      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M3 test build: cockpit and cold start · placeholder terrain and airfield</p>
       <button data-a="resume">Resume</button>
+      <button data-a="cold">Start: ${labels.cold}</button>
+      <button data-a="apron">Start: ${labels.apron}</button>
       <button data-a="runway">Start: ${labels.runway}</button>
       <button data-a="airborne">Start: ${labels.airborne}</button>
       <button data-a="controls">Controls (H)</button>
@@ -69,6 +73,18 @@ ${row('V', 'Flaps: up → take-off → landing → up')}
 ${row('B', 'Airbrake in / out (not with the gear down)')}
 ${row('Space', 'Wheel brakes (hold)')}
 ${row('X', 'Brake chute: release; press again to jettison')}
+${row('End', 'Throttle idle latch: STOP ↔ IDLE (only with the lever at idle)')}
+${row('O', 'Canopy handle: open → closed → closed and locked')}
+${row('L', 'Landing / taxi lights: off → taxi → landing')}
+<tr><th colspan="2">Cockpit</th></tr>
+${row('Left click', 'Switch to the next position, press a button (held while the mouse button is down)')}
+${row('Right click', 'Switch to the previous position')}
+${row('Right drag · arrows', 'Look around')}
+${row('Wheel', 'Turn a knob or a rotary switch (Shift: ×10); elsewhere zoom')}
+${row('Z · Y', 'Zoom in / out · centre the view')}
+${row('K', 'Kneeboard checklist (RU / EN, highlight of the next control, skip)')}
+${row('\\', 'Ground crew: ground power, chocks (keys 1-4)')}
+${row('I', 'Info overlay: status, controls and text warnings')}
 </table>
 <table>
 <tr><th colspan="2">Simulator</th></tr>
@@ -90,9 +106,12 @@ ${row('Axes 1-4', 'Roll, pitch, twist rudder, throttle (used once moved; top 15 
 ${row('Buttons 1-8', 'Brakes, gear, flaps, airbrake, trim down, trim up, chute, camera')}
 </table>
 </div>
+<h2>Cold start</h2>
+<p>The default start is cold and dark on the apron. Open the kneeboard (<b>K</b>): with highlighting on, the next control
+blinks yellow. Hover any control for its Russian and English names. The quick start (menu) begins on the apron with the engines running.</p>
 <h2>First flight</h2>
 <ol>
-<li>You are lined up with the engines at idle and flaps at take-off. Hold <b>Space</b>, hold <b>R</b> until 100 %, then release Space.</li>
+<li>From the runway start you are lined up with the engines at idle and flaps at take-off. Hold <b>Space</b>, hold <b>R</b> until 100 %, then release Space.</li>
 <li>At 230–250 km/h hold <b>S</b> gently to raise the nose to 8–10°. The aircraft lifts off at 260–280 km/h.</li>
 <li>Above 10 m: <b>G</b> gear up. Above 100 m: <b>V</b> twice for flaps up. Climb at about 500 km/h.</li>
 <li>Use <b>[ ]</b> to trim so it holds attitude with the stick released.</li>

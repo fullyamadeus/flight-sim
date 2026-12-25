@@ -27,6 +27,12 @@ export interface ControlFrame {
   flaps: boolean;
   airbrake: boolean;
   chute: boolean;
+  /** Idle latch: lift the throttle out of STOP, or put it to STOP from idle. */
+  idleLatch: boolean;
+  /** Canopy handle: closed ↔ open. */
+  canopy: boolean;
+  /** Landing lights: off → taxi → landing → off. */
+  lights: boolean;
 }
 
 export function neutralFrame(): ControlFrame {
@@ -45,6 +51,9 @@ export function neutralFrame(): ControlFrame {
     flaps: false,
     airbrake: false,
     chute: false,
+    idleLatch: false,
+    canopy: false,
+    lights: false,
   };
 }
 
@@ -143,6 +152,9 @@ export class PilotInput {
     out.flaps = kb.takePressed('flaps') || this.takePad('flaps');
     out.airbrake = kb.takePressed('airbrake') || this.takePad('airbrake');
     out.chute = kb.takePressed('chute') || this.takePad('chute');
+    out.idleLatch = kb.takePressed('idleLatch');
+    out.canopy = kb.takePressed('canopy');
+    out.lights = kb.takePressed('lights');
     // Edges for held-type controls are not needed.
     kb.takePressed('brakes');
     kb.takePressed('trimNoseDown');

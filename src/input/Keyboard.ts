@@ -12,6 +12,9 @@ import { Action, DEFAULT_BINDINGS, FlightAction, AppAction, isAppAction } from '
 export class Keyboard {
   private readonly down = new Set<FlightAction>();
   private readonly pressed = new Set<FlightAction>();
+  private readonly appDown = new Set<AppAction>();
+  /** Shift held with the last key event (coarse knob steps). */
+  shift = false;
   onAppAction: (a: AppAction) => void = () => {};
 
   constructor(private readonly bindings: Record<string, Action> = DEFAULT_BINDINGS) {}
@@ -22,6 +25,7 @@ export class Keyboard {
     const a = this.bindings[code];
     if (!a) return false;
     if (isAppAction(a)) {
+      this.appDown.add(a);
       if (!repeat) this.onAppAction(a);
       return true;
     }
@@ -32,13 +36,22 @@ export class Keyboard {
 
   keyUp(code: string): boolean {
     const a = this.bindings[code];
-    if (!a || isAppAction(a)) return false;
+    if (!a) return false;
+    if (isAppAction(a)) {
+      this.appDown.delete(a);
+      return false;
+    }
     this.down.delete(a);
     return true;
   }
 
   held(a: FlightAction): boolean {
     return this.down.has(a);
+  }
+
+  /** App action key held down (look, zoom). */
+  appHeld(a: AppAction): boolean {
+    return this.appDown.has(a);
   }
 
   takePressed(a: FlightAction): boolean {
@@ -51,10 +64,12 @@ export class Keyboard {
   releaseAll(): void {
     this.down.clear();
     this.pressed.clear();
+    this.appDown.clear();
   }
 
   attach(target: Window): () => void {
     const kd = (e: KeyboardEvent): void => {
+      this.shift = e.shiftKey;
       if (this.keyDown(e.code, e.repeat, e.ctrlKey || e.metaKey)) e.preventDefault();
     };
     const ku = (e: KeyboardEvent): void => {

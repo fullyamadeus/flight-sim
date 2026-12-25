@@ -14,7 +14,7 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AIRFIELD_ELEVATION, heightAt } from './heightfield';
 import { srgb } from './color';
-import { MAP } from '../data/map';
+import { MAP, pavedAreas } from '../data/map';
 
 /**
  * Placeholder airfield at the map centre plus scattered scenery, standing in
@@ -38,7 +38,7 @@ export function createAirfield(): { group: Group; anchors: Anchored[] } {
 
   // Runway, taxiway and apron merged into one mesh, 0.25 m above the flat ground.
   const parts: BufferGeometry[] = [];
-  const { runway: rw, taxiway: tw, apron } = MAP;
+  const rw = MAP.runway;
   const strip = (w: number, l: number, x: number, z: number): void => {
     const g = new PlaneGeometry(w, l);
     g.rotateX(-Math.PI / 2);
@@ -46,9 +46,8 @@ export function createAirfield(): { group: Group; anchors: Anchored[] } {
     parts.push(g);
   };
   strip(rw.width, rw.length, rw.centre[0], rw.centre[1]); // runway
-  strip(tw.width, tw.length, rw.centre[0] + tw.offset, rw.centre[1]); // parallel taxiway
-  strip(apron.size[0], apron.size[1], apron.centre[0], apron.centre[1]); // apron
-  for (const z of [-1000, 0, 1000]) strip(tw.offset - rw.width / 2, 14, rw.centre[0] + tw.offset / 2, rw.centre[1] + z); // link taxiways
+  // Taxiway, apron and links: the same rectangles the ground model drives on.
+  for (const p of pavedAreas()) strip(p.hx * 2, p.hz * 2, p.x, p.z);
   // Polygon offset keeps the paved surface from z-fighting with the ground far away.
   const pavedMat = new MeshLambertMaterial({ color: srgb(0x5e5f5d), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const runway = new Mesh(mergeGeometries(parts), pavedMat);

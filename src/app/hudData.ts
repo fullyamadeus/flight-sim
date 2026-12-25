@@ -12,7 +12,7 @@ export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData):
   const heading = (((-e.y * RAD) % 360) + 360) % 360;
   const field = sim.runwayFrame().elevation;
   const t = a.throttle;
-  const h: HudData = out ?? ({ velocity: new Vector3() } as HudData);
+  const h: HudData = out ?? ({ velocity: new Vector3(), nose: new Vector3() } as HudData);
   h.ias = a.ias;
   h.mach = a.mach;
   h.altitude = a.position.y - field + a.data.gear.left[1];
@@ -48,5 +48,6 @@ export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData):
   if (h.afterburner[0] || h.afterburner[1]) h.throttle += ' — AB LIT';
   h.message = a.crashed ? `${a.crashed} — Backspace to reset` : null;
   h.velocity.copy(a.velocity);
+  h.nose.set(0, 0, -1).applyQuaternion(a.orientation);
   return h;
 }

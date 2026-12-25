@@ -132,6 +132,99 @@
     "chuteDeployTime": { "v": 1.5, "src": "ESTIMATED", "note": "s from release to full drag" }
   },
 
+  "electrical": {
+    "_note": "28 V DC system. Only the ground-power voltage is published (DCS); everything else is ESTIMATED to give plausible behaviour: a battery that can power the cockpit for a while and start the engines only when well charged.",
+    "groundPower_V": { "v": 28.0, "src": "DCS", "note": "voltmeter reads about 28 V +/- 0.5 V on ground power" },
+    "generator_V": { "v": 28.5, "src": "ESTIMATED" },
+    "batteryFull_V": { "v": 24.0, "src": "ESTIMATED", "note": "no-load voltage at full charge" },
+    "batteryEmpty_V": { "v": 21.0, "src": "ESTIMATED", "note": "no-load voltage when discharged" },
+    "batterySag_V": { "v": 0.8, "src": "ESTIMATED", "note": "drop under normal cockpit load" },
+    "starterSag_V": { "v": 2.5, "src": "ESTIMATED", "note": "extra drop while the GTDE-117 is being started from the battery; with the other values, a battery start needs about 77 % charge" },
+    "busMin_V": { "v": 18.0, "src": "ESTIMATED", "note": "below this the DC bus is treated as dead" },
+    "starterMin_V": { "v": 20.0, "src": "ESTIMATED", "note": "GTDE-117 fails to start below this" },
+    "batteryCapacity_s": { "v": 1800, "src": "ESTIMATED", "note": "seconds of normal cockpit load from full to empty" },
+    "starterDrainFactor": { "v": 12, "src": "ESTIMATED", "note": "battery drain while starting, relative to normal load" },
+    "batteryRecharge_s": { "v": 2400, "src": "ESTIMATED", "note": "seconds from empty to full on a generator or ground power" },
+    "generatorOnlineRpm_pct": { "v": 55, "src": "ESTIMATED", "note": "generators come on line above this engine RPM" }
+  },
+
+  "starter": {
+    "_note": "GTDE-117 gas-turbine starter. DCS gives the order (one starter, right engine first with START BOTH) but no times; all times and RPMs are ESTIMATED.",
+    "spinUpTime": { "v": 8, "src": "ESTIMATED", "note": "s from GND START to the starter driving the first engine" },
+    "crankRpm_pct": { "v": 25, "src": "ESTIMATED", "note": "RPM the starter alone can turn an engine to" },
+    "crankRate": { "v": 0.045, "src": "ESTIMATED", "note": "RPM fraction per second while cranking below crankRpm" },
+    "assistRate": { "v": 0.012, "src": "ESTIMATED", "note": "extra acceleration from the starter after light-off, RPM fraction per second" },
+    "cutoffRpm_pct": { "v": 50, "src": "ESTIMATED", "note": "the starter disengages from an engine above this" },
+    "maxCrankTime": { "v": 60, "src": "ESTIMATED", "note": "s per engine before the start is abandoned" },
+    "coldCrankTime": { "v": 30, "src": "ESTIMATED", "note": "s of cranking without fuel in ENG COLD CRANK" },
+    "apuColdCrankTime": { "v": 20, "src": "ESTIMATED", "note": "s in APU COLD CRANK" },
+    "rundownTime": { "v": 4, "src": "ESTIMATED", "note": "s for the starter to stop after the last engine" }
+  },
+
+  "engineStart": {
+    "lightOffRpm_pct": { "v": 15, "src": "ESTIMATED", "note": "ignition and start fuel from this RPM" },
+    "lightOffDelay": { "v": 2.0, "src": "ESTIMATED", "note": "s of fuel and ignition before light-off" },
+    "startAccel": { "v": 0.018, "src": "ESTIMATED", "note": "RPM fraction per second from light-off to idle, starter assist excluded" },
+    "stallRpm_pct": { "v": 40, "src": "ESTIMATED", "note": "with the anti-surge system off, a start hangs here" },
+    "rampsCloseRpm_pct": { "v": 35, "src": "DCS", "note": "start monitoring: ramps close at 35 % RPM" },
+    "idleRange_pct": { "v": [58, 72], "src": "DCS", "note": "RPM settles between 58 and 72 % at idle" },
+    "rundownTau": { "v": 9, "src": "ESTIMATED", "note": "s, RPM decay time constant without combustion" },
+    "windmillRpmPerMs": { "v": 0.0018, "src": "ESTIMATED", "note": "windmilling RPM fraction per m/s of IAS, unlit engine in flight" },
+    "egtIdle_degC": { "v": 420, "src": "ESTIMATED" },
+    "egtMil_degC": { "v": 720, "src": "ESTIMATED" },
+    "egtAb_degC": { "v": 760, "src": "ESTIMATED" },
+    "egtStart_degC": { "v": 620, "src": "ESTIMATED", "note": "peak during a normal start" },
+    "egtStartLimit_degC": { "v": 750, "src": "ESTIMATED", "note": "yellow mark on the ITG-1 (DCS describes the mark, not its value)" },
+    "egtMaxLimit_degC": { "v": 870, "src": "ESTIMATED", "note": "red mark on the ITG-1 (DCS describes the mark, not its value)" },
+    "egtHotStartExcess_degC": { "v": 320, "src": "ESTIMATED", "note": "added at full throttle during a start, or for a wet start" },
+    "egtHungRise_degCps": { "v": 12, "src": "ESTIMATED", "note": "EGT rise while a start hangs" },
+    "egtTau": { "v": 2.5, "src": "ESTIMATED", "note": "s, EGT response to a change of operating point" },
+    "egtCoolTau": { "v": 30, "src": "ESTIMATED", "note": "s, cooling time constant of a stopped engine" },
+    "overtempDamageTime": { "v": 3, "src": "ESTIMATED", "note": "s above the red mark before the engine is damaged" },
+    "inletCheckRpm_pct": { "v": [80, 90], "src": "DCS", "note": "LH/RH INLET CHECK lights come on with the throttle at 80-90 % RPM on the ground" }
+  },
+
+  "hydraulics": {
+    "_note": "Two systems, main and booster. Pressures in kgf/cm2 as on the IKG-1 gauge; converted to pascals in code. The bands are from DCS; operating values inside them are ESTIMATED. Pump-to-engine assignment (main on the left engine, booster on the right) is ESTIMATED.",
+    "nominal_kgfcm2": { "v": 210, "src": "ESTIMATED", "note": "inside the DCS normal (brown) band of 150-220" },
+    "accumulator_kgfcm2": { "v": 90, "src": "ESTIMATED", "note": "pressure held by the accumulators with the engines stopped (the 'Pak' mark)" },
+    "failure_kgfcm2": { "v": 100, "src": "DCS", "note": "top of the red band, 0-100" },
+    "normalMin_kgfcm2": { "v": 150, "src": "DCS", "note": "bottom of the normal (brown) band" },
+    "pumpStartRpm_pct": { "v": 15, "src": "ESTIMATED" },
+    "pumpFullRpm_pct": { "v": 50, "src": "ESTIMATED" },
+    "riseTau": { "v": 1.5, "src": "ESTIMATED", "note": "s" },
+    "bleed_kgfcm2ps": { "v": 1.0, "src": "ESTIMATED", "note": "pressure loss per second with no pump running, down to the accumulator charge" }
+  },
+
+  "pneumatics": {
+    "main_kgfcm2": { "v": 150, "src": "ESTIMATED", "note": "inside the DCS normal band of 130-191" },
+    "emergency_kgfcm2": { "v": 150, "src": "ESTIMATED", "note": "inside the DCS normal band of 130-191" },
+    "brakeNormal_kgfcm2": { "v": 8.0, "src": "DCS", "note": "8.0 +/- 0.5 with the brake lever fully pressed" },
+    "emergencyGearUse_kgfcm2": { "v": 70, "src": "ESTIMATED", "note": "emergency bottle pressure used by one emergency gear extension" },
+    "emergencyGearTime": { "v": 8, "src": "ESTIMATED", "note": "s for the emergency extension" }
+  },
+
+  "avionics": {
+    "gyroErectTime": { "v": 35, "src": "DCS", "note": "begin heading alignment 30-40 s after powering the gyros" },
+    "magSlaveTime": { "v": 12, "src": "DCS", "note": "hold MAG HDG SLAVE 10-15 s" },
+    "initialHeadingError_deg": { "v": 14, "src": "ESTIMATED", "note": "gyro heading error before alignment" },
+    "navPrepTime": { "v": 90, "src": "ESTIMATED", "note": "s from NAVIGATION power to the FAST PREP light" },
+    "afcsBitTime": { "v": 20, "src": "ESTIMATED", "note": "s" },
+    "afcsStickTolerance": { "v": 0.08, "src": "ESTIMATED", "note": "stick deflection (fraction of full) that fails the BIT" },
+    "aekranTestTime": { "v": 15, "src": "DCS", "note": "SELFTEST and AEKRAN READY appear within 15 s of AEKRAN CALL" },
+    "radaltTest_m": { "v": 14, "src": "DERIVED", "note": "DCS test mark 45 ft = 13.7 m" },
+    "altimeterInitialError_m": { "v": 120, "src": "ESTIMATED", "note": "altimeter reading before it is zeroed on the stand" },
+    "trimNeutral_deg": { "v": 0.3, "src": "ESTIMATED", "note": "stabilator trim within this of neutral lights the neutral-trim lamp" },
+    "oxygenWarningAltitude": { "v": 2000, "src": "ESTIMATED", "note": "m; oxygen warning above this with the supply valve closed" }
+  },
+
+  "canopy": {
+    "travelTime": { "v": 6, "src": "ESTIMATED", "note": "s, fully open to closed" },
+    "ajarPosition": { "v": 0.85, "src": "ESTIMATED", "note": "0 = open, 1 = closed; the partly-open handle position" },
+    "lossIas_kmh": { "v": 300, "src": "ESTIMATED", "note": "an unlocked canopy separates above this IAS" },
+    "lostDeltaCd": { "v": 0.012, "src": "ESTIMATED", "note": "extra drag with the canopy gone" }
+  },
+
   "gear": {
     "_note": "Contact points at full strut extension. ESTIMATED geometry: wheelbase about 3.7 m, track about 3.1 m, CG about 2 m above the runway; tail clearance about 13.6 deg at static compression so the DCS 8-10 deg take-off attitude and 13 deg maximum touchdown AOA clear the nozzles.",
     "nose": { "v": [0, -2.1, -3.1], "src": "ESTIMATED" },

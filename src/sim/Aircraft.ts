@@ -3,6 +3,7 @@ import type { AircraftData } from '../data/aircraft';
 import type { ControlFrame } from '../input/PilotInput';
 import { Airbrake, DragChute, Flaps, LandingGear, ThrottleLever } from './systems';
 import { Engine } from './Engine';
+import { AircraftSystems } from './sys/AircraftSystems';
 import { AeroOutput, computeAero, emptyAero, AeroInput } from './aero';
 import { AirState, atmosphere, casFromTas } from './atmosphere';
 import { KT, DEG, G0 } from './units';
@@ -38,6 +39,8 @@ export class Aircraft {
   readonly flaps: Flaps;
   readonly airbrake: Airbrake;
   readonly chute: DragChute;
+  /** Electrical, hydraulic, start, avionics and warning systems, and the cockpit switches. */
+  readonly sys: AircraftSystems;
 
   fuel: number;
   /** Pitch trim, stabilator radians (negative = trailing edge up = nose up). */
@@ -85,12 +88,13 @@ export class Aircraft {
 
   constructor(readonly data: AircraftData) {
     const s = data.systems;
-    this.engines = Array.from({ length: data.engine.count }, () => new Engine(data.engine));
+    this.engines = Array.from({ length: data.engine.count }, () => new Engine(data));
     this.gear = new LandingGear(s.gearTransitTime);
     this.flaps = new Flaps(s.flapsTransitTime, data.aero.flaps.maxSpeedIas_kt * KT);
     this.airbrake = new Airbrake(s.airbrakeTransitTime, s.airbrakeBlowbackIas_kt * KT);
     this.chute = new DragChute(s.chuteDeployTime, s.chuteSeparationIas_kt * KT);
     this.fuel = data.mass.startFuel;
+    this.sys = new AircraftSystems(this);
   }
 
   get mass(): number {
@@ -117,18 +121,25 @@ export class Aircraft {
     this.stick.roll = clamp(c.roll, -1, 1);
     this.stick.yaw = clamp(c.yaw, -1, 1);
     this.brake = clamp(c.brake, 0, 1);
-    if (c.throttleAxis !== null) this.throttle.setAxis(c.throttleAxis);
-    if (c.throttleUp > 0) this.throttle.increase(dt * c.throttleUp, c.throttleUpFresh);
-    else if (c.throttleDown > 0) this.throttle.decrease(dt * c.throttleDown, c.throttleDownFresh);
+    const sw = this.sys.sw;
+    if (c.idleLatch) sw.step('throttleStop', 1);
+    // At STOP the idle latch holds the lever until it is lifted.
+    if (this.sys.throttleLatched) {
+      if (c.throttleAxis !== null) this.throttle.setAxis(c.throttleAxis);
+      if (c.throttleUp > 0) this.throttle.increase(dt * c.throttleUp, c.throttleUpFresh);
+      else if (c.throttleDown > 0) this.throttle.decrease(dt * c.throttleDown, c.throttleDownFresh);
+    }
     const ctl = this.data.controls;
     const [lo, hi] = ctl.trimRange_deg;
     // Trim runs slower at high dynamic pressure, in step with the stick gearing.
     const rate = ctl.trimRate_degps * DEG * Math.max(0.15, this.pitchGearing());
     this.trim = clamp(this.trim - c.trim * rate * dt, lo * DEG, hi * DEG);
-    if (c.gear) this.gear.toggle(this.weightOnWheels);
+    if (c.gear) sw.step('gearLever', 1);
     if (c.flaps) this.flaps.cycle();
     if (c.airbrake) this.airbrake.toggle();
-    if (c.chute) this.chute.command();
+    if (c.chute) sw.tap('chute');
+    if (c.canopy) sw.set('canopy', sw.get('canopy') === 2 ? 0 : 2);
+    if (c.lights) sw.set('landLights', (sw.get('landLights') + 1) % 3);
   }
 
   /** Stick-to-stabilator gearing 0..1 (stands in for the ARU): falls with q, compensated for Mach. */
@@ -160,7 +171,8 @@ export class Aircraft {
     const aLim = ctl.aoaLimit_deg;
     const nPred = this.nz + (q * this.tas * 0.15 * 0.6) / G0; // rough: pitch rate feeds load factor
     this.limiterActive = false;
-    if (!this.weightOnWheels) {
+    const afcs = this.sys.afcs;
+    if (!this.weightOnWheels && afcs.cocActive) {
       if (aPred > aLim) {
         s = Math.min(s, 1) - 0.12 * (aPred - aLim);
         this.limiterActive = true;
@@ -176,19 +188,20 @@ export class Aircraft {
     }
     s = clamp(s, -1.5, 1);
     const stickDe = -(s > 0 ? s * up : s * down) * gp;
-    const damp = this.tas > 30 ? ctl.pitchDamper * q * Math.min(1, gp * 2.5) : 0;
+    const dampers = afcs.damperActive;
+    const damp = this.tas > 30 && dampers ? ctl.pitchDamper * q * Math.min(1, gp * 2.5) : 0;
     const de = clamp(this.trim + stickDe + damp, -up, down);
 
     const qbar = this.qbar;
     const gr = 1 / (1 + qbar / ctl.rollGearingQ);
     const daMax = ctl.aileronMax_deg * DEG;
-    const da = clamp(this.stick.roll * daMax * gr - (this.tas > 30 ? ctl.rollDamper * p : 0), -daMax, daMax);
+    const da = clamp(this.stick.roll * daMax * gr - (this.tas > 30 && dampers ? ctl.rollDamper * p : 0), -daMax, daMax);
 
     const gy = 1 / (1 + qbar / ctl.yawGearingQ);
     const drMax = ctl.rudderMax_deg * DEG;
     // Yaw damper on body yaw rate, washed out by the steady-turn rate so it does not fight turns.
     const turn = this.tas > 30 ? (G0 * Math.sin(this.bank()) * Math.cos(this.pitch())) / this.tas : 0;
-    const yd = this.tas > 30 && !this.weightOnWheels ? ctl.yawDamper * (r - turn) * gy : 0;
+    const yd = this.tas > 30 && !this.weightOnWheels && dampers ? ctl.yawDamper * (r - turn) * gy : 0;
     const dr = clamp(this.stick.yaw * drMax * gy - yd, -drMax, drMax);
     return { de, da, dr };
   }
@@ -249,25 +262,14 @@ export class Aircraft {
     this.applyControls(dt, c);
     this.updateAirData(dt);
 
-    // Systems.
-    this.gear.step(dt);
-    this.flaps.step(dt, this.ias);
-    this.airbrake.step(dt, this.gear.state === 'up', this.ias);
-    this.chute.step(dt, this.ias);
-    const hasFuel = this.fuel > 0;
-    let flow = 0;
-    let thrust = 0;
-    for (const e of this.engines) {
-      e.step(dt, this.throttle.dry, this.throttle.state === 'afterburner', this.throttle.ab, this.mach, this.position.y, hasFuel);
-      thrust += e.thrust;
-      flow += e.fuelFlow;
-    }
-    this.fuel = Math.max(0, this.fuel - flow * dt);
+    // Systems: power, engines, hydraulics, gear and flaps, avionics, warnings.
+    this.sys.step(dt);
     if (this.held) return;
 
     // Flight controls with actuator rate limits.
     const cmd = this.controlLaws();
-    const rl = this.data.controls.surfaceRate_degps * DEG * dt;
+    // Surfaces move only with hydraulic pressure.
+    const rl = this.data.controls.surfaceRate_degps * DEG * dt * this.sys.hyd.surfaceFactor;
     this.surface.de = approach(this.surface.de, cmd.de, rl);
     this.surface.da = approach(this.surface.da, cmd.da, rl);
     this.surface.dr = approach(this.surface.dr, cmd.dr, rl);
@@ -293,7 +295,7 @@ export class Aircraft {
     const A = computeAero(this.data, ai, this.aero);
 
     // Body-frame force (three.js axes) from aero axes, plus thrust along the nose.
-    const fb = this.tmp.set(A.Y, -A.Z, -(A.X + thrust));
+    const fb = this.tmp.set(A.Y, -A.Z, -(A.X + this.thrust));
     const fw = this.fWorld.copy(fb).applyQuaternion(this.orientation);
     const m = this.mB(A);
 
@@ -304,6 +306,11 @@ export class Aircraft {
       fw.addScaledVector(dir, -drag);
       // Moment of that force about the CG (attachment 8.5 m aft, 0.3 m up).
       this.addWorldForceMoment(this.tmp2.copy(dir).multiplyScalar(-drag), 0, 0.3, 8.5, m);
+    }
+
+    // A lost canopy adds drag.
+    if (this.sys.canopy.lost && this.tas > 1) {
+      fw.addScaledVector(this.tmp2.copy(this.velocity).normalize(), -this.qbar * this.data.geometry.wingArea * this.data.canopy.lostDeltaCd);
     }
 
     if (ground) ground.apply(this, dt, fw, m);

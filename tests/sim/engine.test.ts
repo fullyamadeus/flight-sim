@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { MIG29A } from '../../src/data/aircraft';
-import { Engine } from '../../src/sim/Engine';
+import { Engine, idleDrive } from '../../src/sim/Engine';
 
 const DT = 1 / 120;
 const run = (e: Engine, s: number, lever: number, ab: boolean, abLever = 1, fuel = true) => {
-  for (let t = 0; t < s; t += DT) e.step(DT, lever, ab, abLever, 0, 0, fuel);
+  for (let t = 0; t < s; t += DT) e.step(DT, { ...idleDrive(), lever, abSelected: ab, abLever, fuel });
 };
 
 describe('RD-33 engine', () => {
   it('idles inside the DCS ground-idle band (58-72 %) and gives cited static thrust at MIL and full AB', () => {
-    const e = new Engine(MIG29A.engine);
+    const e = new Engine(MIG29A);
     run(e, 5, 0, false);
     expect(e.rpm * 100).toBeGreaterThanOrEqual(58);
     expect(e.rpm * 100).toBeLessThanOrEqual(72);
@@ -21,7 +21,7 @@ describe('RD-33 engine', () => {
   });
 
   it('spools from idle to MIL in a few seconds, not instantly', () => {
-    const e = new Engine(MIG29A.engine);
+    const e = new Engine(MIG29A);
     run(e, 1, 1, false);
     expect(e.rpm).toBeLessThan(0.85);
     run(e, 4, 1, false);
@@ -29,7 +29,7 @@ describe('RD-33 engine', () => {
   });
 
   it('lights the afterburner only near MIL RPM and after the light-off delay', () => {
-    const e = new Engine(MIG29A.engine);
+    const e = new Engine(MIG29A);
     run(e, 0.5, 0, true); // AB selected from idle: lever forced to MIL, RPM must rise first
     expect(e.state).toBe('running');
     run(e, 6, 1, true, 0);
@@ -42,7 +42,7 @@ describe('RD-33 engine', () => {
   });
 
   it('burns more fuel in afterburner and stops without fuel', () => {
-    const e = new Engine(MIG29A.engine);
+    const e = new Engine(MIG29A);
     run(e, 6, 1, false);
     const dry = e.fuelFlow;
     run(e, 6, 1, true, 1);
@@ -52,7 +52,7 @@ describe('RD-33 engine', () => {
   });
 
   it('loses thrust with altitude', () => {
-    const e = new Engine(MIG29A.engine);
+    const e = new Engine(MIG29A);
     e.settle(1, false);
     e.computeThrust(0.8, 0);
     const sl = e.thrust;

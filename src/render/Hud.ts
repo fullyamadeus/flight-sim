@@ -28,6 +28,21 @@ export interface HudData {
   message: string | null;
   /** Velocity vector in world frame, for the flight path marker. */
   velocity: Vector3;
+  /** Direction of the aircraft's nose (body −z) in world frame, for the boresight cross. */
+  nose: Vector3;
+}
+
+/** How the HUD is drawn this frame. */
+export interface HudOptions {
+  /** Pitch ladder, horizon, boresight and flight path marker (cockpit view). */
+  conformal: boolean;
+  /** HUD symbology shown at all (needs avionics power in the cockpit). */
+  symbology: boolean;
+  /** Screen polygon of the combiner glass: the symbology is clipped to it. Null = whole screen. */
+  clip: { x: number; y: number }[] | null;
+  /** Status and controls overlay (I key, and always in chase view). */
+  info: boolean;
+  perf: string;
 }
 
 const COL = 'rgba(150, 235, 160, 0.92)';
@@ -58,7 +73,7 @@ export class Hud {
   }
 
   /** `camera` must have its world matrix updated (local floating-origin frame is fine). */
-  draw(h: HudData, conformal: boolean, camera: PerspectiveCamera, camQuat: Quaternion, perfLine: string): void {
+  draw(h: HudData, o: HudOptions, camera: PerspectiveCamera, camQuat: Quaternion): void {
     const g = this.g;
     const W = this.width;
     const H = this.height;
@@ -70,24 +85,65 @@ export class Hud {
     g.font = '16px "DejaVu Sans Mono", ui-monospace, monospace';
     g.textBaseline = 'middle';
 
-    if (conformal) this.drawConformal(h, camera, camQuat);
-
-    // Speed (left) and altitude (right) boxes.
-    const cy = H * 0.42;
-    g.textAlign = 'right';
-    this.box(W * 0.27, cy, 'V', `${Math.round(h.ias * 3.6)}`, 'km/h');
-    g.fillText(`M ${h.mach.toFixed(2)}`, W * 0.27, cy + 28);
-    g.fillText(`α ${h.aoa.toFixed(1)}°`, W * 0.27, cy + 50);
-    g.fillText(`n ${h.g.toFixed(1)}`, W * 0.27, cy + 72);
-    g.textAlign = 'left';
-    this.box(W * 0.73, cy, 'H', `${Math.round(h.altitude)}`, 'm');
-    g.fillText(`Vy ${h.verticalSpeed >= 0 ? '+' : ''}${h.verticalSpeed.toFixed(1)} m/s`, W * 0.73, cy + 28);
-    if (h.radarAltitude !== null) g.fillText(`RV ${Math.round(h.radarAltitude)} m`, W * 0.73, cy + 50);
-
-    // Heading at the top.
-    g.textAlign = 'center';
-    g.fillText(`${String(Math.round(h.heading) % 360).padStart(3, '0')}°`, W / 2, 26);
-    this.headingTape(h.heading);
+    // Symbology area: the combiner's bounding box, or the screen.
+    let ax = 0;
+    let ay = 0;
+    let aw = W;
+    let ah = H;
+    if (o.clip) {
+      const xs = o.clip.map((p) => p.x);
+      const ys = o.clip.map((p) => p.y);
+      ax = Math.min(...xs);
+      ay = Math.min(...ys);
+      aw = Math.max(...xs) - ax;
+      ah = Math.max(...ys) - ay;
+    }
+    const visible = o.symbology && aw > 40 && ah > 40 && ax < W && ay < H && ax + aw > 0 && ay + ah > 0;
+    if (visible) {
+      g.save();
+      if (o.clip) {
+        g.beginPath();
+        o.clip.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+        g.closePath();
+        g.clip();
+      }
+      if (o.conformal) this.drawConformal(h, camera, camQuat, ax, ay, aw, ah);
+      // On the combiner, the text blocks are drawn at a reduced scale so they fit the glass.
+      const small = o.clip !== null;
+      if (small) {
+        const k = Math.max(0.45, Math.min(1, aw / 520));
+        g.translate(ax + aw / 2, ay + ah / 2);
+        g.scale(k, k);
+        aw /= k;
+        ah /= k;
+        ax = -aw / 2;
+        ay = -ah / 2;
+      }
+      // Speed (left) and altitude (right) boxes.
+      const cy = ay + ah * (small ? 0.5 : 0.42);
+      const lx = ax + aw * (small ? 0.3 : 0.27);
+      const rx = ax + aw * (small ? 0.7 : 0.73);
+      g.textAlign = 'right';
+      this.box(lx, cy, 'V', `${Math.round(h.ias * 3.6)}`, 'km/h');
+      g.fillText(`M ${h.mach.toFixed(2)}`, lx, cy + 28);
+      g.fillText(`α ${h.aoa.toFixed(1)}°`, lx, cy + 50);
+      g.fillText(`n ${h.g.toFixed(1)}`, lx, cy + 72);
+      g.textAlign = 'left';
+      this.box(rx, cy, 'H', `${Math.round(h.altitude)}`, 'm');
+      g.fillText(`Vy ${h.verticalSpeed >= 0 ? '+' : ''}${h.verticalSpeed.toFixed(1)} m/s`, rx, cy + 28);
+      if (h.radarAltitude !== null) g.fillText(`RV ${Math.round(h.radarAltitude)} m`, rx, cy + 50);
+      // Heading at the top.
+      g.textAlign = 'center';
+      g.fillText(`${String(Math.round(h.heading) % 360).padStart(3, '0')}°`, ax + aw / 2, ay + 26);
+      this.headingTape(h.heading, ax + aw / 2, ay, Math.min(400, aw * 0.6));
+      g.restore();
+    }
+    if (!o.info) {
+      this.messages(h, o.perf, false);
+      return;
+    }
+    g.strokeStyle = COL;
+    g.fillStyle = COL;
 
     // Status block, lower left.
     g.textAlign = 'left';
@@ -120,10 +176,17 @@ export class Hud {
     g.fillStyle = COL_DIM;
     g.fillText(h.mouseStick ? 'MOUSE STICK' : 'STICK', sx, sy - 52);
 
-    // Warnings and messages.
+    this.messages(h, o.perf, true);
+  }
+
+  private messages(h: HudData, perfLine: string, warnings: boolean): void {
+    const g = this.g;
+    const W = this.width;
+    const H = this.height;
+    g.textAlign = 'center';
     g.font = '18px "DejaVu Sans Mono", ui-monospace, monospace';
     g.fillStyle = WARN;
-    h.warnings.forEach((w, i) => g.fillText(w, W / 2, H * 0.66 + i * 24));
+    if (warnings) h.warnings.forEach((w, i) => g.fillText(w, W / 2, H * 0.66 + i * 24));
     if (h.message) {
       g.font = '22px "DejaVu Sans Mono", ui-monospace, monospace';
       g.fillText(h.message, W / 2, H * 0.3);
@@ -150,21 +213,20 @@ export class Hud {
     g.font = '16px "DejaVu Sans Mono", ui-monospace, monospace';
   }
 
-  private headingTape(hdg: number): void {
+  private headingTape(hdg: number, cx: number, top: number, width: number): void {
     const g = this.g;
-    const W = this.width;
     const span = 40; // degrees shown
-    const px = 400 / span;
+    const px = width / span;
     g.strokeStyle = COL_DIM;
     g.beginPath();
     for (let d = Math.ceil((hdg - span / 2) / 5) * 5; d <= hdg + span / 2; d += 5) {
-      const x = W / 2 + (d - hdg) * px;
+      const x = cx + (d - hdg) * px;
       const major = d % 10 === 0;
-      g.moveTo(x, 44);
-      g.lineTo(x, major ? 54 : 49);
+      g.moveTo(x, top + 44);
+      g.lineTo(x, top + (major ? 54 : 49));
       if (major) {
         const n = (((d % 360) + 360) % 360) / 10;
-        g.fillText(String(n).padStart(2, '0'), x, 64);
+        g.fillText(String(n).padStart(2, '0'), x, top + 64);
       }
     }
     g.stroke();
@@ -175,15 +237,13 @@ export class Hud {
     return { x: (this.p.x * 0.5 + 0.5) * this.width, y: (-this.p.y * 0.5 + 0.5) * this.height, ok: this.p.z < 1 && this.p.z > -1 };
   }
 
-  private drawConformal(h: HudData, camera: PerspectiveCamera, _q: Quaternion): void {
+  private drawConformal(h: HudData, camera: PerspectiveCamera, _q: Quaternion, ax: number, ay: number, aw: number, ah: number): void {
     const g = this.g;
-    const W = this.width;
-    const H = this.height;
     const hr = (h.heading * Math.PI) / 180;
     // Pitch ladder: lines every 5° near the horizon, every 10° beyond.
     g.save();
     g.beginPath();
-    g.rect(W * 0.3, H * 0.08, W * 0.4, H * 0.72);
+    g.rect(ax + aw * 0.12, ay + ah * 0.12, aw * 0.76, ah * 0.8);
     g.clip();
     g.strokeStyle = COL;
     g.font = '13px "DejaVu Sans Mono", ui-monospace, monospace';
@@ -217,7 +277,10 @@ export class Hud {
     g.setLineDash([]);
     g.restore();
 
-    // Boresight cross (aircraft datum) at screen centre.
+    // Boresight cross (aircraft datum): straight ahead along the body axis.
+    const bs = this.project(this.d.copy(h.nose), camera);
+    const W = bs.x * 2;
+    const H = bs.y * 2;
     g.beginPath();
     g.moveTo(W / 2 - 14, H / 2);
     g.lineTo(W / 2 - 5, H / 2);

@@ -87,7 +87,7 @@ describe('climb-out (DCS: 270 kt at 83-85 % RPM gives 985-1480 ft/min)', () => {
     const tas = kt(REF.climbOutIas_kt) / 3.6 * 1.01;
     const { drag } = P.dragAt(300, tas, mass, 1);
     const [vsLo, vsHi] = range('climbOutRate_fpm');
-    const e = new Engine(MIG29A.engine);
+    const e = new Engine(MIG29A);
     const rpmFor = (vs: number): number => {
       const need = (drag + (mass * P.G0 * vs * FPM) / tas) / 2;
       let lo = 0;

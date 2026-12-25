@@ -8,9 +8,26 @@
     "width": 45,
     "surfaceOffset": 0.25
   },
-  "taxiway": { "offset": 180, "length": 2600, "width": 18 },
-  "apron": { "centre": [330, 300], "size": [260, 180] },
+  "taxiway": {
+    "offset": 180,
+    "length": 2600,
+    "width": 18
+  },
+  "apron": {
+    "centre": [320, 300],
+    "size": [270, 180]
+  },
   "starts": {
+    "cold": {
+      "label": "Cold and dark on the apron (full procedure)",
+      "position": [390, 300],
+      "heading_deg": 270
+    },
+    "apron": {
+      "label": "Quick start: on the apron, engines running",
+      "position": [390, 300],
+      "heading_deg": 270
+    },
     "runway": {
       "label": "Runway, lined up",
       "distanceFromThreshold": 120,
@@ -24,6 +41,62 @@
       "ias_kmh": 450,
       "heading_deg": 360,
       "flaps": "up"
+    }
+  },
+  "links": {
+    "_note": "Link taxiways between the runway and the parallel taxiway, at these distances along the runway from its centre (m, positive toward the runway heading).",
+    "along": [-1000, 0, 1000],
+    "width": 18
+  },
+  "groundCrew": {
+    "_note": "Ground crew timings and behaviour, ESTIMATED. Phrases are our own wording.",
+    "connectTime": 10,
+    "disconnectTime": 6,
+    "chockTime": 8,
+    "chockFriction": 1.2,
+    "cableSlack": 3,
+    "maxApproachRpm": 0.75,
+    "phrases": {
+      "ack": {
+        "ru": "Понял, выполняю.",
+        "en": "Understood, doing it."
+      },
+      "powerOn": {
+        "ru": "Аэродромное питание подключено.",
+        "en": "Ground power connected."
+      },
+      "powerOff": {
+        "ru": "Аэродромное питание отключено.",
+        "en": "Ground power disconnected."
+      },
+      "chocksIn": {
+        "ru": "Колодки установлены.",
+        "en": "Chocks in."
+      },
+      "chocksOut": {
+        "ru": "Колодки убраны.",
+        "en": "Chocks removed."
+      },
+      "already": {
+        "ru": "Уже сделано.",
+        "en": "Already done."
+      },
+      "moving": {
+        "ru": "Самолёт движется, подойти не можем.",
+        "en": "The aircraft is moving, we can't approach."
+      },
+      "engines": {
+        "ru": "Убери обороты до малого газа, подойти не можем.",
+        "en": "Bring the engines back to idle, we can't approach."
+      },
+      "torn": {
+        "ru": "Кабель питания оборван!",
+        "en": "The ground power cable has been torn off!"
+      },
+      "busy": {
+        "ru": "Подожди, работаем.",
+        "en": "Wait, we're on it."
+      }
     }
   }
 }
