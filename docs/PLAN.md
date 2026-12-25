@@ -215,7 +215,7 @@ Known limits of M3
 Goal: the MiG-29A looks and sounds right, at a realistic Damgarten, on a real
 Baltic map.
 
-Six steps in priority order. Each is its own prompt, and ends with passing
+Seven steps in priority order. Each is its own prompt, and ends with passing
 tests, a play check by the user, fps on the target laptop in the log, and a
 commit. All existing flight and cold-start tests must keep passing.
 
@@ -329,22 +329,97 @@ Known limits of M4.1
   model's nozzles, and the stabilator points about 0.8 m behind its tips. They
   date from the placeholder; the physics was not to change here.
 
-### M4.2 — Aircraft sound ☐
+### M4.2 — Aircraft sound ☑
 
-- Web Audio, driven by simulation state, never by scripts or timers.
-- Starter, engine light-off, idle to MIL, afterburner, run-down; left and right
-  engines separate. Smooth pitch and volume changes, no audible loop points.
-- Airflow by speed and angle of attack, gear, flaps, airbrake, canopy, wheel
-  roll, brakes, touchdown, drag chute, switches, hydraulics, warning tones.
+Design is finished; this step is integration only. The specification is
+`docs/m4.2-sound/README.md`.
+
+- 45 sounds (1.75 MB): RD-33 recordings from the FlightGear MiG-29; afterburner,
+  starter, gear, canopy, touchdown and breathing from the FlightGear F-16; wind,
+  clicks and thumps synthesised. Credits and licences included.
+- Mixer supplied: aircraft state to volume, pitch and filter, driven by the
+  simulation, never by scripts or timers. Left and right engines separate.
+- Starter, light-off, idle to MIL, afterburner, run-down; airflow, buffet, gear,
+  airbrake, canopy, wheel roll, brakes, touchdown, chute, hydraulics, avionics.
+- A click for every switch, button, knob, guard and lever.
 - Cockpit and outside mixes; opening the canopy lets outside sound in.
-- Free recordings with a licence that allows redistribution, or synthesised.
-  Sources listed in the credits.
 - Volume settings for master, engines, cockpit and warnings. Pause mutes sound.
 - Sound starts after the first click (browser rule).
+- No voices here: GC and the voice warnings get theirs in M5. Weapon sounds: M6.
 
 Acceptance
 - The user completes a cold start and circuit and accepts the sound.
 - Tests: each sound follows its state. No measurable fps loss.
+
+Status (2026-12-25): built and tested; awaiting the user's cold start and circuit
+by ear. 189 automated tests and the build pass.
+
+- Files: sounds, loop points and licences in `data/aircraft/mig29a-sound/`, mixer
+  and player in `src/audio/` (as supplied), build script in `tools/mig29a/`.
+- `src/sim/Sound.ts` fills the sound state in the fixed step, like `Exterior.ts`;
+  it only reads, and flight results are unchanged. One-off sounds are found per
+  fixed step, the mix is updated per frame with the interpolated state.
+- `src/audio/GameAudio.ts` holds the one audio context, loading, settings, pause
+  and the knob limit. The game starts without sound if there is no audio device,
+  the files are missing or decoding takes over 8 s (all three tried).
+- Clicks: each control has a `click` kind in the cockpit data; `Switches` reports
+  every accepted move by the pilot. An ALL ON frame is one click.
+- Settings in the menu: volume, engines, cockpit, warnings, pilot breathing.
+- Warning tone through the warnings bus, peak raised from 0.12 to 0.4. Measured at
+  full afterburner in its third-octave band: 14-19 dB above the rest in flight and
+  on the runway, 12 dB with the canopy open.
+- Cost on an i3-N305 (the target laptop's processor), 720p, headless Chromium:
+  0.2 ms per frame in the cockpit, 0.3 ms in the chase view, 60 fps throughout.
+
+Where the README and the simulation disagreed (simulation followed)
+- Hydraulic pressure: the accumulators hold 90 kgf/cm² in a cold aircraft, which
+  as pressure / 210 would hum although no pump runs. The sound counts from the
+  accumulator charge up to 210, using the higher of the two systems.
+- GTDE-117: the simulation has states, no speed. The speed runs up in the
+  spin-up time and down in the run-down time of its data; 0.3 in APU COLD CRANK
+  (ESTIMATED).
+- Gear: one position for all three legs, so they unlock and lock together: 3
+  unlocks and 3 locks per movement, 6 and 6 in a circuit.
+- Canopy position runs the other way (0 = open) and is inverted.
+- Brake is the brake pressure, not the lever.
+- M is mouse-as-stick, not free, so there is no mute key; the volume slider mutes.
+- The airbrake switch is not in the cockpit yet; its key clicks as a toggle.
+
+Known limits of M4.2
+- All levels were checked by measurement and tests, not by ear.
+- Flap, chute and gear keys also click in the chase view.
+
+### M4.2b — Cockpit revamp ☐
+
+Numbered 2b so that M4.3 to M4.5 keep their names. Like M4.1 and M4.2, the design
+is prepared first as a hand-over folder; do not start without it.
+
+Faults reported by the user (2026-12-25). Find each cause before fixing it, and
+add a test or a fixed-camera screenshot check for each:
+- Three lamps of the warning-lamp panel (табло) on the left sit inside the
+  aircraft's structure instead of on the panel.
+- The canopy looks broken, above all when looking up.
+- The ground below the aircraft can be seen through the cockpit. The floor, side
+  walls and rear must close it completely, for every head direction and zoom.
+
+Better and more organised
+- Starting point: the FlightGear 9-12 cockpit, from the same GPL source as the
+  exterior: shell, instruments and panels, to replace the plain boxes.
+- Controls grouped by system in their real places, with even spacing, one label
+  style and lamps that clearly read as on or off. Labels legible without zoom
+  where the real ones are.
+- The control under the centre dot lights up as clickable and the dot changes
+  shape (asked for in M4.0; check whether it was built).
+- Canopy frame, glass, mirrors, seat, stick, throttles and pedals modelled; stick,
+  throttles and pedals move.
+- Systems, control names, key bindings and the checklist stay as they are.
+- At most 30k triangles and 25 draw calls on Low.
+
+Acceptance
+- Looking in every direction, zoomed in and out, on the ground and in the air:
+  nothing pokes through, flickers or shows the outside where structure should be.
+- The scripted cold start still passes; the user completes one with mouse only.
+- The user accepts the look.
 
 ### M4.3 — Damgarten airfield ☐
 
@@ -540,6 +615,9 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-25 | U releases the cursor, T held looks around with mouse-as-stick on | Both keys were free; T is in reach of the left hand while the right is on the mouse. |
 | 2026-12-25 | Exterior model: FlightGear MiG-29 (9-12), not a model from a commercial game | Exact variant, already rigged, fits the Low budget, open licence. Models from commercial games may not be reused. |
 | 2026-12-25 | If the game is given to others or published, its source is released under GPL-3.0 or later | Required by the model's licence. Private use has no such duty. |
+| 2026-12-25 | Sound: layered loops whose volume and pitch follow the simulation, mostly real recordings | One recording per state would jump audibly; layers change smoothly with RPM, power and speed. |
+| 2026-12-25 | Before any public release, settle the origin of the F-16 recordings or replace them | That project is GPL but does not say where each recording came from. |
+| 2026-12-25 | Cockpit revamp added as M4.2b, after sound and before the airfield | User's request: faults in the canopy, lamps and floor, and a better, more organised look. |
 
 ## Log
 
@@ -606,3 +684,8 @@ Start only after M7, one at a time, each with its own plan.
   headless Chromium; 60 fps at the start of the benchmark. Switching to the
   chase view does not stutter on the model's account (previous build measured
   alongside). fps in the user's own browser still to be recorded.
+- 2026-12-25 — M4.2 built: 45 sounds and the supplied mixer driven by the
+  simulation, clicks for every cockpit control, volume settings, credits. 189
+  tests and the build pass. Checked in headless Chromium on an i3-N305: all 45
+  sounds load, 31 loops run, pause mutes, no console errors, 0.2-0.3 ms per frame,
+  60 fps. Sound and fps in the user's own browser still to be confirmed.

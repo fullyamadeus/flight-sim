@@ -30,6 +30,8 @@ same way and keep turning while held (Shift: ×10). The wheel zooms (**Z** zoom,
 **Y** centre). **U**, a middle click or **Esc** releases the cursor for the
 kneeboard and menus. With the mouse as stick (**M**), hold **T** to look
 around. Mouse sensitivity is in the menu.
+Sound starts with the first click or key press; volumes and the pilot's
+breathing are in the menu.
 **\\** opens the ground crew menu (ground power, chocks), **End** is the
 throttle idle latch, **I** shows the status overlay.
 

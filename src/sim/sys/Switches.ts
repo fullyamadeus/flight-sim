@@ -18,6 +18,11 @@ export class Switches {
   canSet: (id: string, value: number) => boolean = () => true;
   /** Called after every accepted change or press (event log). */
   onEvent: (name: string) => void = () => {};
+  /** The pilot moved a control (not: blocked, or moved by the aircraft). `back` = turned down or off. */
+  onMove: (id: string, back: boolean) => void = () => {};
+
+  /** An ALL ON frame is moving its group: one movement, not one per switch. */
+  private framed = false;
 
   constructor(defs: readonly ControlDef[]) {
     for (const d of defs) {
@@ -68,10 +73,16 @@ export class Switches {
       if (d.guard && this.get(d.guard) === 0) return false;
       if (!this.canSet(id, v)) return false;
     }
+    let delta = v - this.pos[id];
+    if (d.wrap && d.range) {
+      const span = d.range[1] - d.range[0];
+      if (Math.abs(delta) > span / 2) delta = -delta; // across the seam
+    }
     this.pos[id] = v;
     // Closing a guard pushes the guarded switch back to its first position.
     if (d.kind === 'guard' && v === 0 && d.guards) this.pos[d.guards] = 0;
     this.onEvent(`${id}=${+v.toFixed(3)}`);
+    if (!force && !this.framed) this.onMove(id, delta < 0);
     return true;
   }
 
@@ -97,13 +108,19 @@ export class Switches {
 
   press(id: string): void {
     const d = this.def(id);
-    if (!this.held.has(id)) this.pressed.add(id);
+    const fresh = !this.held.has(id);
+    let back = false;
+    if (fresh) this.pressed.add(id);
     this.held.add(id);
     if (d.kind === 'frame' && d.group) {
       const allOn = d.group.every((g) => this.get(g) > 0);
+      this.framed = true;
       for (const g of d.group) this.set(g, allOn ? 0 : 1);
+      this.framed = false;
+      back = allOn;
     }
     this.onEvent(id);
+    if (fresh) this.onMove(id, back);
   }
 
   release(id: string): void {

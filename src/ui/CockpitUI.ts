@@ -25,7 +25,6 @@ export class CockpitUI {
   lang: Lang = (localStorage.getItem('mig29.lang') as Lang) ?? 'en';
   highlight = localStorage.getItem('mig29.highlight') !== '0';
   private kneeKey = '';
-  private audio: AudioContext | null = null;
   private voiceSerial = 0;
   private crewTime = -1;
   private voiceUntil = 0;
@@ -36,6 +35,8 @@ export class CockpitUI {
   onSkip: () => void = () => {};
   onPhase: (phase: string) => void = () => {};
   onMenu: () => void = () => {};
+  /** A voice warning starts: play its tone. */
+  onVoice: () => void = () => {};
 
   constructor(parent: HTMLElement, private readonly list: Checklist) {
     this.tip = div('ck-tip');
@@ -92,12 +93,6 @@ export class CockpitUI {
     this.kneeKey = '';
     this.renderCrew();
     this.renderBar();
-  }
-
-  /** Must be called from a user gesture once, so the warning tone may play. */
-  unlockAudio(): void {
-    if (!this.audio) this.audio = new AudioContext();
-    else if (this.audio.state === 'suspended') void this.audio.resume();
   }
 
   toggleKneeboard(): void {
@@ -190,13 +185,13 @@ export class CockpitUI {
         this.renderKnee();
       }
     }
-    // Voice warnings: subtitle and a tone (the recorded voice comes with the sound milestone).
+    // Voice warnings: subtitle and a tone (the recorded voice comes with M5).
     const v = sys.voice;
     if (v.serial !== this.voiceSerial && v.current) {
       this.voiceSerial = v.serial;
       this.voiceLine = `<span class="voice">${esc(v.current.text.ru)}</span><span class="en">${esc(v.current.text.en)}</span>`;
       this.voiceUntil = now + 2600;
-      this.beep();
+      this.onVoice();
     }
     if (crewMsg && crewMsg.time !== this.crewTime) {
       this.crewTime = crewMsg.time;
@@ -207,20 +202,6 @@ export class CockpitUI {
     const lines = [now < this.voiceUntil ? this.voiceLine : '', now < this.crewUntil ? this.crewLine : ''].filter(Boolean);
     const html = lines.join('<br>');
     if (this.subs.innerHTML !== html) this.subs.innerHTML = html;
-  }
-
-  private beep(): void {
-    const a = this.audio;
-    if (!a || a.state !== 'running') return;
-    const o = a.createOscillator();
-    const g = a.createGain();
-    o.frequency.value = 880;
-    g.gain.setValueAtTime(0.0001, a.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.12, a.currentTime + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.35);
-    o.connect(g).connect(a.destination);
-    o.start();
-    o.stop(a.currentTime + 0.4);
   }
 
   private renderKnee(): void {

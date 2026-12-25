@@ -1,0 +1,83 @@
+import type { ClickKind } from '../data/cockpit';
+import { AircraftAudio } from './AircraftAudio';
+import { SOUNDS, fetchSound } from './files';
+import type { Shot, SoundState } from './mix';
+import { VOLUMES, type SoundSettings } from './settings';
+import { warningTone } from './warningTone';
+
+/** A held knob clicks at most this often, per second. */
+export const KNOB_CLICKS = 14;
+/** The game starts without sound if loading takes longer, s; the sound joins in when it is ready. */
+const LOAD_PATIENCE = 8;
+
+/** Lets every click through except knob clicks that follow each other too closely. */
+export class ClickLimiter {
+  private lastKnob = -Infinity;
+
+  /** `now` in s. */
+  allow(kind: ClickKind, now: number): boolean {
+    if (kind !== 'knob') return true;
+    if (now - this.lastKnob < 1 / KNOB_CLICKS) return false;
+    this.lastKnob = now;
+    return true;
+  }
+}
+
+/**
+ * The game's one audio context and the aircraft's sounds. Sound is never
+ * needed to play: if the browser has none, every call here does nothing.
+ */
+export class GameAudio {
+  private readonly player: AircraftAudio | null;
+  private readonly limiter = new ClickLimiter();
+  private paused = false;
+
+  constructor(settings: SoundSettings) {
+    let player: AircraftAudio | null = null;
+    try {
+      player = new AircraftAudio(new AudioContext(), SOUNDS);
+    } catch (e) {
+      console.warn('No sound', e);
+    }
+    this.player = player;
+    this.apply(settings);
+  }
+
+  /** Resolves when the sounds are ready, or when the game should no longer wait for them. Never rejects. */
+  async load(): Promise<void> {
+    const loaded = this.player?.load(fetchSound).catch((e: unknown) => console.warn('No sound', e));
+    await Promise.race([loaded, new Promise((r) => setTimeout(r, LOAD_PATIENCE * 1000))]);
+  }
+
+  /** From every click and key press: browsers keep sound off until the first one. */
+  unlock(): void {
+    this.player?.unlock();
+  }
+
+  apply(s: SoundSettings): void {
+    for (const k of VOLUMES) this.player?.setVolume(k, s[k]);
+  }
+
+  setPaused(p: boolean): void {
+    if (p === this.paused) return;
+    this.paused = p;
+    this.player?.setPaused(p);
+  }
+
+  /** Once per rendered frame. */
+  update(s: SoundState): void {
+    this.player?.update(s);
+  }
+
+  shot(s: Shot): void {
+    this.player?.shot(s);
+  }
+
+  click(kind: ClickKind, pan: number, back: boolean): void {
+    if (this.limiter.allow(kind, performance.now() / 1000)) this.player?.click(kind, pan, back);
+  }
+
+  warning(): void {
+    if (this.player?.ctx.state === 'running') warningTone(this.player.ctx, this.player.buses.warnings);
+  }
+}

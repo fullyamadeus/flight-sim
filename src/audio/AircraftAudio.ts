@@ -1,0 +1,82 @@
+// Plays the mix from mix.ts with Web Audio. Create once; call unlock() from the first click or key press.
+import { LOOPS, mixFor, type Group, type LoopId, type Shot, type SoundState } from './mix';
+import type { ClickKind } from '../data/cockpit';
+
+type Meta = Record<string, { loop?: [number, number] }>;
+interface Voice { src: AudioBufferSourceNode; lp: BiquadFilterNode; gain: GainNode }
+export const SHOTS = ['light-off', 'ab-light', 'chute', 'touchdown', 'gear-unlock', 'gear-lock', 'canopy-lock', 'air-release', 'contactor', 'crash'];
+export const CLICKS: ClickKind[] = ['toggle', 'button', 'knob', 'guard', 'lever'];
+
+export class AircraftAudio {
+  /** Connect the M5 radio and voice warnings to buses.voice and buses.warnings. */
+  readonly buses: Record<Group, GainNode>;
+  private readonly master: GainNode;
+  private readonly outside = {} as Record<Group, { gain: GainNode; lp: BiquadFilterNode }>;
+  private readonly buffers = new Map<string, { buf: AudioBuffer; start: number }>();
+  private readonly voices = new Map<LoopId, Voice>();
+  private last = new Map<ClickKind, number>();
+  private volume = 1; private paused = false; private ready = false;
+
+  constructor(readonly ctx: BaseAudioContext, private readonly meta: Meta) {
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -9; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.004; limiter.release.value = 0.18;
+    this.master = ctx.createGain(); this.master.connect(limiter); limiter.connect(ctx.destination);
+    const bus = (v: number) => { const g = ctx.createGain(); g.gain.value = v; g.connect(this.master); return g; };
+    this.buses = { engines: bus(1), cockpit: bus(1), warnings: bus(1), voice: bus(1) };
+    for (const g of ['engines', 'cockpit'] as const) {                 // canopy filter, one per group so volume settings stay separate
+      const gain = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
+      gain.gain.value = 0; gain.connect(lp); lp.connect(this.buses[g]); this.outside[g] = { gain, lp };
+    }
+  }
+
+  /** fetchFile returns the MP3 bytes for a sound name. Failure of one file only silences that sound. */
+  async load(fetchFile: (name: string) => Promise<ArrayBuffer>): Promise<void> {
+    await Promise.all(Object.keys(this.meta).map(async (name) => {
+      try {
+        const buf = await this.ctx.decodeAudioData(await fetchFile(name));
+        let start = 0;
+        if (!this.meta[name].loop) {                                   // skip the encoder's leading silence, so clicks are immediate
+          const d = buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.004) i++;
+          start = Math.max(0, i - 20) / buf.sampleRate;
+        }
+        this.buffers.set(name, { buf, start });
+      } catch (e) { console.warn(`Sound ${name} not loaded`, e); }
+    }));
+    for (const id of Object.keys(LOOPS) as LoopId[]) {
+      const def = LOOPS[id], b = this.buffers.get(def.file), loop = this.meta[def.file]?.loop; if (!b || !loop) continue;
+      const src = this.ctx.createBufferSource(), lp = this.ctx.createBiquadFilter(), gain = this.ctx.createGain(), pan = this.ctx.createStereoPanner();
+      src.buffer = b.buf; src.loop = true; [src.loopStart, src.loopEnd] = loop; lp.type = 'lowpass'; lp.Q.value = 0.4; gain.gain.value = 0; pan.pan.value = def.pan;
+      src.connect(lp); lp.connect(gain); gain.connect(pan); pan.connect(def.side === 'out' ? this.outside[def.group].gain : this.buses[def.group]);
+      // Left and right share a file: starting half a loop apart keeps them from sounding like one engine.
+      src.start(0, loop[0] + (id.endsWith('R') ? 0.5 : 0) * (loop[1] - loop[0]));
+      this.voices.set(id, { src, lp, gain });
+    }
+    this.ready = true;
+  }
+  /** Browsers keep audio suspended until a user gesture. Safe to call often. */
+  unlock(): void { if (this.ctx instanceof AudioContext && this.ctx.state === 'suspended') void this.ctx.resume(); }
+
+  /** Once per rendered frame, with the interpolated state. at: context time, only for offline rendering. */
+  update(s: SoundState, at = this.ctx.currentTime): void {
+    if (!this.ready) return;
+    const m = mixFor(s), top = this.ctx.sampleRate / 2.1;
+    const to = (p: AudioParam, v: number, tau: number) => p.setTargetAtTime(v, at, tau);
+    for (const [id, v] of this.voices) { const l = m.loops[id]; to(v.gain.gain, l.gain, 0.05); to(v.src.playbackRate, l.rate, 0.04); to(v.lp.frequency, Math.min(l.cut, top), 0.05); }
+    for (const g of ['engines', 'cockpit'] as const) { to(this.outside[g].gain.gain, m.outGain, 0.04); to(this.outside[g].lp.frequency, Math.min(m.outCut, top), 0.04); }
+    to(this.master.gain, this.paused ? 0 : this.volume * 0.9, 0.03);
+  }
+  shot(s: Shot, at = this.ctx.currentTime): void { this.play(s.id, this.buses.cockpit, s.gain, s.rate, s.pan, at); }
+  /** Cockpit control moved. pan -1..1 from where it sits in the view; back = switched off or turned down (slightly lower). */
+  click(kind: ClickKind, pan = 0, back = false, at = this.ctx.currentTime): void {
+    let v = 1 + Math.floor(Math.random() * 3); if (v === this.last.get(kind)) v = (v % 3) + 1; this.last.set(kind, v);
+    this.play(`${kind}-${v}`, this.buses.cockpit, 0.9 + Math.random() * 0.2, (back ? 0.92 : 1) * (0.98 + Math.random() * 0.04), pan * 0.6, at);
+  }
+  private play(name: string, bus: AudioNode, gain: number, rate: number, pan: number, at: number): void {
+    const b = this.buffers.get(name); if (!b || !this.ready || this.paused) return;
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner();
+    src.buffer = b.buf; src.playbackRate.value = rate; g.gain.value = gain; p.pan.value = pan;
+    src.connect(g); g.connect(p); p.connect(bus); src.start(at, b.start);
+  }
+  setVolume(which: Group | 'master', v: number): void { if (which === 'master') this.volume = v; else this.buses[which].gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); }
+  setPaused(p: boolean): void { this.paused = p; this.master.gain.setTargetAtTime(p ? 0 : this.volume * 0.9, this.ctx.currentTime, 0.03); }
+}

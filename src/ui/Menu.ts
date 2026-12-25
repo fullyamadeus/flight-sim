@@ -1,4 +1,7 @@
 import licenceUrl from '../../data/aircraft/mig29a-exterior/LICENSE-GPL-3.0.txt?url';
+import soundMig29Url from '../../data/aircraft/mig29a-sound/GPL-3.0-mig29.txt?url';
+import soundF16Url from '../../data/aircraft/mig29a-sound/GPL-2.0-f16.txt?url';
+import { VOLUMES, loadSound, saveSound, type SoundSettings } from '../audio/settings';
 
 /** DOM menu and controls screen. Plain HTML over the canvas; not counted in render stats. */
 export interface MenuHandlers {
@@ -10,6 +13,8 @@ export interface MenuHandlers {
   controls: () => void;
   benchmark: () => void;
   credits: () => void;
+  /** The sound settings changed. */
+  sound: () => void;
 }
 
 /** Mouse sensitivity, a multiplier for looking and for the mouse as stick. */
@@ -25,6 +30,7 @@ export class Menu {
   readonly help: HTMLDivElement;
   readonly credits: HTMLDivElement;
   mouseSensitivity = loadSensitivity();
+  readonly sound: SoundSettings = loadSound();
 
   constructor(parent: HTMLElement, h: MenuHandlers, labels: { cold: string; apron: string; runway: string; airborne: string }) {
     this.el = document.createElement('div');
@@ -32,7 +38,7 @@ export class Menu {
     this.el.hidden = true;
     this.el.innerHTML = `
       <h1>MiG-29A</h1>
-      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M4.1 test build · placeholder terrain and airfield</p>
+      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M4.2 test build · placeholder terrain and airfield</p>
       <button data-a="resume">Resume</button>
       <button data-a="cold">Start: ${labels.cold}</button>
       <button data-a="apron">Start: ${labels.apron}</button>
@@ -41,16 +47,31 @@ export class Menu {
       <button data-a="controls">Controls (H)</button>
       <button data-a="benchmark">Performance benchmark</button>
       <button data-a="credits">Credits</button>
-      <label>Mouse sensitivity <input type="range" min="${SENS.min}" max="${SENS.max}" step="0.1" value="${this.mouseSensitivity}"><output>${this.mouseSensitivity.toFixed(1)}</output></label>
+      <label>Mouse sensitivity <input id="sens" type="range" min="${SENS.min}" max="${SENS.max}" step="0.1" value="${this.mouseSensitivity}"><output>${this.mouseSensitivity.toFixed(1)}</output></label>
+      <div class="sound">
+        ${VOLUMES.map((k) => `<label>${VOLUME_NAMES[k]} <input type="range" data-v="${k}" min="0" max="1" step="0.05" value="${this.sound[k]}"><output>${percent(this.sound[k])}</output></label>`).join('')}
+        <label><input type="checkbox" data-v="breathing"${this.sound.breathing ? ' checked' : ''}> Pilot breathing</label>
+      </div>
       <p class="hint">Esc closes this menu</p>`;
     this.el.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).dataset.a as keyof MenuHandlers | undefined;
       if (a) h[a]();
     });
-    this.el.querySelector('input')!.addEventListener('input', (e) => {
+    this.el.querySelector('#sens')!.addEventListener('input', (e) => {
       this.mouseSensitivity = parseFloat((e.target as HTMLInputElement).value);
       this.el.querySelector('output')!.textContent = this.mouseSensitivity.toFixed(1);
       localStorage.setItem(SENS.key, String(this.mouseSensitivity));
+    });
+    this.el.querySelector('.sound')!.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement;
+      const k = t.dataset.v as keyof SoundSettings;
+      if (k === 'breathing') this.sound.breathing = t.checked;
+      else {
+        this.sound[k] = parseFloat(t.value);
+        t.parentElement!.querySelector('output')!.textContent = percent(this.sound[k]);
+      }
+      saveSound(this.sound);
+      h.sound();
     });
 
     this.help = document.createElement('div');
@@ -85,6 +106,9 @@ export class Menu {
     this.credits.hidden = v === undefined ? !this.credits.hidden : !v;
   }
 }
+
+const VOLUME_NAMES: Record<(typeof VOLUMES)[number], string> = { master: 'Volume', engines: 'Engines', cockpit: 'Cockpit', warnings: 'Warnings' };
+const percent = (v: number): string => `${Math.round(v * 100)} %`;
 
 const row = (k: string, v: string): string => `<tr><td class="k">${k}</td><td>${v}</td></tr>`;
 
@@ -127,7 +151,7 @@ ${row('C', 'Cockpit / chase camera')}
 ${row('P', 'Pause')}
 ${row('Backspace', 'Reset to the last start')}
 ${row('H', 'This screen')}
-${row('Esc', 'Release the cursor; again: menu with start options, mouse sensitivity, benchmark')}
+${row('Esc', 'Release the cursor; again: menu with start options, mouse sensitivity, sound volumes, benchmark')}
 <tr><th colspan="2">Gamepad (standard layout)</th></tr>
 ${row('Left stick', 'Pitch and roll')}
 ${row('Right stick ↔', 'Rudder')}
@@ -167,6 +191,13 @@ const CREDITS_HTML = `
 <p>Changed 2026-12-25: converted to glTF, merged into one rigid-skinned mesh, grey and dark grey scheme repainted from the
 original base colours, shading template and shared livery detail, right stabilator axis corrected, main strut compression added.
 The rig, effects and build scripts for this model are under the same licence.</p>
+<h3>Aircraft sound</h3>
+<p>Engine recordings: FlightGear MiG-29 (9-12), ${link('https://github.com/alexeijd/MiG-29_9-12', 'github.com/alexeijd/MiG-29_9-12')}, commit 7aefb8c,
+S. Salov and contributors. Licence: GNU GPL, version 3 or later (${link(soundMig29Url, 'full text')}).</p>
+<p>Afterburner, starter, ground power, gear, canopy, wheel roll, touchdown and breathing: FlightGear F-16,
+${link('https://github.com/NikolaiVChr/f16', 'github.com/NikolaiVChr/f16')}, commit 7c320fd, E. Hofman, J Maverick 16 (sound) and contributors.
+Licence: GNU GPL (${link(soundF16Url, 'version 2 text supplied')}; no version stated for the sounds).</p>
+<p>Changed 2026-12-25: trimmed, levelled, looped, converted to MP3. All other sounds are synthesised. No warranty.</p>
 <h3>Software</h3>
 <p>three.js (MIT). Built with Vite (MIT) and TypeScript (Apache-2.0).</p>
 <p class="hint">Click or press Esc to close.</p>`;

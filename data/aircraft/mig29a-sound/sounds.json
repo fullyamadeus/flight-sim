@@ -1,0 +1,147 @@
+{
+ "eng-whine": {
+  "loop": [
+   0.15,
+   7.25955
+  ]
+ },
+ "eng-intake": {
+  "loop": [
+   0.15,
+   4.07846
+  ]
+ },
+ "eng-roar": {
+  "loop": [
+   0.15,
+   3.29211
+  ]
+ },
+ "eng-mil": {
+  "loop": [
+   0.15,
+   2.66683
+  ]
+ },
+ "eng-far": {
+  "loop": [
+   0.15,
+   5.1119
+  ]
+ },
+ "cabin-l": {
+  "loop": [
+   0.15,
+   9.25322
+  ]
+ },
+ "cabin-r": {
+  "loop": [
+   0.15,
+   9.20995
+  ]
+ },
+ "eng-ab": {
+  "loop": [
+   0.15,
+   2.86066
+  ]
+ },
+ "gtde": {
+  "loop": [
+   0.15,
+   4.78268
+  ]
+ },
+ "ground-power": {
+  "loop": [
+   0.15,
+   4.36263
+  ]
+ },
+ "canopy-motor": {
+  "loop": [
+   0.15,
+   3.77655
+  ]
+ },
+ "canopy-lock": {},
+ "gear-unlock": {},
+ "gear-lock": {},
+ "gear-transit": {
+  "loop": [
+   0.15,
+   4.58195
+  ]
+ },
+ "ground-roll": {
+  "loop": [
+   0.15,
+   2.92027
+  ]
+ },
+ "breathing": {
+  "loop": [
+   0.15,
+   6.26692
+  ]
+ },
+ "wind": {
+  "loop": [
+   0.15,
+   6.15
+  ]
+ },
+ "buffet": {
+  "loop": [
+   0.15,
+   5.15
+  ]
+ },
+ "ab-crackle": {
+  "loop": [
+   0.15,
+   5.15
+  ]
+ },
+ "hydraulics": {
+  "loop": [
+   0.15,
+   4.15
+  ]
+ },
+ "avionics": {
+  "loop": [
+   0.15,
+   4.15
+  ]
+ },
+ "brake-squeal": {
+  "loop": [
+   0.15,
+   4.15
+  ]
+ },
+ "light-off": {},
+ "ab-light": {},
+ "chute": {},
+ "touchdown": {},
+ "air-release": {},
+ "contactor": {},
+ "crash": {},
+ "toggle-1": {},
+ "button-1": {},
+ "knob-1": {},
+ "guard-1": {},
+ "lever-1": {},
+ "toggle-2": {},
+ "button-2": {},
+ "knob-2": {},
+ "guard-2": {},
+ "lever-2": {},
+ "toggle-3": {},
+ "button-3": {},
+ "knob-3": {},
+ "guard-3": {},
+ "lever-3": {}
+}

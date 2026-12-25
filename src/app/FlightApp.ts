@@ -6,6 +6,8 @@ import { Keyboard } from '../input/Keyboard';
 import { GamepadReader } from '../input/Gamepad';
 import { ControlClicker } from '../input/ControlClicker';
 import { PilotInput, neutralFrame } from '../input/PilotInput';
+import { GameAudio } from '../audio/GameAudio';
+import { Sound, type Listener } from '../sim/Sound';
 import { Simulation, PoseSnapshot, type StartKind } from '../sim/Simulation';
 import { exteriorRest } from '../sim/Exterior';
 import { Checklist, type ProbeRoot } from '../sim/Checklist';
@@ -13,11 +15,14 @@ import { World, WIDTH, HEIGHT } from '../render/World';
 import { AircraftModel } from '../render/AircraftModel';
 import { CameraRig } from '../render/CameraRig';
 import { CockpitModel } from '../render/cockpit/CockpitModel';
+import { panelPoint } from '../render/cockpit/layout';
 import { Picker, type Hit } from '../render/cockpit/Picker';
 import { Hud, HudData } from '../render/Hud';
 import { hudFromSim } from './hudData';
 import { Menu } from '../ui/Menu';
 import { CockpitUI } from '../ui/CockpitUI';
+import { loadSound } from '../audio/settings';
+import { DEG } from '../sim/units';
 import { heightAt } from '../world/heightfield';
 
 export const SIM_DT = 1 / 120; // s
@@ -30,10 +35,12 @@ const CHECKLIST_START: Record<StartKind, string | null> = { cold: null, apron: '
 
 /** The game: from a cold cockpit, a quick start, the runway or the air. */
 export async function runFlight(parent: HTMLElement): Promise<void> {
+  const audio = new GameAudio(loadSound());
+  const soundReady = audio.load();
   const world = new World(parent);
   const initial: StartKind = (localStorage.getItem('mig29.start') as StartKind) ?? 'cold';
   const sim = new Simulation(MIG29A, MAP, heightAt, initial);
-  const model = await AircraftModel.load();
+  const [model] = await Promise.all([AircraftModel.load(), soundReady]);
   world.scene.add(model.group, model.shadow);
   model.warmUp(world.renderer, world.scene, world.camera);
   const rig = new CameraRig(MIG29A.geometry.cockpitEye);
@@ -43,7 +50,9 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   const list = new Checklist();
   const ui = new CockpitUI(parent, list);
   const sys = () => sim.aircraft.sys;
-  if (import.meta.env.DEV) Object.assign(window, { sim, rig, world, model }); // for debugging in the browser console
+  const sound = new Sound();
+  const listener: Listener = { interior: true, camDist: 0, camFront: 0 };
+  if (import.meta.env.DEV) Object.assign(window, { sim, rig, world, model, audio, sound }); // for debugging in the browser console
   const root = (): ProbeRoot => ({ sw: sys().sw.pos, sys: sys(), ac: sim.aircraft, sim });
 
   const kb = new Keyboard();
@@ -57,6 +66,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   const loop = new FixedStepLoop(SIM_DT, (dt) => {
     input.sample(dt, frame);
     sim.step(dt, frame);
+    for (const s of sound.step(dt, sim)) audio.shot(s);
   });
 
   const menu = new Menu(
@@ -73,6 +83,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
       controls: () => menu.toggleHelp(true),
       benchmark: () => (location.search = '?bench'),
       credits: () => menu.toggleCredits(true),
+      sound: () => audio.apply(menu.sound),
     },
     { cold: MAP.starts.cold.label, apron: MAP.starts.apron.label, runway: MAP.starts.runway.label, airborne: MAP.starts.airborne.label },
   );
@@ -82,6 +93,22 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
     const at = CHECKLIST_START[kind];
     if (at === 'takeoff' || at === 'landing') list.jumpTo(at);
     else if (at) list.jumpToStep(at);
+  }
+
+  /** A new flight has a new aircraft: listen to its controls, forget the sound state of the last one. */
+  function connectSound(): void {
+    sound.reset(sim);
+    sys().sw.onMove = (id, back) => audio.click(cockpit.layout.controls.find((c) => c.id === id)?.click ?? 'toggle', panOf(id), back);
+  }
+
+  /** Where a control sits across the view, −1 left .. 1 right. Controls that are not on a panel: centre. */
+  function panOf(id: string): number {
+    const c = cockpit.layout.controls.find((d) => d.id === id);
+    if (!c || rig.mode !== 'cockpit') return 0;
+    const cam = cockpit.camera;
+    const p = panelPoint(cockpit.layout.panels.get(c.panel)!, c.at[0], c.at[1]).applyMatrix4(cam.matrixWorldInverse);
+    const half = Math.tan((cam.fov / 2) * DEG) * cam.aspect;
+    return p.z < 0 ? Math.max(-1, Math.min(1, p.x / (-p.z * half))) : Math.sign(p.x);
   }
 
   function startFromMenu(kind: StartKind): void {
@@ -95,6 +122,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
       sim.start(kind);
       localStorage.setItem('mig29.start', kind);
     } else sim.reset();
+    connectSound();
     startChecklist(sim.startKind);
     input.reset();
     loop.reset();
@@ -104,14 +132,15 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
     paused = false;
   }
   startChecklist(initial);
+  connectSound();
 
   ui.onCrew = (a) => sim.crew.request(a, sim.aircraft);
   ui.onSkip = () => list.skip();
   ui.onPhase = (p) => list.jumpTo(p);
   ui.onMenu = () => menu.show(true);
+  ui.onVoice = () => audio.warning();
 
   kb.onAppAction = (a) => {
-    ui.unlockAudio();
     switch (a) {
       case 'camera':
         rig.toggle();
@@ -188,9 +217,13 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
     input.centreMouse();
   });
   addEventListener('blur', () => clicker.release());
+  for (const type of ['mousedown', 'click', 'keydown']) addEventListener(type, () => audio.unlock(), true);
+  // No frames are drawn in a hidden tab; the next one turns the sound on again.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) audio.setPaused(true);
+  });
 
   canvas.addEventListener('mousedown', (e) => {
-    ui.unlockAudio();
     e.preventDefault();
     if (menuOpen()) return;
     if (!captured()) {
@@ -242,6 +275,8 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   const sunBody = new Vector3();
   const inv = new Quaternion();
   const corner = new Vector3();
+  const toCamera = new Vector3();
+  const nose = new Vector3();
   const clip: { x: number; y: number }[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }));
   let hudData: HudData | undefined;
   let last = performance.now();
@@ -279,6 +314,12 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
 
     rig.update(pose, dt, heightAt);
     const inCockpit = rig.mode === 'cockpit';
+    toCamera.copy(rig.world).sub(pose.position);
+    listener.interior = inCockpit;
+    listener.camDist = toCamera.length();
+    listener.camFront = toCamera.normalize().dot(nose.set(0, 0, -1).applyQuaternion(pose.orientation));
+    audio.setPaused(halted || document.hidden);
+    audio.update(sound.frame(alpha, listener, menu.sound.breathing));
     world.camera.fov = inCockpit ? rig.fovCockpit : rig.fovChase;
     world.camera.updateProjectionMatrix();
     world.place(rig.world);

@@ -30,6 +30,26 @@ Third-party code and assets, with licences. Only free licences are allowed.
 - If the game is given to others or published, its source must be released under
   GPL-3.0 or later (see the decision in `docs/PLAN.md`).
 
+### Aircraft sound — GPL
+
+- Files: `data/aircraft/mig29a-sound/` (45 sounds, loop points, licence texts),
+  `src/audio/mix.ts`, `src/audio/AircraftAudio.ts`,
+  `tools/mig29a/build_sounds.py`.
+- FlightGear MiG-29 (9-12), <https://github.com/alexeijd/MiG-29_9-12>, commit
+  7aefb8c, S. Salov and contributors, GPL-3.0 or later
+  (`GPL-3.0-mig29.txt`): `eng-whine`, `eng-intake`, `eng-roar`, `eng-mil`,
+  `eng-far`, `cabin-l`, `cabin-r`.
+- FlightGear F-16, <https://github.com/NikolaiVChr/f16>, commit 7c320fd,
+  E. Hofman, J Maverick 16 (sound) and contributors, GPL (version 2 text
+  supplied, `GPL-2.0-f16.txt`; no version stated for the sounds): `eng-ab`,
+  `gtde`, `ground-power`, `canopy-motor`, `canopy-lock`, `gear-unlock`,
+  `gear-lock`, `gear-transit`, `ground-roll`, `breathing` and the base of
+  `touchdown`.
+- All other sounds are synthesised by the build script.
+- Changed 2026-12-25: trimmed, levelled, looped, converted to MP3.
+- The F-16 project does not say where each recording came from: settle this, or
+  replace them, before any public release.
+
 The same credits are in the game: Esc → Credits.
 
 Terrain, sky, airfield and scenery are generated procedurally in code.

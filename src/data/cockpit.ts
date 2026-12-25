@@ -17,6 +17,9 @@ export interface PanelDef {
   color: string;
 }
 
+/** What a control sounds like when it moves. */
+export type ClickKind = 'toggle' | 'button' | 'knob' | 'guard' | 'lever';
+
 /**
  * - toggle / lever: positions 0..n-1, click = next, right click = previous
  * - button: momentary, held while the mouse button is down
@@ -33,6 +36,7 @@ export interface ControlDef {
   panel: string;
   at: V2;
   kind: ControlKind;
+  click: ClickKind;
   working: boolean;
   ru: string;
   en: string;

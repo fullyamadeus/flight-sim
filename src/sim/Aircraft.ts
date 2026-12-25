@@ -135,8 +135,15 @@ export class Aircraft {
     const rate = ctl.trimRate_degps * DEG * Math.max(0.15, this.pitchGearing());
     this.trim = clamp(this.trim - c.trim * rate * dt, lo * DEG, hi * DEG);
     if (c.gear) sw.step('gearLever', 1);
-    if (c.flaps) this.flaps.cycle();
-    if (c.airbrake) this.airbrake.toggle();
+    if (c.flaps) {
+      this.flaps.cycle();
+      const s = this.flaps.selected;
+      sw.onMove(s === 'up' ? 'flapsUp' : s === 'takeoff' ? 'flapsTo' : 'flapsLdg', s === 'up');
+    }
+    if (c.airbrake) {
+      this.airbrake.toggle();
+      sw.onMove('airbrake', !this.airbrake.commanded);
+    }
     if (c.chute) sw.tap('chute');
     if (c.canopy) sw.set('canopy', sw.get('canopy') === 2 ? 0 : 2);
     if (c.lights) sw.set('landLights', (sw.get('landLights') + 1) % 3);
