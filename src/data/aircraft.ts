@@ -43,6 +43,8 @@ export interface AircraftData {
     cmDeltaE: number[];
     cmQ: number;
     cmAlphaDot: number;
+    cmAlphaHigh: number;
+    cmAlphaHighStart_deg: number;
     cyBeta: number;
     cyDeltaR: number;
     clBeta: number;

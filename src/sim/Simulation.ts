@@ -3,7 +3,9 @@ import type { AircraftData } from '../data/aircraft';
 import type { MapData } from '../data/map';
 import type { ControlFrame } from '../input/PilotInput';
 import { Aircraft } from './Aircraft';
-import { DEG } from './units';
+import { DEG, KMH } from './units';
+import { atmosphere, tasFromCas } from './atmosphere';
+import { trimLevel } from './trim';
 
 export type StartKind = 'runway' | 'airborne';
 
@@ -43,11 +45,25 @@ export class Simulation {
     this.aircraft = new Aircraft(this.data);
     const a = this.aircraft;
     const { threshold, dir, elevation } = this.runwayFrame();
-    const s = this.map.starts.runway;
-    a.position.copy(threshold).addScaledVector(dir, s.distanceFromThreshold);
-    a.position.y = elevation - this.data.gear.left[1];
-    a.orientation.setFromAxisAngle(new Vector3(0, 1, 0), -s.heading_deg * DEG);
-    a.flaps.setImmediate(s.flaps);
+    if (kind === 'runway') {
+      const s = this.map.starts.runway;
+      a.position.copy(threshold).addScaledVector(dir, s.distanceFromThreshold);
+      a.position.y = elevation - this.data.gear.left[1];
+      a.orientation.setFromAxisAngle(new Vector3(0, 1, 0), -s.heading_deg * DEG);
+      a.flaps.setImmediate(s.flaps);
+      a.held = true; // M2 step 2: no ground model yet
+    } else {
+      const s = this.map.starts.airborne;
+      const centre = new Vector3(this.map.runway.centre[0], elevation, this.map.runway.centre[1]);
+      a.position.copy(centre).addScaledVector(dir, s.alongTrack);
+      a.position.y = elevation + s.heightAboveField;
+      a.orientation.setFromAxisAngle(new Vector3(0, 1, 0), -s.heading_deg * DEG);
+      a.gear.setDown(false);
+      a.flaps.setImmediate(s.flaps);
+      a.heightAboveGround = s.heightAboveField;
+      trimLevel(a, tasFromCas(s.ias_kmh * KMH, atmosphere(a.position.y)));
+    }
+    a.updateAirData(0);
     this.time = 0;
     this.snapshot();
   }
@@ -63,7 +79,9 @@ export class Simulation {
 
   step(dt: number, c: ControlFrame): void {
     this.snapshot();
-    this.aircraft.step(dt, c);
+    const a = this.aircraft;
+    a.heightAboveGround = a.position.y + this.data.gear.left[1] - this.groundHeight(a.position.x, a.position.z);
+    a.step(dt, c, null);
     this.time += dt;
   }
 

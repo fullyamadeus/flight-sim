@@ -14,17 +14,17 @@ export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData):
   const t = a.throttle;
   const h: HudData = out ?? ({ velocity: new Vector3() } as HudData);
   h.ias = a.ias;
-  h.mach = 0;
+  h.mach = a.mach;
   h.altitude = a.position.y - field + a.data.gear.left[1];
-  h.radarAltitude = null;
+  h.radarAltitude = a.heightAboveGround < 1500 ? Math.max(0, a.heightAboveGround) : null;
   h.verticalSpeed = a.velocity.y;
   h.heading = heading;
   h.pitch = e.x * RAD;
   h.bank = -e.z * RAD;
-  h.aoa = 0;
-  h.g = 1;
-  h.rpm = [0, 0];
-  h.afterburner = [false, false];
+  h.aoa = a.alpha * RAD;
+  h.g = a.nz;
+  h.rpm = [a.engines[0].rpm * 100, a.engines[1].rpm * 100];
+  h.afterburner = [a.engines[0].state === 'afterburner', a.engines[1].state === 'afterburner'];
   h.throttle = t.state === 'afterburner' ? `AB ${Math.round(t.ab * 100)} %` : t.dry >= 1 ? 'MIL' : t.dry <= 0 ? 'IDLE' : `${Math.round(t.dry * 100)} %`;
   h.gear = { down: 'DOWN', up: 'UP', retracting: 'MOVING', extending: 'MOVING' }[a.gear.state];
   h.flaps = { up: 'UP', takeoff: 'T/O', landing: 'LDG', moving: 'MOVING' }[a.flaps.state];
@@ -36,7 +36,11 @@ export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData):
   h.stick = a.stick;
   h.mouseStick = mouseStick;
   h.warnings = [];
-  h.message = null;
+  if (a.limiterActive) h.warnings.push('LIMIT');
+  if (a.fuel < a.data.mass.lowFuelWarning) h.warnings.push('LOW FUEL');
+  if (a.flaps.blownUp) h.warnings.push('FLAPS OVERSPEED');
+  if (h.afterburner[0] || h.afterburner[1]) h.throttle += ' — AB LIT';
+  h.message = a.crashed ? `${a.crashed} — Backspace to reset` : null;
   h.velocity.copy(a.velocity);
   return h;
 }
