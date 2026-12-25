@@ -19,7 +19,8 @@ npm run build && npm run preview   # optimised build, use this for benchmarking
 The game opens cold and dark on the apron. Press **K** for the kneeboard
 checklist (Russian or English; the next control blinks yellow), **H** for the
 controls screen, **Esc** for the menu: cold start, quick start on the apron
-with the engines running, runway, airborne, benchmark. Metric units throughout.
+with the engines running, runway, airborne, benchmark, credits. **C** switches
+between the cockpit and the chase view. Metric units throughout.
 
 Click in the view to look around with the mouse. The dot at the screen centre
 is the pointer: put it on a control for its Russian and English name. Left

@@ -1,8 +1,10 @@
 import { Quaternion, Vector3 } from 'three';
 import type { AircraftData } from '../data/aircraft';
+import { EXTERIOR } from '../data/exterior';
 import type { MapData } from '../data/map';
 import type { ControlFrame } from '../input/PilotInput';
 import { Aircraft } from './Aircraft';
+import { Exterior } from './Exterior';
 import { DEG, KMH } from './units';
 import { atmosphere, tasFromCas } from './atmosphere';
 import { trimLevel } from './trim';
@@ -29,6 +31,8 @@ export class Simulation {
   aircraft!: Aircraft;
   ground!: GearGround;
   readonly crew: GroundCrew;
+  /** Visible positions of the moving parts, for the chase view. */
+  readonly exterior = new Exterior(EXTERIOR);
   readonly prev: PoseSnapshot = { position: new Vector3(), orientation: new Quaternion() };
   time = 0;
   startKind: StartKind = 'runway';
@@ -97,6 +101,7 @@ export class Simulation {
     }
     a.updateAirData(0);
     this.time = 0;
+    this.exterior.reset(a, this.ground);
     this.snapshot();
   }
 
@@ -143,6 +148,7 @@ export class Simulation {
   private snapshot(): void {
     this.prev.position.copy(this.aircraft.position);
     this.prev.orientation.copy(this.aircraft.orientation);
+    this.exterior.snapshot();
   }
 
   step(dt: number, c: ControlFrame): void {
@@ -154,6 +160,7 @@ export class Simulation {
       return;
     }
     a.step(dt, c, this.ground);
+    this.exterior.step(dt, a, this.ground);
     this.crew.step(dt, a);
     const idle = a.weightOnWheels && a.throttle.dry <= 0.01 && a.engines.every((e) => e.lit) && Math.hypot(a.velocity.x, a.velocity.z) < 0.5;
     this.idleTime = idle ? this.idleTime + dt : 0;

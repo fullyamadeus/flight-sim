@@ -1,17 +1,21 @@
 import { Quaternion, Vector3 } from 'three';
 import { FixedStepLoop } from '../core/FixedStepLoop';
 import { heightAt } from '../world/heightfield';
-import { createPlaceholderAirframe } from '../aircraft/PlaceholderAirframe';
 import { BENCH_DURATION, BenchmarkFlight, FlightState } from '../bench/BenchmarkFlight';
 import { BenchmarkRecorder } from '../bench/BenchmarkRecorder';
 import { StatsOverlay } from '../ui/StatsOverlay';
+import { AircraftModel } from '../render/AircraftModel';
+import { exteriorRest } from '../sim/Exterior';
 import { World } from '../render/World';
 
-/** M1 performance test: scripted flight, fixed views, PASS/FAIL report. Unchanged behaviour. */
-export function runBenchmark(parent: HTMLElement): void {
+/** M1 performance test: scripted flight, fixed views, PASS/FAIL report. The aircraft is the real exterior model, gear up. */
+export async function runBenchmark(parent: HTMLElement): Promise<void> {
   const world = new World(parent);
-  const airframe = createPlaceholderAirframe();
+  const model = await AircraftModel.load();
+  const airframe = model.group;
   world.scene.add(airframe);
+  model.warmUp(world.renderer, world.scene, world.camera);
+  model.update({ ...exteriorRest(), gearN: 0, gearL: 0, gearR: 0 }, 0);
   const flight = new BenchmarkFlight();
   const loop = new FixedStepLoop(1 / 120, (_dt, t) => flight.step(t));
   let recorder = new BenchmarkRecorder();
@@ -58,7 +62,7 @@ export function runBenchmark(parent: HTMLElement): void {
     world.camera.quaternion.copy(render.orientation);
     world.origin.toLocal(render.position, airframe.position);
     airframe.quaternion.copy(render.orientation);
-    airframe.visible = view === 'chase';
+    model.show(view === 'chase');
 
     world.renderer.info.reset();
     world.renderer.render(world.scene, world.camera);

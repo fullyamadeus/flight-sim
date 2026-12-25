@@ -219,7 +219,7 @@ Six steps in priority order. Each is its own prompt, and ends with passing
 tests, a play check by the user, fps on the target laptop in the log, and a
 commit. All existing flight and cold-start tests must keep passing.
 
-### M4.0 — Two fixes ☐
+### M4.0 — Two fixes ☑
 
 Mouse look
 - Moving the mouse looks around the cockpit, with no button held (Pointer Lock).
@@ -264,21 +264,70 @@ browser. 139 automated tests and the build pass.
 - Open: full pedal held above about 25 km/h tips the aircraft onto a wingtip.
   Found while tracing the message; not changed here.
 
-### M4.1 — MiG-29A exterior model ☐
+### M4.1 — MiG-29A exterior model ☑
 
-- First task: shortlist 2-3 free models whose licence allows changes and
-  redistribution in the repository, and show them to the user to choose. If none
-  is good enough, build our own. Record author and licence in the credits.
-- Correct 9-12 shape and published dimensions; Soviet paint and markings, muted.
-- Moving parts driven by the simulation: gear with strut compression and wheel
-  rotation, flaps, slats, ailerons, stabilators, rudders, airbrake, canopy,
-  nozzles, drag chute, afterburner flame.
-- Wheels must meet the ground where the physics says they do.
-- Detail levels: at most 30k triangles on Low, more on stronger PCs later.
+Design is finished; this step is integration only. The specification is
+`docs/m4.1-exterior/README.md`, with the expected look in `preview.jpg` beside it.
+
+- Model: FlightGear MiG-29 (9-12) by Sergey Salov and Enrique Laso Leon, GPL-3.0
+  or later, converted to glTF: 29,217 triangles, 4 draw calls, 2.9 MB. Light
+  grey with dark grey patches and nose cone, black wheel hubs (user's choice),
+  panel lines, red stars and a red number 21 (ESTIMATED).
+- Rig code and data supplied: gear and doors, steering, strut compression, wheel
+  spin, flaps, slats, ailerons, stabilators, rudders, airbrake, canopy, nozzle
+  petals, intake doors and louvres, chute door.
+- Effects supplied: afterburner, drag chute, ground shadow for Low.
+- Wheels must meet the ground where the physics says they do; the physics does
+  not change to suit the model.
+- Same model on every preset for now.
+- Credits and the licence file go into the repository and the credits screen.
 
 Acceptance
 - The user accepts the look from chase view, parked and in flight.
 - Tests: every moving part follows its simulation state; dimensions match.
+
+Status (2026-12-25): built and tested; awaiting the user's acceptance of the
+look. 165 automated tests and the build pass.
+
+- Files: assets, rig data and licence in `data/aircraft/mig29a-exterior/`,
+  schedules and offsets in `data/aircraft/mig29a-exterior.json`, rig and effects
+  in `src/render/exterior/`, build scripts in `tools/mig29a/`. The placeholder
+  airframe is gone; the benchmark flies the new model, gear up.
+- `src/sim/Exterior.ts` derives every channel in the fixed step from the
+  simulation's actual positions and is interpolated with the pose. It only
+  reads; flight results are unchanged.
+- Placement: model origin at (0, -0.076, -1.479) m from the CG, so the main
+  contacts match in y and z. Model against physics: track 3.34 / 3.10 m,
+  wheelbase 3.69 / 3.70 m, nose tyre 3.1 cm lower. The struts absorb this.
+- Tyres measured on the posed model through a whole circuit: at most 1 mm into
+  and 5 mm above the runway.
+- Cost with both flames, chute and shadow shown: 29,795 triangles, 9 draw calls.
+- Frame time on an i3-N305, 720p, runway chase view, render plus GPU wait,
+  median: 5.9 ms without the aircraft, 7.2 ms with it (+1.3 ms). Lambert
+  materials gave 7.3 ms, so the GLB's standard materials stay.
+
+Where the README and the simulation disagreed (simulation followed)
+- Ailerons: README ±20°, simulation up to ±25°; the simulation's angle is shown.
+- Struts: README up to 0.25 m (main), physics stroke 0.35 m. The strut follows
+  the physics, since a tyre in the runway looks worse; 0.18 m in a normal landing.
+- Chute: README opens in 1 s, the simulation inflates in 1.5 s; its inflation is
+  shown.
+- Intake doors shut from 35 % RPM (`rampsCloseRpm_pct`, DCS), not from light-off.
+  Between lift-off and 200 km/h they stay as they are: the README leaves it open.
+- The simulation has no differential stabilator, so both sides move together.
+- The canopy disappears once the simulation says it has separated.
+- Shadow centred on the model origin, not the CG, as its texture is.
+- Flames: 2 length segments instead of 8, same shape. As supplied, both flames
+  took the total to 31.2k triangles, over the README's own 30k limit.
+- Wheels run down in the air with a 4 s time constant (ESTIMATED).
+
+Known limits of M4.1
+- The supplied flame fades when seen along its axis, so the chase camera, which
+  sits directly behind, shows only a faint glow in the nozzles. From the side it
+  matches the preview. Changing it is a design decision; not done.
+- The physics tail-strike point (7.4 m behind the CG) lies about 1.8 m behind the
+  model's nozzles, and the stabilator points about 0.8 m behind its tips. They
+  date from the placeholder; the physics was not to change here.
 
 ### M4.2 — Aircraft sound ☐
 
@@ -489,6 +538,8 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-25 | No export/import; other PCs use git pull | User is happy to start from the beginning each time. |
 | 2026-12-25 | Weather, time of day and presets are extras, but due before M6 | User's priorities; the M6 mission needs night and rain. |
 | 2026-12-25 | U releases the cursor, T held looks around with mouse-as-stick on | Both keys were free; T is in reach of the left hand while the right is on the mouse. |
+| 2026-12-25 | Exterior model: FlightGear MiG-29 (9-12), not a model from a commercial game | Exact variant, already rigged, fits the Low budget, open licence. Models from commercial games may not be reused. |
+| 2026-12-25 | If the game is given to others or published, its source is released under GPL-3.0 or later | Required by the model's licence. Private use has no such duty. |
 
 ## Log
 
@@ -546,3 +597,12 @@ Start only after M7, one at a time, each with its own plan.
   painted stand with a lead-in line and four flags (one draw call, under 200
   triangles); it moves to the real airfield in M4.3. CLAUDE.md now has the new
   Low budget and fps floor.
+- 2026-12-25 — M4.1 built: FlightGear-derived MiG-29A exterior, rig driven by
+  the simulation, flames, chute, ground shadow, credits screen. 165 tests and the
+  build pass. Compared with `preview.jpg` in Chromium on an i3-N305, parked and in
+  flight: paint, markings, gear, canopy, chute and flames agree. Lighting is a
+  little darker than in the preview, from the scene's own lights.
+  47-60 fps (vsync), 71-93 draw calls, 102-124k triangles in the chase view,
+  headless Chromium; 60 fps at the start of the benchmark. Switching to the
+  chase view does not stutter on the model's account (previous build measured
+  alongside). fps in the user's own browser still to be recorded.

@@ -7,6 +7,7 @@ import { GamepadReader } from '../input/Gamepad';
 import { ControlClicker } from '../input/ControlClicker';
 import { PilotInput, neutralFrame } from '../input/PilotInput';
 import { Simulation, PoseSnapshot, type StartKind } from '../sim/Simulation';
+import { exteriorRest } from '../sim/Exterior';
 import { Checklist, type ProbeRoot } from '../sim/Checklist';
 import { World, WIDTH, HEIGHT } from '../render/World';
 import { AircraftModel } from '../render/AircraftModel';
@@ -28,12 +29,13 @@ const LOOK_PER_PX = 0.002; // rad per pixel of mouse movement, at normal zoom an
 const CHECKLIST_START: Record<StartKind, string | null> = { cold: null, apron: 'chocksOut', runway: 'takeoff', airborne: 'landing' };
 
 /** The game: from a cold cockpit, a quick start, the runway or the air. */
-export function runFlight(parent: HTMLElement): void {
+export async function runFlight(parent: HTMLElement): Promise<void> {
   const world = new World(parent);
   const initial: StartKind = (localStorage.getItem('mig29.start') as StartKind) ?? 'cold';
   const sim = new Simulation(MIG29A, MAP, heightAt, initial);
-  const model = new AircraftModel(MIG29A);
-  world.scene.add(model.group);
+  const model = await AircraftModel.load();
+  world.scene.add(model.group, model.shadow);
+  model.warmUp(world.renderer, world.scene, world.camera);
   const rig = new CameraRig(MIG29A.geometry.cockpitEye);
   const cockpit = new CockpitModel(rig.fovCockpit, WIDTH / HEIGHT);
   const picker = new Picker(cockpit.layout);
@@ -41,7 +43,7 @@ export function runFlight(parent: HTMLElement): void {
   const list = new Checklist();
   const ui = new CockpitUI(parent, list);
   const sys = () => sim.aircraft.sys;
-  if (import.meta.env.DEV) Object.assign(window, { sim }); // for debugging in the browser console
+  if (import.meta.env.DEV) Object.assign(window, { sim, rig, world, model }); // for debugging in the browser console
   const root = (): ProbeRoot => ({ sw: sys().sw.pos, sys: sys(), ac: sim.aircraft, sim });
 
   const kb = new Keyboard();
@@ -70,6 +72,7 @@ export function runFlight(parent: HTMLElement): void {
       airborne: () => startFromMenu('airborne'),
       controls: () => menu.toggleHelp(true),
       benchmark: () => (location.search = '?bench'),
+      credits: () => menu.toggleCredits(true),
     },
     { cold: MAP.starts.cold.label, apron: MAP.starts.apron.label, runway: MAP.starts.runway.label, airborne: MAP.starts.airborne.label },
   );
@@ -128,7 +131,8 @@ export function runFlight(parent: HTMLElement): void {
         menu.toggleHelp();
         break;
       case 'menu':
-        if (!menu.help.hidden) menu.toggleHelp(false);
+        if (!menu.credits.hidden) menu.toggleCredits(false);
+        else if (!menu.help.hidden) menu.toggleHelp(false);
         else if (captured()) freeCursor(); // the browser does this itself; the first Esc never opens the menu
         else menu.show(!menu.open);
         break;
@@ -166,7 +170,7 @@ export function runFlight(parent: HTMLElement): void {
   let recapture = false;
 
   const captured = (): boolean => document.pointerLockElement === canvas;
-  const menuOpen = (): boolean => menu.open || !menu.help.hidden;
+  const menuOpen = (): boolean => menu.open || !menu.help.hidden || !menu.credits.hidden;
 
   function capture(): void {
     if (captured() || menuOpen()) return;
@@ -234,6 +238,7 @@ export function runFlight(parent: HTMLElement): void {
   // ---------------------------------------------------------------------------
 
   const pose: PoseSnapshot = { position: new Vector3(), orientation: sim.prev.orientation.clone() };
+  const exterior = exteriorRest();
   const sunBody = new Vector3();
   const inv = new Quaternion();
   const corner = new Vector3();
@@ -280,8 +285,13 @@ export function runFlight(parent: HTMLElement): void {
     world.camera.quaternion.copy(rig.orientation);
     world.origin.toLocal(pose.position, model.group.position);
     model.group.quaternion.copy(pose.orientation);
-    model.group.visible = !inCockpit;
-    model.update(sim.aircraft.gear.position, sim.aircraft.chute.inflation);
+    model.show(!inCockpit);
+    if (!inCockpit) {
+      model.update(sim.exterior.interpolate(alpha, exterior), sim.time);
+      const under = model.originWorld(pose);
+      const ground = sim.ground.surface(under.x, under.z).height;
+      model.updateShadow(pose, ground, pose.position.y + MIG29A.gear.left[1] - ground, world.origin);
+    }
 
     const r = world.renderer;
     r.info.reset();

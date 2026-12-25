@@ -1,0 +1,44 @@
+{
+  "_about": "How the exterior model of the MiG-29A follows the simulation. Every number is {v, src[, note]}. Model frame: x right, y up, z aft, metres, model origin (not the CG). The model, its rig and its shadow are in mig29a-exterior/.",
+  "sources": {
+    "MODEL": "Measured on data/aircraft/mig29a-exterior/mig29a.glb; listed in docs/m4.1-exterior/README.md.",
+    "DCS": "Eagle Dynamics, DCS MiG-29A Early Access Manual (EN), Normal Procedures chapter. Secondary source."
+  },
+  "offset": { "v": [0, -0.076, -1.479], "src": "DERIVED", "note": "model origin in the body frame (origin at the CG): puts the main tyre contacts (z 2.079, y -2.024) on the physics main gear contacts (z 0.6, y -2.1)" },
+  "wheels": {
+    "noseHub": { "v": [0, -1.7705, -1.6105], "src": "MODEL", "note": "wheel centre, strut extended" },
+    "mainHub": { "v": [1.669, -1.5995, 2.079], "src": "MODEL", "note": "right wheel centre, strut extended; the left one is its mirror image" },
+    "noseRadius": { "v": 0.285, "src": "MODEL" },
+    "mainRadius": { "v": 0.425, "src": "MODEL" },
+    "strutExtendTime": { "v": 0.2, "src": "ESTIMATED", "note": "s, full stroke to extended after lift-off" },
+    "spinDownTau": { "v": 4, "src": "ESTIMATED", "note": "s, free wheels in the air" }
+  },
+  "slat": {
+    "alphaIn_deg": { "v": 8, "src": "ESTIMATED", "note": "retracted below this angle of attack" },
+    "alphaOut_deg": { "v": 10, "src": "ESTIMATED", "note": "fully out above this; always out with flaps down" },
+    "travelTime": { "v": 1, "src": "ESTIMATED", "note": "s" }
+  },
+  "nozzle": {
+    "off": { "v": 1, "src": "ESTIMATED", "note": "0 = narrow, 1 = wide" },
+    "idle": { "v": 0.8, "src": "ESTIMATED" },
+    "mil": { "v": 0, "src": "ESTIMATED" },
+    "abMin": { "v": 0.6, "src": "ESTIMATED" },
+    "abMax": { "v": 1, "src": "ESTIMATED" },
+    "lag": { "v": 1, "src": "ESTIMATED", "note": "s, first-order time constant" }
+  },
+  "inlet": {
+    "shut": { "v": 1.44, "src": "MODEL", "note": "rig value with the intake doors shut and the upper louvres open" },
+    "openIas_kmh": { "v": 200, "src": "ESTIMATED", "note": "doors open above this" },
+    "closeRpm_pct": { "v": 35, "src": "DCS", "note": "ramps close at 35 % RPM during the start; same figure as engineStart.rampsCloseRpm_pct" },
+    "travelTime": { "v": 2, "src": "ESTIMATED", "note": "s" }
+  },
+  "flame": {
+    "minPower": { "v": 0.4, "src": "ESTIMATED", "note": "flame size at minimum afterburner; 1 at full" },
+    "fadeTime": { "v": 0.3, "src": "ESTIMATED", "note": "s" }
+  },
+  "shadow": {
+    "height": { "v": 0.03, "src": "ESTIMATED", "note": "m above the ground" },
+    "opacity": { "v": 0.5, "src": "ESTIMATED", "note": "on the ground" },
+    "fadeHeight": { "v": 60, "src": "ESTIMATED", "note": "m, invisible above this" }
+  }
+}

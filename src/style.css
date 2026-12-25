@@ -19,13 +19,13 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 #report td { padding: 1px 12px 1px 0; }
 #report .hint { color: #8f979c; font-size: 12px; }
 #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; pointer-events: none; }
-#menu, #help {
+#menu, #help, #credits {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
   background: rgba(12, 14, 16, 0.9); color: #d8dcdf; border-radius: 3px;
   font: 14px/1.5 'DejaVu Sans', system-ui, sans-serif;
 }
 #menu { padding: 22px 28px; min-width: 340px; display: flex; flex-direction: column; gap: 8px; }
-#menu[hidden], #help[hidden] { display: none; }
+#menu[hidden], #help[hidden], #credits[hidden] { display: none; }
 #menu h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.04em; }
 #menu .sub { margin: 0 0 10px; color: #8f979c; font-size: 12px; }
 #menu button {
@@ -33,8 +33,14 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
   border: 1px solid #3a4246; border-radius: 2px; font: inherit; cursor: pointer;
 }
 #menu button:hover { background: #2f363a; }
-#menu .hint, #help .hint { color: #8f979c; font-size: 12px; margin: 6px 0 0; }
+#menu .hint, #help .hint, #credits .hint { color: #8f979c; font-size: 12px; margin: 6px 0 0; }
 #help { padding: 16px 24px; width: min(1100px, 94vw); max-height: 92vh; overflow: auto; cursor: pointer; font-size: 13px; }
+#credits { padding: 16px 24px; width: min(680px, 90vw); max-height: 88vh; overflow: auto; font-size: 13px; }
+#credits h2 { margin: 4px 0 8px; font-size: 16px; }
+#credits h3 { margin: 12px 0 4px; font-size: 13px; color: #a9d6ad; }
+#credits p { margin: 4px 0; }
+#credits a { color: #9cc4e4; }
+.load-error { position: fixed; inset: 40% 10% auto; color: #e3e7e9; font: 15px 'DejaVu Sans', system-ui, sans-serif; text-align: center; }
 #help h2 { margin: 4px 0 8px; font-size: 16px; }
 #help .cols { display: flex; gap: 24px; align-items: flex-start; }
 #help table { border-collapse: collapse; flex: 1; }

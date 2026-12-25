@@ -1,3 +1,5 @@
+import licenceUrl from '../../data/aircraft/mig29a-exterior/LICENSE-GPL-3.0.txt?url';
+
 /** DOM menu and controls screen. Plain HTML over the canvas; not counted in render stats. */
 export interface MenuHandlers {
   resume: () => void;
@@ -7,6 +9,7 @@ export interface MenuHandlers {
   airborne: () => void;
   controls: () => void;
   benchmark: () => void;
+  credits: () => void;
 }
 
 /** Mouse sensitivity, a multiplier for looking and for the mouse as stick. */
@@ -20,6 +23,7 @@ function loadSensitivity(): number {
 export class Menu {
   readonly el: HTMLDivElement;
   readonly help: HTMLDivElement;
+  readonly credits: HTMLDivElement;
   mouseSensitivity = loadSensitivity();
 
   constructor(parent: HTMLElement, h: MenuHandlers, labels: { cold: string; apron: string; runway: string; airborne: string }) {
@@ -28,7 +32,7 @@ export class Menu {
     this.el.hidden = true;
     this.el.innerHTML = `
       <h1>MiG-29A</h1>
-      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M4.0 test build · placeholder terrain and airfield</p>
+      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M4.1 test build · placeholder terrain and airfield</p>
       <button data-a="resume">Resume</button>
       <button data-a="cold">Start: ${labels.cold}</button>
       <button data-a="apron">Start: ${labels.apron}</button>
@@ -36,6 +40,7 @@ export class Menu {
       <button data-a="airborne">Start: ${labels.airborne}</button>
       <button data-a="controls">Controls (H)</button>
       <button data-a="benchmark">Performance benchmark</button>
+      <button data-a="credits">Credits</button>
       <label>Mouse sensitivity <input type="range" min="${SENS.min}" max="${SENS.max}" step="0.1" value="${this.mouseSensitivity}"><output>${this.mouseSensitivity.toFixed(1)}</output></label>
       <p class="hint">Esc closes this menu</p>`;
     this.el.addEventListener('click', (e) => {
@@ -53,7 +58,15 @@ export class Menu {
     this.help.hidden = true;
     this.help.innerHTML = HELP_HTML;
     this.help.addEventListener('click', () => (this.help.hidden = true));
-    parent.append(this.el, this.help);
+
+    this.credits = document.createElement('div');
+    this.credits.id = 'credits';
+    this.credits.hidden = true;
+    this.credits.innerHTML = CREDITS_HTML;
+    this.credits.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('a')) this.credits.hidden = true;
+    });
+    parent.append(this.el, this.help, this.credits);
   }
 
   get open(): boolean {
@@ -66,6 +79,10 @@ export class Menu {
 
   toggleHelp(v?: boolean): void {
     this.help.hidden = v === undefined ? !this.help.hidden : !v;
+  }
+
+  toggleCredits(v?: boolean): void {
+    this.credits.hidden = v === undefined ? !this.credits.hidden : !v;
   }
 }
 
@@ -137,3 +154,19 @@ blinks yellow. Put the centre dot on any control for its Russian and English nam
 flare at 6–9 m, touch down at about 260 km/h, nose no higher than 13° AOA. Then <b>F</b> to idle, <b>X</b> chute, and <b>Space</b> below 210 km/h.</li>
 </ol>
 <p class="hint">Click or press H to close.</p>`;
+
+const link = (url: string, text: string): string => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
+
+/** Kept in step with CREDITS.md. */
+const CREDITS_HTML = `
+<h2>Credits</h2>
+<h3>MiG-29A exterior model</h3>
+<p>Converted from the FlightGear MiG-29 (9-12), ${link('https://github.com/alexeijd/MiG-29_9-12', 'github.com/alexeijd/MiG-29_9-12')}, commit 7aefb8c.</p>
+<p>Authors: Sergey “Mercenary_Mercury” Salov; Enrique Laso Leon (external model); liveries by Oleg Ard; later updates in the repository above.</p>
+<p>Licence: GNU General Public License, version 3 or later (${link(licenceUrl, 'full text')}). No warranty.</p>
+<p>Changed 2026-12-25: converted to glTF, merged into one rigid-skinned mesh, grey and dark grey scheme repainted from the
+original base colours, shading template and shared livery detail, right stabilator axis corrected, main strut compression added.
+The rig, effects and build scripts for this model are under the same licence.</p>
+<h3>Software</h3>
+<p>three.js (MIT). Built with Vite (MIT) and TypeScript (Apache-2.0).</p>
+<p class="hint">Click or press Esc to close.</p>`;

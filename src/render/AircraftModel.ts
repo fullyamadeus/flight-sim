@@ -1,66 +1,106 @@
-import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createPlaceholderAirframe } from '../aircraft/PlaceholderAirframe';
-import type { AircraftData } from '../data/aircraft';
-import { srgb } from '../world/color';
+import {
+  Group, Mesh, TextureLoader, Vector3, type Bone, type Material, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene, type Texture, type WebGLRenderer,
+} from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import glbUrl from '../../data/aircraft/mig29a-exterior/mig29a.glb?url';
+import shadowUrl from '../../data/aircraft/mig29a-exterior/mig29a-shadow.png?url';
+import rigJson from '../../data/aircraft/mig29a-exterior/mig29a-rig.json';
+import type { FloatingOrigin } from '../core/FloatingOrigin';
+import { EXTERIOR } from '../data/exterior';
+import type { ExteriorState } from '../sim/Exterior';
+import type { PoseSnapshot } from '../sim/Simulation';
+import { Afterburner, DragChute, makeGroundShadow } from './exterior/mig29Fx';
+import { Mig29Rig, type RigData } from './exterior/mig29Rig';
+
+const ANISOTROPY = 4;
 
 /**
- * Exterior model: placeholder airframe (1 draw call), landing gear (1) and
- * brake chute (1, hidden when stowed). Origin at the CG, nose toward −z.
+ * The MiG-29A seen from outside: airframe with pilot, two flames, brake
+ * chute, and a soft ground shadow (a world object). Shown in chase view only.
+ * `group` has its origin at the CG, nose toward −z.
  */
 export class AircraftModel {
   readonly group = new Group();
-  private readonly gear: Mesh;
-  private readonly chute: Mesh;
-  private readonly gearTop: number;
+  readonly shadow: Mesh;
+  private readonly rig: Mig29Rig;
+  private readonly canopyBones: Bone[];
+  private readonly flames = [new Afterburner('left'), new Afterburner('right')] as const;
+  private readonly chute = new DragChute();
+  private readonly shadowMaterial: Material;
+  private readonly origin = new Vector3();
+  private readonly fwd = new Vector3();
 
-  constructor(data: AircraftData) {
+  /** `scene`: the loaded mig29a.glb, in the model frame. */
+  constructor(scene: Object3D, shadowTexture: Texture) {
+    const data = rigJson as RigData;
+    this.rig = new Mig29Rig(scene, data);
+    this.canopyBones = data.joints.flatMap((j, i) => (j.ops.some((o) => o.ch === 'canopy') ? [scene.getObjectByName(`j${i}`) as Bone] : []));
+    // The one place where the model frame meets the body frame.
+    scene.position.set(...EXTERIOR.offset);
+    scene.add(...this.flames, this.chute);
+    scene.traverse((o) => {
+      const map = o instanceof Mesh ? (o.material as MeshStandardMaterial).map : null;
+      if (map) map.anisotropy = ANISOTROPY;
+    });
     this.group.name = 'aircraft';
-    this.group.add(createPlaceholderAirframe());
-
-    // Gear legs and wheels from the data's contact points, at full extension.
-    const parts: BufferGeometry[] = [];
-    this.gearTop = -0.4; // underside of the placeholder fuselage
-    for (const [p, wheelR, wheelW] of [
-      [data.gear.nose, 0.30, 0.2],
-      [data.gear.left, 0.40, 0.3],
-      [data.gear.right, 0.40, 0.3],
-    ] as const) {
-      const legLen = this.gearTop - (p[1] + wheelR);
-      const leg = new CylinderGeometry(0.07, 0.07, legLen, 6);
-      leg.translate(p[0], p[1] + wheelR + legLen / 2, p[2]);
-      const wheel = new CylinderGeometry(wheelR, wheelR, wheelW, 10);
-      wheel.rotateZ(Math.PI / 2);
-      wheel.translate(p[0], p[1] + wheelR, p[2]);
-      parts.push(leg.toNonIndexed(), wheel.toNonIndexed());
-    }
-    const gearGeo = mergeGeometries(parts);
-    gearGeo.computeVertexNormals();
-    this.gear = new Mesh(gearGeo, new MeshLambertMaterial({ color: srgb(0x4b4f50) }));
-    this.gear.name = 'gear';
-    this.group.add(this.gear);
-
-    // Chute: open cone behind the tail on a riser.
-    const canopy = new ConeGeometry(2.6, 2.4, 12, 1, true);
-    canopy.rotateX(-Math.PI / 2);
-    canopy.translate(0, 0.4, 24);
-    const riser = new BoxGeometry(0.04, 0.04, 14);
-    riser.translate(0, 0.2, 15);
-    const chuteGeo = mergeGeometries([canopy.toNonIndexed(), riser.toNonIndexed()]);
-    chuteGeo.computeVertexNormals();
-    this.chute = new Mesh(chuteGeo, new MeshLambertMaterial({ color: srgb(0x8a7f6a), side: 2 }));
-    this.chute.name = 'chute';
-    this.chute.visible = false;
-    this.group.add(this.chute);
+    this.group.add(scene);
+    const shadow = makeGroundShadow(shadowTexture);
+    shadow.name = 'aircraftShadow';
+    this.shadow = shadow;
+    this.shadowMaterial = shadow.material;
   }
 
-  /** gear 0..1 extension, compression per strut ignored in M2; chute 0..1 inflation. */
-  update(gear: number, chute: number): void {
-    this.gear.visible = gear > 0.02;
-    // Retraction shown as the legs folding up into the fuselage.
-    this.gear.scale.y = 0.15 + 0.85 * gear;
-    this.gear.position.y = this.gearTop * (1 - this.gear.scale.y);
-    this.chute.visible = chute > 0.02;
-    this.chute.scale.setScalar(Math.max(0.2, chute));
+  static async load(): Promise<AircraftModel> {
+    const [gltf, tex] = await Promise.all([new GLTFLoader().loadAsync(glbUrl), new TextureLoader().loadAsync(shadowUrl)]);
+    return new AircraftModel(gltf.scene, tex);
+  }
+
+  /** Draws everything once, so that shaders and textures are ready before the first switch to the chase view. */
+  warmUp(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera): void {
+    const saved: [Object3D, boolean, boolean][] = [];
+    for (const root of [this.group, this.shadow])
+      root.traverse((o) => {
+        saved.push([o, o.visible, o.frustumCulled]);
+        o.visible = true;
+        o.frustumCulled = false;
+      });
+    renderer.render(scene, camera);
+    for (const [o, visible, culled] of saved) {
+      o.visible = visible;
+      o.frustumCulled = culled;
+    }
+  }
+
+  show(v: boolean): void {
+    this.group.visible = v;
+    this.shadow.visible = v;
+  }
+
+  /** Poses the model. `time`: simulation time, s, for flicker and sway. */
+  update(s: ExteriorState, time: number): void {
+    Object.assign(this.rig.state, s);
+    this.rig.update();
+    if (s.canopyOn < 1) for (const b of this.canopyBones) b.matrix.makeScale(0, 0, 0); // separated in flight
+    this.flames[0].set(s.flameL, time);
+    this.flames[1].set(s.flameR, time);
+    this.chute.set(s.chute, time);
+  }
+
+  /** World position of the model origin, the centre of the shadow texture. */
+  originWorld(pose: PoseSnapshot): Vector3 {
+    return this.origin.set(...EXTERIOR.offset).applyQuaternion(pose.orientation).add(pose.position);
+  }
+
+  /** `height`: of the wheels above the ground, m. */
+  updateShadow(pose: PoseSnapshot, ground: number, height: number, origin: FloatingOrigin): void {
+    const d = EXTERIOR.shadow;
+    const o = this.originWorld(pose);
+    o.y = ground + d.height;
+    origin.toLocal(o, this.shadow.position);
+    this.fwd.set(0, 0, -1).applyQuaternion(pose.orientation);
+    this.shadow.rotation.y = -Math.atan2(this.fwd.x, -this.fwd.z);
+    const k = Math.min(1, Math.max(0, 1 - height / d.fadeHeight));
+    this.shadowMaterial.opacity = d.opacity * k;
+    this.shadow.visible = this.group.visible && k > 0;
   }
 }
