@@ -40,7 +40,8 @@ export function trimLevel(ac: Aircraft, tas: number): TrimResult {
     computeAero(d, inp, out);
     return -out.Cm / cmDe;
   };
-  // Residual: Z must equal −W cos α (see derivation in docs/PLAN.md decisions).
+  // Level flight with pitch = α: forward balance gives T = −X − Z tan α; substituting into the
+  // vertical balance (X + T) sin α − Z cos α = W leaves −Z / cos α = W, i.e. Z = −W cos α.
   const resid = (alpha: number): number => {
     inp.de = solveDe(alpha);
     computeAero(d, inp, out);
