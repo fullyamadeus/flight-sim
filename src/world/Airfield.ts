@@ -1,6 +1,8 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  Color,
+  Float32BufferAttribute,
   ConeGeometry,
   Group,
   InstancedMesh,
@@ -55,6 +57,10 @@ export function createAirfield(): { group: Group; anchors: Anchored[] } {
   group.add(runway);
   anchors.push({ object: runway, world: base.clone() });
 
+  const stand = createStandMarker();
+  group.add(stand);
+  anchors.push({ object: stand, world: base.clone() });
+
   // Buildings: hangars and blocks east of the runway.
   const rng = mulberry32(29);
   const box = new BoxGeometry(1, 1, 1);
@@ -105,6 +111,61 @@ export function createAirfield(): { group: Group; anchors: Anchored[] } {
   anchors.push({ object: trees, world: base.clone() });
 
   return { group, anchors };
+}
+
+/**
+ * The aircraft stand, where the cold start begins and the shutdown checklist
+ * ends: a yellow box with a cross at the stopping point, a lead-in line from
+ * the taxiway, and four orange flags that can be seen from the cockpit while
+ * taxiing. One draw call. Positions are relative to the runway centre.
+ */
+export function createStandMarker(): Mesh {
+  const rw = MAP.runway;
+  const [sx, sz] = MAP.starts.cold.position;
+  const x0 = sx - rw.centre[0];
+  const z0 = sz - rw.centre[1];
+  const half = 12; // m, clear of the wingtips
+  const yellow = srgb(0xc2a02c);
+  const orange = srgb(0xc4581f);
+  const grey = srgb(0x9a9c98);
+  const parts: BufferGeometry[] = [];
+  const add = (g: BufferGeometry, c: Color): void => {
+    const n = g.getAttribute('position').count;
+    g.setAttribute('color', new Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3));
+    parts.push(g);
+  };
+  /** Painted strip, just above the paving. */
+  const line = (w: number, l: number, x: number, z: number): void => {
+    const g = new PlaneGeometry(w, l);
+    g.rotateX(-Math.PI / 2);
+    g.translate(x, rw.surfaceOffset + 0.02, z);
+    add(g, yellow);
+  };
+  for (const s of [-1, 1]) {
+    line(2 * half, 0.4, x0, z0 + s * half);
+    line(0.4, 2 * half, x0 + s * half, z0);
+  }
+  line(0.4, 6, x0, z0);
+  const lead = x0 - MAP.taxiway.offset;
+  line(Math.abs(lead), 0.4, x0 - lead / 2, z0);
+  for (const i of [-1, 1])
+    for (const j of [-1, 1]) {
+      const x = x0 + i * half;
+      const z = z0 + j * half;
+      const pole = new BoxGeometry(0.12, 4, 0.12);
+      pole.translate(x, rw.surfaceOffset + 2, z);
+      add(pole, grey);
+      // Two crossed panels, so the flag shows from every side.
+      for (const [w, d] of [[1.6, 0.06], [0.06, 1.6]]) {
+        const flag = new BoxGeometry(w, 1.1, d);
+        flag.translate(x, rw.surfaceOffset + 3.4, z);
+        add(flag, orange);
+      }
+    }
+  const mat = new MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+  const mesh = new Mesh(mergeGeometries(parts), mat);
+  mesh.name = 'stand';
+  return mesh;
 }
 
 function mulberry32(seed: number): () => number {

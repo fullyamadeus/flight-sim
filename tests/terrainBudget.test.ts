@@ -4,7 +4,7 @@ import { DEFAULT_LOD, selectNodes, TRIS_PER_CHUNK, childrenOf, makeNode } from '
 import { buildChunkGeometry } from '../src/world/Terrain';
 import { AIRFIELD_ELEVATION, heightAt, MAP_HALF } from '../src/world/heightfield';
 
-/** Terrain share of the 150 draw call / 150k triangle frame budget. */
+/** Terrain share of the frame budget on Low (see docs/PLAN.md). */
 const TERRAIN_CALLS = 110;
 const TERRAIN_TRIS = 110_000;
 

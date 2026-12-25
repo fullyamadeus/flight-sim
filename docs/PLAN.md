@@ -539,3 +539,10 @@ Start only after M7, one at a time, each with its own plan.
   only for real landings, 4 s, once. Checked in headless Chromium: capture and
   release, dot, tooltips, clicks, zoom, mouse-as-stick, crew menu by mouse. Not
   yet checked on the target laptop, and no fps figure recorded.
+- 2026-12-25 — User play check: hard landings came from cutting power early and
+  flaring late, not from a fault; landing works with the corrected technique.
+  The shutdown step "taxi back to the stand" seemed never to complete: it needs
+  a stop within 40 m of the cold-start position, which nothing marked. Added a
+  painted stand with a lead-in line and four flags (one draw call, under 200
+  triangles); it moves to the real airfield in M4.3. CLAUDE.md now has the new
+  Low budget and fps floor.
