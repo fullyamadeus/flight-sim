@@ -1,0 +1,20 @@
+html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
+#stats {
+  position: fixed; top: 8px; left: 8px; min-width: 300px;
+  padding: 8px 10px; background: rgba(10, 12, 14, 0.72); color: #d8dcdf;
+  font: 12px/1.45 ui-monospace, 'DejaVu Sans Mono', monospace; border-radius: 3px;
+  pointer-events: none;
+}
+#stats .row { display: flex; justify-content: space-between; gap: 16px; }
+#stats .row b { font-weight: 600; color: #e9eef0; }
+#stats .bad b, #report .bad td { color: #ff6b5e; }
+#stats .hint, #stats .gpu { margin-top: 4px; color: #8f979c; }
+#report {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  padding: 14px 20px; background: rgba(10, 12, 14, 0.88); color: #d8dcdf;
+  font: 13px/1.5 ui-monospace, 'DejaVu Sans Mono', monospace; border-radius: 3px; max-width: 440px;
+}
+#report h2 { margin: 0 0 8px; font-size: 15px; }
+#report td { padding: 1px 12px 1px 0; }
+#report .hint { color: #8f979c; font-size: 12px; }

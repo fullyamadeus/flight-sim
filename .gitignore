@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.directory
+# Third-party copyrighted manual: local reference only, not redistributable
+docs/*.pdf
