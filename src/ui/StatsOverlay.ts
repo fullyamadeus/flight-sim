@@ -67,7 +67,7 @@ export class StatsOverlay {
       row('Geometries', `${x.geometries}, textures ${x.textures}`) +
       row('Alt / speed', `${x.altitude.toFixed(0)} m / ${x.speed.toFixed(0)} m/s`) +
       row('Benchmark', bench) +
-      `<div class="hint">${x.view} view · V view · R restart · H hide</div>` +
+      `<div class="hint">${x.view} view · C view · R restart · H hide · Esc exit</div>` +
       `<div class="gpu">1280×720 · ${escapeHtml(this.gpu)}</div>`;
 
     this.windowStart = now;

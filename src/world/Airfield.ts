@@ -14,14 +14,16 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AIRFIELD_ELEVATION, heightAt } from './heightfield';
 import { srgb } from './color';
+import { MAP } from '../data/map';
 
 /**
  * Placeholder airfield at the map centre plus scattered scenery, standing in
  * for the object load of later milestones: runway (1 draw call), instanced
  * buildings (1), instanced trees (1).
  *
- * The runway is a generic 3000 m × 45 m strip on heading 360/180 — not a real
- * airfield (that comes with the real map in M4).
+ * Runway, taxiway and apron come from the map data file (data/maps/). The
+ * placeholder map has a generic runway, not a real airfield; Damgarten comes
+ * with the real map in M4. The geometry assumes a north-south runway.
  */
 export interface Anchored {
   object: { position: Vector3 };
@@ -32,21 +34,24 @@ export function createAirfield(): { group: Group; anchors: Anchored[] } {
   const group = new Group();
   group.name = 'airfield';
   const anchors: Anchored[] = [];
-  const base = new Vector3(0, AIRFIELD_ELEVATION, 0);
+  const base = new Vector3(MAP.runway.centre[0], AIRFIELD_ELEVATION, MAP.runway.centre[1]);
 
   // Runway, taxiway and apron merged into one mesh, 0.25 m above the flat ground.
   const parts: BufferGeometry[] = [];
+  const { runway: rw, taxiway: tw, apron } = MAP;
   const strip = (w: number, l: number, x: number, z: number): void => {
     const g = new PlaneGeometry(w, l);
     g.rotateX(-Math.PI / 2);
-    g.translate(x, 0.25, z);
+    g.translate(x - rw.centre[0], rw.surfaceOffset, z - rw.centre[1]);
     parts.push(g);
   };
-  strip(45, 3000, 0, 0); // runway
-  strip(18, 2600, 180, 0); // parallel taxiway
-  strip(260, 180, 330, 300); // apron
-  for (const z of [-1000, 0, 1000]) strip(80, 14, 90, z); // link taxiways (approx.)
-  const runway = new Mesh(mergeGeometries(parts), new MeshLambertMaterial({ color: srgb(0x5e5f5d) }));
+  strip(rw.width, rw.length, rw.centre[0], rw.centre[1]); // runway
+  strip(tw.width, tw.length, rw.centre[0] + tw.offset, rw.centre[1]); // parallel taxiway
+  strip(apron.size[0], apron.size[1], apron.centre[0], apron.centre[1]); // apron
+  for (const z of [-1000, 0, 1000]) strip(tw.offset - rw.width / 2, 14, rw.centre[0] + tw.offset / 2, rw.centre[1] + z); // link taxiways
+  // Polygon offset keeps the paved surface from z-fighting with the ground far away.
+  const pavedMat = new MeshLambertMaterial({ color: srgb(0x5e5f5d), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const runway = new Mesh(mergeGeometries(parts), pavedMat);
   runway.name = 'runway';
   group.add(runway);
   anchors.push({ object: runway, world: base.clone() });
