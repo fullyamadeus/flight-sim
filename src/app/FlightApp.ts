@@ -13,6 +13,7 @@ import { GameAudio } from '../audio/GameAudio';
 import { Sound, type Listener } from '../sim/Sound';
 import { Simulation, PoseSnapshot, type StartKind } from '../sim/Simulation';
 import { exteriorRest } from '../sim/Exterior';
+import { standCrew } from '../sim/standCrew';
 import { Checklist, type ProbeRoot } from '../sim/Checklist';
 import { SUN, World } from '../render/World';
 import { AircraftModel } from '../render/AircraftModel';
@@ -359,6 +360,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
     audio.update(sound.frame(alpha, listener, menu.sound.breathing));
     world.camera.fov = inCockpit ? rig.fovCockpit : rig.fovChase;
     world.camera.updateProjectionMatrix();
+    standCrew(sim, world.crew);
     world.place(rig.world);
     world.camera.quaternion.copy(rig.orientation);
     world.origin.toLocal(pose.position, model.group.position);

@@ -6,12 +6,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AirfieldQuality } from '../../Graphics';
 import type { AirfieldLayout, AirfieldObject } from '../../data/airfield';
+import type { CrewState } from '../../sim/standCrew';
 
 type AirfieldData = Pick<AirfieldLayout, 'starts' | 'objects' | 'macro'>;
 const FILES = import.meta.glob<string>(['../../../data/airfields/damgarten/*.{glb,jpg,png}', '../../../data/airfields/damgarten/trees.json'], { query: '?url', import: 'default', eager: true });
 const fileUrl = (name: string): string => FILES[`../../../data/airfields/damgarten/${name}`]!;
-/** What the ground crew is doing. It comes from the simulation's crew state. */
-export interface CrewState { chocksIn: boolean; groundPower: boolean; ladder: boolean }
 /** Positions on the parked aircraft in its own frame: x right, y up from the ground, z back, from the stand point. */
 export interface AircraftPoints { mainWheels: [number, number][]; ladder: [number, number]; powerSocket: [number, number, number] }
 

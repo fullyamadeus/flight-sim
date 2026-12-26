@@ -6,7 +6,8 @@ import { createSky, HORIZON } from '../world/Sky';
 import { AIRFIELD_ELEVATION } from '../world/heightfield';
 import { MAP } from '../data/map';
 import { MIG29A } from '../data/aircraft';
-import { Airfield, type AircraftPoints, type CrewState } from './airfield/Airfield';
+import type { CrewState } from '../sim/standCrew';
+import { Airfield, type AircraftPoints } from './airfield/Airfield';
 import { SunShadow } from './SunShadow';
 
 /** Direction to the sun: south-west, about 40° above the horizon. */
@@ -15,7 +16,7 @@ export const SUN = new Vector3(-0.45, 0.64, 0.62).normalize();
 const AIRFIELD_AT = new Vector3(MAP.airfield.position[0], AIRFIELD_ELEVATION, MAP.airfield.position[1]);
 const gear = MIG29A.gear;
 /** Where the ground crew's things meet the parked aircraft. */
-const AIRCRAFT_POINTS: AircraftPoints = { mainWheels: [gear.left, gear.right].map(([x, , z]) => [x, z]), ladder: [-1.05, -4.4], powerSocket: [-1.1, 0.95, -1.2] };
+const AIRCRAFT_POINTS: AircraftPoints = { mainWheels: [gear.left, gear.right].map(([x, , z]) => [x, z]), ladder: [-1.54, -4.5], powerSocket: [-0.93, 1.05, -1.2] };
 export const FAR = 90_000; // m
 
 /**
