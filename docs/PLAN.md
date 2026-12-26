@@ -27,14 +27,13 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 |---|---|
 | M1 Performance test, M2 Playable flight, M3 Cockpit and cold start | Done |
 | M4.0 Fixes, M4.1 Exterior model, M4.2 Sound | Done |
-| M4.2b Cockpit revamp | Built; play check open |
+| M4.2b Cockpit revamp | Done; accepted by the user |
 | M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
 | M4.4 Baltic map | Done; accepted by the user |
 | M4.5 Weather and time of day | Next, before M5; not started |
 | M5 to M7 | Not started |
 
-Open for the user: the play check of M4.2b, and an fps figure from the user's own
-browser.
+Nothing is open for the user.
 
 One milestone at a time. Each ends with passing tests, a play check by the user
 on the target laptop, and a commit.
@@ -413,7 +412,7 @@ Known limits of M4.2
 - Levels were set by measurement; the user accepts the sound by ear.
 - Flap, chute and gear keys also click in the chase view.
 
-### M4.2b — Cockpit revamp ☑ (built; the user's play check is open)
+### M4.2b — Cockpit revamp ☑
 
 Numbered 2b so that M4.3 to M4.5 keep their names. Design is finished; this step
 is integration only. The specification is `docs/m4.2b-cockpit/README.md`. The
@@ -1014,3 +1013,5 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-26 — Water is a crash (user's decision after M4.4). 279 tests and the build
   pass.
 - 2026-12-26 — M4.4 flown and accepted by the user. No fps figure given.
+- 2026-12-26 — M4.2b checked and accepted by the user. fps in the user's own browser:
+  about 32 on High, higher on Low (no figure given); acceptable to the user.
