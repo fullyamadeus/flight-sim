@@ -223,6 +223,13 @@ ${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}; glass remo
 <p>Parked MiG-29s: from the exterior model above, GNU GPL version 3 or later; reduced, recoloured.
 Ground crew: MakeHuman base mesh (${link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0 1.0')}); overalls, boots, cap and poses added.
 Buildings, shelters, trees and other textures were made for this project.</p>
+<h3>Baltic map</h3>
+<p>Elevation: Copernicus DEM GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS
+by the European Union and ESA; all rights reserved. Resampled to 117 m, forest and buildings lowered, airfield fitted in.</p>
+<p>Land cover and coastline: © ESA WorldCover project 2021. Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium,
+${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}; resampled to 73 m, bridges removed, shore beside the airfield widened.</p>
+<p>Roads, towns and borders: Natural Earth, ${link('https://www.naturalearthdata.com/', 'naturalearthdata.com')}, public domain; selected, airspace limits derived.
+Textures and buildings were made for this project.</p>
 <h3>Software</h3>
 <p>three.js (MIT). Built with Vite (MIT) and TypeScript (Apache-2.0).</p>
 <p class="hint">Click or press Esc to close.</p>`;

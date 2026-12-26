@@ -86,7 +86,20 @@ The same credits are in the game: Esc → Credits.
 - Runway length and width, beacon frequencies, reference point and elevation:
   mil-airfields.de.
 
-Terrain and sky are generated procedurally in code.
+### Baltic map — several licences
+
+- Files: `data/maps/baltic/`, `tools/map/`, `docs/m4.4-map/preview.jpg`.
+
+| Part | Source | Licence | Changes |
+|---|---|---|---|
+| Elevation | Copernicus DEM GLO-30. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved | Free licence of the Copernicus DEM; this notice is required | Resampled to 117 m, forest and buildings lowered, airfield fitted in |
+| Land cover, coastline | © ESA WorldCover project 2021. Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium | CC BY 4.0 | Resampled to 73 m, bridges removed, shore beside the airfield widened |
+| Roads, towns, borders | Natural Earth, naturalearthdata.com | Public domain | Selected; airspace limits derived |
+| Textures, buildings, code | Made for this project | — | — |
+
+- CC BY 4.0: <https://creativecommons.org/licenses/by/4.0/>.
+
+The sky is generated in code.
 
 ## Reference documents (not redistributed)
 
