@@ -29,11 +29,11 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.0 Fixes, M4.1 Exterior model, M4.2 Sound | Done |
 | M4.2b Cockpit revamp | Built; play check open |
 | M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
-| M4.4 Baltic map | Built; play check open |
-| M4.5 Weather and time of day | After M4.4 and before M5 |
+| M4.4 Baltic map | Done; accepted by the user |
+| M4.5 Weather and time of day | Next, before M5; not started |
 | M5 to M7 | Not started |
 
-Open for the user: the play checks of M4.2b and M4.4, and an fps figure from the user's own
+Open for the user: the play check of M4.2b, and an fps figure from the user's own
 browser.
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -592,7 +592,7 @@ Known limits
   with vsync the worst was 67 ms. Cause not found.
 - No start on runway 25 in the menu.
 
-### M4.4 — Baltic map ◐
+### M4.4 — Baltic map ☑
 
 Design is finished; this step is integration only. The specification is
 `docs/m4.4-map/README.md`, with the expected look in `preview.jpg` beside it.
@@ -623,7 +623,7 @@ Acceptance
 - The user flies from Damgarten to Rügen and back by landmarks and accepts the look.
 - 30 fps target on Low away from the airfield, 24+ near it.
 
-Status: built 2026-12-26; the user's play check is open.
+Status: built 2026-12-26 and accepted by the user in play the same day.
 
 As built
 - Files in `data/maps/baltic/`; `map.json` there replaces `placeholder.json`. The
@@ -1013,3 +1013,4 @@ Start only after M7, one at a time, each with its own plan.
   still to be recorded.
 - 2026-12-26 — Water is a crash (user's decision after M4.4). 279 tests and the build
   pass.
+- 2026-12-26 — M4.4 flown and accepted by the user. No fps figure given.
