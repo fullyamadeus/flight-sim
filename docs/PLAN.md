@@ -465,7 +465,7 @@ Doubtful matches, for the user to judge
 - Without a function, because the simulation has none: fuel shut-off guards, air
   start, AFCS off, nosewheel brake, emergency oxygen, ARK channel, canopy pin.
 
-### M4.3 — Damgarten airfield ☐
+### M4.3 — Damgarten airfield ◐
 
 Design is finished; this step is integration only. The specification is
 `docs/m4.3-airfield/README.md`, with the expected look in `preview.jpg` beside it.
@@ -499,6 +499,63 @@ Acceptance
 - Tests: the taxi route is clear of all solid objects; a wall or truck is a crash;
   a scripted flight gives identical results on all three presets.
 - Switching presets works and survives a reload.
+
+Status: built 2026-12-26; the user's play check is open.
+
+Results: i3-N305, headless Chromium, development-mode build. Medium and High at
+1920 × 1080, Low at 1280 × 720. Mean frame time without vsync; the baseline is the
+build before M4.3, measured in the same session. "Low over" is 50 m above the
+runway at 200 m/s; triangles and draw calls are the highest seen, shadow pass
+included.
+
+| View | Baseline | Low | Medium | High |
+|---|---|---|---|---|
+| Stand, cockpit | 3.7 ms, 152k, 89 | 4.0 ms, 180k, 112 | 8.8 ms, 234k, 137 | 21.9 ms, 328k, 147 |
+| Stand, chase | 3.0 ms, 111k, 80 | 3.5 ms, 141k, 106 | 7.4 ms, 224k, 133 | 11.5 ms, 318k, 143 |
+| Runway 07, cockpit | 4.7 ms, 155k, 93 | 5.0 ms, 169k, 100 | 10.5 ms, 213k, 118 | 19.2 ms, 259k, 136 |
+| Low over, cockpit | 4.1 ms, 155k, 93 | 4.8 ms, 178k, 109 | 9.4 ms, 220k, 130 | 19.6 ms, 274k, 149 |
+| Low over, chase | 2.8 ms, 115k, 83 | 3.1 ms, 139k, 102 | 5.7 ms, 211k, 126 | 11.4 ms, 263k, 143 |
+
+- With vsync: Low 58-60 fps, Medium 43-49, High 31-42. All presets are within
+  their triangle and draw call budgets; Medium and High miss their 60 fps goal on
+  this laptop, which is not their target hardware.
+- Pictures of all requested views on all three presets. Paving hidden by terrain
+  was counted from 1.5 to 20 km: none on Low and Medium; on High only blended edge
+  pixels, which vanish with antialiasing off.
+
+Deviations from the specification
+- The pad is at 120.25 m, the height of the old runway, not 7 m: air density and
+  so the flight results stay the same. True elevation comes with M4.4.
+- The placeholder landscape was moved and turned with the runway, because its hills
+  at the true coordinates stand 200-440 m above the pad.
+- Terrain under the pad is sunk 2.5 m, and more in coarse distant cells, against
+  terrain showing through from far away. The sloping edge of the pad is part of the
+  physics ground.
+- The old box buildings and cone trees went with the old runway. The benchmark route
+  moved with the runway, so its numbers are not comparable with earlier ones.
+- Scripted circuit, before and after: take-off is the same to 11 digits. Touchdown is
+  272.4 instead of 273.0 km/h, sink 2.02 instead of 1.87 m/s, roll-out 741 instead of
+  752 m. Attributed to the shorter runway (2,600 instead of 3,000 m), which moves the
+  scripted pilot's turns; not isolated by a separate test.
+- Medium has `shrinkToWindow`: never more pixels than the window has.
+- Collisions: the aircraft's outline is sampled every 0.6 m, not only at a few
+  points, so that a mast cannot pass through a wing. The belly height is ESTIMATED.
+- The chase camera comes closer when a building is behind the aircraft; at the stand
+  it was inside the shelter.
+- Ladder and cable end were moved outboard to fit the exterior model.
+- The cold start test that rolls straight ahead at full power now does so for 4 s
+  instead of 10 s: the shelter across the taxiway is in the way. Its limits are
+  unchanged.
+
+Known limits
+- Chocks, cable and ladder are drawn only when the aircraft stands within 1 m and 5°
+  of the stand point (the cable a little further), because their places are fixed.
+  The crew's functions work as before.
+- The pad's grass has another colour than the terrain, so its edge is visible from
+  the air. No lagoon. Both belong to M4.4.
+- Without vsync, single frames of 0.1-0.45 s occur in the cockpit on Medium and High;
+  with vsync the worst was 67 ms. Cause not found.
+- No start on runway 25 in the menu.
 
 ### M4.4 — Baltic map ☐
 
@@ -775,3 +832,11 @@ Start only after M7, one at a time, each with its own plan.
   fps). When the processor throttles, both take 5.5-9 ms (115-180 fps). Whole
   scene in the cockpit view: 87-93 draw calls, 150-155k triangles. fps in the
   user's own browser still to be recorded.
+- 2026-12-26 — M4.3 built in five commits: presets, airfield, ground crew,
+  collisions, credits. 261 tests and the build pass. Low against the build before,
+  mean frame time without vsync: stand 3.7 → 4.0 ms, low over the field 4.1 → 4.8 ms
+  (cockpit). At most 180k triangles and 112 draw calls on Low, 234k and 137 on
+  Medium, 328k and 149 on High. Fixed while building: ground queries were slow with
+  the new layout (27 → 19 µs per physics step), terrain showed through the paving in
+  high distant views, the chase camera sat inside the shelter. Not yet played by the
+  user; fps in the user's own browser still to be recorded.

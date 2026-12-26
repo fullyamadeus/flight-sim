@@ -18,6 +18,9 @@ Setting: Soviet 773rd Fighter Aviation Regiment, Damgarten, 1989-90.
 - True-scale 300x300 km map with a floating origin
 - Budget per preset from the table in docs/PLAN.md; on Low: under 200k
   triangles and 180 draw calls per frame
+- Every new model, texture, effect or map feature gets its own quality on Low,
+  Medium and High in `data/graphics-presets.json` and is measured on all three;
+  presets change drawing only, never the simulation
 - Aircraft systems are state machines with automated tests
 - Cite sources for aircraft numbers; mark guesses ESTIMATED; never invent sources
 - Never bind Ctrl key combinations
