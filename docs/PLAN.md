@@ -30,11 +30,11 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.2b Cockpit revamp | Done; accepted by the user |
 | M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
 | M4.4 Baltic map | Done; accepted by the user |
-| M4.4b Main menu | Built 2026-12-26, awaiting acceptance |
-| M4.5 Weather and time of day | After M4.4b, before M5; not started |
+| M4.4b Main menu | Done; accepted by the user |
+| M4.5 Weather and time of day | Next, before M5; not started |
 | M5 to M7 | Not started |
 
-Open for the user: play and accept M4.4b.
+Nothing is open for the user.
 
 One milestone at a time. Each ends with passing tests, a play check by the user
 on the target laptop, and a commit.
@@ -728,7 +728,7 @@ Known limits
 
 M4.4b follows directly, then M4.5, both before M5.
 
-### M4.4b — Main menu ◐
+### M4.4b — Main menu ☑
 
 Numbered 4b so that M4.5 keeps its name. Built before the weather, so that M4.5 only
 has to switch on choices that are already there. This section is the specification.
@@ -792,7 +792,7 @@ Acceptance
 - The user looks round the aircraft, starts a flight, changes volume and mouse
   sensitivity in flight, returns to the menu, and accepts the look.
 
-Status: built 2026-12-26, awaiting the user's acceptance.
+Status: built 2026-12-26 and accepted by the user in play the same day.
 
 As built
 - `src/app/GameApp.ts` runs menu and flights; `src/app/FlightView.ts` draws and controls
@@ -840,7 +840,8 @@ dearest of 7 directions at the closest zoom.
 Deviations from the specification
 - Close to the aircraft the menu costs more than the chase view, up to about 1.5 to 2
   times: the aircraft's surface then fills the picture. The opening view costs the same
-  on Medium, less on High, 0.6 ms more on Low.
+  on Medium, less on High, 0.6 ms more on Low. Accepted by the user: looking closely
+  matters more.
 - The file shows the game's empty mass, 11,740 kg with pilot, oil, ammunition and pylons,
   not the 11,000 kg of Wikipedia.
 - The landing photograph is a roll along the runway at landing speed with the chute out,
@@ -848,7 +849,7 @@ Deviations from the specification
 
 Known limits
 - Where the browser cannot hand over the Esc key in fullscreen (only Chrome and Edge
-  can), the first Esc may leave fullscreen. Not tried in a visible browser window.
+  can), the first Esc may leave fullscreen.
 - Anything else that takes the mouse away, such as Alt-Tab, also opens the pause menu.
 - Volume sliders in the main menu are silent: no aircraft sound runs there.
 - After resuming, some browsers refuse to capture the mouse for about a second; a click
@@ -1048,6 +1049,7 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-26 | Pause menu has its own settings page with volume, mouse and brightness; graphics only in the main menu | User changes volume and mouse sensitivity while flying; a new preset needs a reload. |
 | 2026-12-26 | Aircraft page in English, blueprint labels in Russian | User's choice; the Russian is decoration only. |
 | 2026-12-26 | Blueprint drawn from our own exterior model | Matches the aircraft in the game; no licence question. |
+| 2026-12-26 | Close-ups in the menu may cost more than the chase view | User's choice: closeness and full resolution matter more than equal cost in the menu. |
 
 ## Log
 
@@ -1154,3 +1156,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-26 — M4.4b built: menu, Sandbox, pause menu, settings, technical file. 310
   tests and the build pass. The menu appears about 0.5 s sooner than the old game did.
   Close-ups in the menu cost more than the chase view. Not yet played by the user.
+- 2026-12-26 — M4.4b tested in play and accepted by the user; M4.4 is complete. M4.5 is next.
