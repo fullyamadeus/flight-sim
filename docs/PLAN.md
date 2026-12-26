@@ -30,7 +30,8 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.2b Cockpit revamp | Done; accepted by the user |
 | M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
 | M4.4 Baltic map | Done; accepted by the user |
-| M4.5 Weather and time of day | Next, before M5; not started |
+| M4.4b Main menu | Next; not started |
+| M4.5 Weather and time of day | After M4.4b, before M5; not started |
 | M5 to M7 | Not started |
 
 Nothing is open for the user.
@@ -238,7 +239,7 @@ Known limits of M3
 Goal: the MiG-29A looks and sounds right, at a realistic Damgarten, on a real
 Baltic map.
 
-Seven steps in priority order. Each is its own prompt, and ends with passing
+Eight steps in priority order. Each is its own prompt, and ends with passing
 tests, a play check by the user, fps on the target laptop in the log, and a
 commit. All existing flight and cold-start tests must keep passing.
 
@@ -725,16 +726,82 @@ Known limits
 - On High a few trees stand at the foot of the chalk cliffs, at the water's edge.
 - Single long frames in the cockpit, known from M4.3, are still there.
 
-M4.5 follows directly, before M5.
+M4.4b follows directly, then M4.5, both before M5.
+
+### M4.4b — Main menu ☐
+
+Numbered 4b so that M4.5 keeps its name. Built before the weather, so that M4.5 only
+has to switch on choices that are already there. This section is the specification.
+
+Main screen
+- The game opens here, no longer in a flight. The aircraft stands cold and dark on its
+  start stand at Damgarten, with the surroundings as at a cold start.
+- The player looks at it from all sides: drag turns, wheel zooms, right drag moves the
+  point looked at along the aircraft. Low enough to look up at the belly. The camera
+  never enters the ground, the aircraft, the shelter or a vehicle.
+- Start button at the bottom centre. It opens the second screen, with the aircraft
+  still visible behind it. Every screen has a way back.
+
+Second screen
+1. **Sandbox**, today's mode. Start: cold start, engines running, runway, airborne.
+   Time: dawn, day, dusk, night. Weather: clear, scattered cloud, overcast, rain,
+   storm. Only day and clear can be chosen until M4.5; the rest is greyed out. The
+   last choice is remembered.
+2. **Missions**, greyed out until M6.
+3. **Settings**, see the table.
+4. **Aircraft**: a list, for now only the MiG-29A. A click opens its technical file.
+5. **Credits**: the existing credits screen, moved here.
+
+Settings: one definition and one stored value each, shown in one or both places
+
+| Setting | Main menu | Pause menu |
+|---|---|---|
+| Graphics preset (a change reloads the game and returns to Settings) | yes | no |
+| Brightness | yes | yes |
+| Volumes: master, engines, cockpit, warnings, breathing | yes | yes |
+| Mouse sensitivity, mouse-as-stick | yes | yes |
+| Controls list | yes | yes |
+| Fullscreen, fps counter, benchmark | yes | no |
+
+Pause menu (Esc in flight; replaces the old Esc menu)
+- Resume, Restart (same choices), Settings, Main menu (asks first).
+- A changed volume can be heard at once, although pause mutes the sound.
+- A change to mouse or volume applies on Resume without restarting the flight.
+
+Aircraft technical file
+- Looks like a Soviet-era technical document. Text in English; only the blueprint is
+  labelled in Russian, as decoration (user's choice).
+- Basic information, dimensions, masses, engines, performance and armament. Figures
+  come from the game's own data where it has them, otherwise cited in a data file.
+- Blueprint: side, top and front view, drawn by a script from our own exterior model,
+  with dimension lines. No downloaded drawing, so no licence question.
+- Screenshots taken in the game at Damgarten.
+- One data file per aircraft. No further framework for future aircraft.
+
+Loading
+- The menu appears as soon as map, airfield and exterior model are loaded; cockpit and
+  sounds load behind it.
+- Main menu → flight → main menu works without reloading the page and leaves nothing
+  behind: no sound, damage, switch position or message.
+
+Acceptance
+- Tests: every start option gives the same state from the menu as before; a flight
+  started after a crash and a return to the menu is identical to a fresh one; settings
+  agree in both menus; no graphics preset in the pause menu; camera limits.
+- The menu view costs no more than the chase view at the stand, on every preset.
+- The user looks round the aircraft, starts a flight, changes volume and mouse
+  sensitivity in flight, returns to the menu, and accepts the look.
 
 ### M4.5 — Extras: weather and time of day ☐
 
-Done directly after M4.4 and before M5 (user's decision). Clouds and rain are the
+Done after M4.4b and before M5 (user's decision). Clouds and rain are the
 largest risk to the frame rate on Low, so they get their own tests. Sky and haze
 come from `Atmosphere`; town positions for the night lights are in the land cover.
 If time is short, build night, cloud and rain first.
 
-- Any time of day. Night: runway, city and aircraft lights as cheap emissive
+- Switches on the time and weather choices of the Sandbox screen (M4.4b). The aircraft
+  view behind the menu shows the choice at once.
+- Four times of day: dawn, day, dusk, night. Night: runway, city and aircraft lights as cheap emissive
   sprites; cockpit lighting (inert in M3); landing light.
 - Presets: clear, scattered cloud, overcast, rain, storm. Wind, gusts,
   turbulence, visibility, lightning, rain sound.
@@ -795,6 +862,7 @@ Acceptance
 ## M6 — Sensors, missiles and the night intercept ☐
 
 Goal: the main mission, start to finish. Requires night, cloud and rain (M4.5).
+Switches on Missions in the main menu (M4.4b).
 
 Sensors and weapons
 - N019 radar (search, lock, limits), IRST, helmet sight, HUD symbology, SPO-15
@@ -824,8 +892,8 @@ Acceptance
 
 ## M7 — Release polish ☐
 
-- Main menu, settings, bindings, and training for cold start, take-off and
-  landing, and intercept.
+- Key and joystick rebinding, and training for cold start, take-off and landing, and
+  intercept. (Main menu and settings were moved forward to M4.4b.)
 - Visual, sound and flight-feel fixes from play notes.
 - Loading time and download size kept small for café use.
 - Benchmark on every preset; credits, sources and controls documented.
@@ -913,6 +981,11 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-26 | Land and sea drawn as one surface | Two surfaces would flicker in the distance: the depth buffer resolves only hundreds of metres at 70 km. |
 | 2026-12-26 | Land cover of 2021 accepted, bridges and Peberholm removed | No free land cover of 1989 at this detail was looked for; the difference is small from the air. |
 | 2026-12-26 | Touching water is a crash | User's choice; until then the aircraft could roll on the sea. Known by the height of 0 m, so the simulation needs no land cover. |
+| 2026-12-26 | Main menu moved forward from M7 to M4.4b, before the weather | User's choice: the number of options needs it, and M4.5 then needs no temporary picker. |
+| 2026-12-26 | Four times of day instead of any time | User's choice; four looks can be tuned and tested one by one. |
+| 2026-12-26 | Pause menu has its own settings page with volume, mouse and brightness; graphics only in the main menu | User changes volume and mouse sensitivity while flying; a new preset needs a reload. |
+| 2026-12-26 | Aircraft page in English, blueprint labels in Russian | User's choice; the Russian is decoration only. |
+| 2026-12-26 | Blueprint drawn from our own exterior model | Matches the aircraft in the game; no licence question. |
 
 ## Log
 
@@ -1015,3 +1088,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-26 — M4.4 flown and accepted by the user. No fps figure given.
 - 2026-12-26 — M4.2b checked and accepted by the user. fps in the user's own browser:
   about 32 on High, higher on Low (no figure given); acceptable to the user.
+- 2026-12-26 — M4.4b (main menu) planned with the user and placed before M4.5.
