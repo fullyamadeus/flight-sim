@@ -23,6 +23,10 @@ export const TOUCHDOWN = {
   rearmHeight: 15,
 } as const;
 
+/** The sea and the lagoons are at exactly this height in the elevation data, and next to no land is. Lakes lie higher and count as land. */
+const SEA_LEVEL = 0; // m
+const WATER_CRASH = 'Crashed into the water';
+
 const WHEEL_NAMES = ['nose', 'left', 'right'] as const;
 const CONTACT_NAMES = ['nose', 'forward fuselage', 'belly', 'nozzles', 'left wingtip', 'right wingtip', 'left stabilator', 'right stabilator'];
 
@@ -33,7 +37,7 @@ const CONTACT_NAMES = ['nose', 'forward fuselage', 'belly', 'nozzles', 'left win
  * tyre friction: rolling resistance plus brakes along the wheel, a stiff
  * saturating side force across it, limited to a friction circle. The nose
  * wheel steers with the pedals. Airframe points touching the ground end the
- * flight, except a light nozzle scrape.
+ * flight, except a light nozzle scrape. Any contact with water ends it too.
  */
 export class GearGround implements GroundModel {
   /** Wheel loads from the last step, N. */
@@ -127,6 +131,10 @@ export class GearGround implements GroundModel {
         this.inContact[i] = false;
         continue;
       }
+      if (surf.height <= SEA_LEVEL) {
+        ac.crashed = WATER_CRASH;
+        return;
+      }
       surf.paved = this.paved.contains(this.p.x, this.p.z);
       if (i === 1) this.onPaved = surf.paved;
       // Contact point velocity: v + ω × r.
@@ -213,6 +221,10 @@ export class GearGround implements GroundModel {
       const h = this.terrain(this.p.x, this.p.z);
       const depth = h - this.p.y;
       if (depth <= 0) continue;
+      if (h <= SEA_LEVEL) {
+        ac.crashed = WATER_CRASH;
+        return;
+      }
       this.vc.copy(wb).cross(arm).add(ac.velocity);
       const sink = -this.vc.y;
       if (j === cp.tailIndex && gearDown && sink < cp.scrapeSinkRate && depth < 0.3) {

@@ -637,6 +637,9 @@ As built
 - All tests run on the real heights (`tests/realHeights.ts`). New tests: the 8
   supplied ones, detail with a full terrain cache, runway and approaches clear of
   trees, airspace message in flight. The benchmark route must keep 50 m.
+- Water: touching the sea or a lagoon, gear down or up, is a crash ("Crashed into the
+  water"), in `src/sim/GroundModel.ts`. Water is ground at exactly 0 m; of all points
+  at 0 m only 0.02 % are land. Same on every preset. Tests in `tests/sim/water.test.ts`.
 - Credits in `CREDITS.md` and on the credits screen.
 
 Results: i3-N305, headless Chromium, development-mode build. Low at 1280 × 720, Medium
@@ -714,8 +717,8 @@ Deviations from the specification
 - `AirspaceWatch` is stepped inside `Simulation`, not by the app, so that tests cover it.
 
 Known limits
-- Water is solid ground for the physics: an aircraft with its gear down can roll on
-  the sea. It was so before, but there was no sea. To be decided.
+- Inland lakes and a narrow strip at some shores are still solid ground, 1.6 % of all
+  water on the map: only ground at exactly 0 m counts as water.
 - Houses and churches appear at the edge of their circle without fading in (trees
   grow in); most visible on Low, at 1.8 km.
 - On Low and Medium single light pixels can show between a sea and a land square:
@@ -910,6 +913,7 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-26 | Foreign airspace gives a message only | User's choice; enemy fighters are far future. |
 | 2026-12-26 | Land and sea drawn as one surface | Two surfaces would flicker in the distance: the depth buffer resolves only hundreds of metres at 70 km. |
 | 2026-12-26 | Land cover of 2021 accepted, bridges and Peberholm removed | No free land cover of 1989 at this detail was looked for; the difference is small from the air. |
+| 2026-12-26 | Touching water is a crash | User's choice; until then the aircraft could roll on the sea. Known by the height of 0 m, so the simulation needs no land cover. |
 
 ## Log
 
@@ -1007,3 +1011,5 @@ Start only after M7, one at a time, each with its own plan.
   and 213 on High. Fixed while building: the terrain lost its detail for several frames
   when its cache was full. Not yet played by the user; fps in the user's own browser
   still to be recorded.
+- 2026-12-26 — Water is a crash (user's decision after M4.4). 279 tests and the build
+  pass.
