@@ -195,3 +195,7 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 .disclaimer { margin: 10px 0 0; text-align: center; color: #5a5546; font: 13px 'Courier Prime', monospace; }
 .disclaimer.below { color: #a59f8c; }
 .blueprint { display: block; width: 100%; margin-top: 26px; box-shadow: 0 3px 16px rgba(0, 0, 0, 0.6); }
+.notice { position: absolute; left: 50%; top: 88px; transform: translateX(-50%); width: min(560px, calc(100vw - 48px)); box-sizing: border-box; padding: 14px 18px; background: rgba(16, 17, 18, 0.94); border: 1px solid #b98a2e; font-size: 13px; line-height: 1.5; pointer-events: auto; }
+.front .notice h2 { margin: 0 0 6px; font-size: 15px; }
+.front .notice p { position: static; margin: 0 0 8px; font-size: 13px; text-shadow: none; }
+.front .notice button { position: static; transform: none; }

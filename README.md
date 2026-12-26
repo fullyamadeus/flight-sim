@@ -19,7 +19,8 @@ npm run build && npm run preview   # optimised build, use this for benchmarking
 The game opens in the main menu, with the aircraft on its stand at Damgarten.
 Drag turns the view, the wheel zooms, a right drag moves along the aircraft.
 **Start → Sandbox** chooses the start (cold start, engines running, runway 07,
-airborne); **Fly** begins. Other times of day, weather and missions come later.
+airborne) and the time of day (dawn, day, dusk, night); **Fly** begins. Weather and
+missions come later.
 **Settings** holds graphics, brightness, sound, mouse, controls and the
 benchmark; **Aircraft** the technical file; **Credits** the sources.
 
@@ -27,6 +28,10 @@ A cold start begins cold and dark, in front of an open shelter. Press **K** for
 the kneeboard checklist (Russian or English; amber corners mark the next
 control), **H** for the controls screen. **C** switches between the cockpit and
 the chase view. Metric units throughout.
+
+**L** switches taxi and landing light (gear down only), **N** the position lights.
+The thin needle of the compass instrument (HSI) points to Damgarten, the counter
+beside it shows the distance in km; the controls screen explains the way home.
 
 **Esc** pauses the flight: resume, restart, settings (volume, brightness, mouse)
 and the way back to the main menu.
@@ -56,7 +61,7 @@ drawing only, never the flight. Their values are in `data/graphics-presets.json`
 ## Addresses
 
 `?start=cold`, `?start=apron`, `?start=runway` and `?start=airborne` begin a
-flight without the menu; `?bench` opens the benchmark.
+flight without the menu, with `&time=dawn`, `dusk` or `night` at another time of day; `?bench` opens the benchmark.
 
 ## Data and tests
 
@@ -65,6 +70,10 @@ every value (`ESTIMATED` where no source was found). `npm test` checks the
 flight model and systems against them, including a take-off, circuit and
 landing flown through the keyboard and a full cold start through the cockpit
 switches.
+
+`tools/time-of-day/` has scripts for the running game (Python with Playwright and
+Pillow, `npm run dev`): contact sheets, frame times day against night, and checks for
+stalls and leaks.
 
 ## Performance benchmark (M1)
 

@@ -208,7 +208,7 @@ export class CockpitModel {
     const light = cockpitLights(sim.aircraft);
     this.panel?.emissive.copy(GLOW).multiplyScalar(light.panel);
     this.setFlood(light.flood);
-    for (const m of this.lampMaterials) m.color.setScalar(this.look.warningLamps * light.lamps);
+    for (const m of this.lampMaterials) m.color.setScalar(this.look.warningLamps * (sys.dc ? light.lamps : 1)); // without power only the dark glass of the AEKRAN is left
     this.rig.update();
     if (sys.canopy.lost) this.hideCanopy();
   }

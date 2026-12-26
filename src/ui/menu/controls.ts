@@ -61,6 +61,18 @@ ${row('Buttons 1-8', 'Brakes, gear, flaps, airbrake, trim down, trim up, chute, 
 <h2>Cold start</h2>
 <p>The default start in the Sandbox is cold and dark on the stand, in front of an open shelter. Open the kneeboard (<b>K</b>): with highlighting on, amber corners
 mark the next control. Put the centre dot on any control for its Russian and English names. The start “Engines running” begins there, ready to taxi.</p>
+<h2>Finding the way home</h2>
+<p>The large compass instrument left of the stick (HSI) knows the way to the Damgarten beacon beside the runway. No tuning is needed.</p>
+<ol>
+<li>The <b>thin needle</b> points to the airfield. Turn until it points straight up, at the white mark: you now fly towards Damgarten.</li>
+<li>The <b>counter</b> at its top left shows the distance in <b>km</b>. A striped flag over it means no reception: climb. At 1,000 m it reaches about 145 km, at 5,000 m the limit of 250 km.</li>
+<li>The <b>double-barred arrow</b> is the course you set. It starts at 071°, the direction of runway 07.</li>
+<li>To land on 07, fly to a point about 15 km west-south-west of the field, at 500–600 m. Turn to 071°, so that the arrow points straight up.</li>
+<li>Needle left of the arrow: the runway is to your left, so steer a little left; needle right: steer right. Needle and arrow together: you are lined up. From 10 km you see the runway lights.</li>
+</ol>
+<h2>Dusk and night</h2>
+<p><b>L</b> switches taxi and landing light, <b>N</b> the position lights. Three knobs set the light in the cockpit: INSTRUMENT LIGHTS, FLOOD LIGHTS and LAMP BRIGHTNESS.
+A cold start in the dark begins with everything off; the checklist (<b>K</b>) then has extra steps for the lights.</p>
 <h2>First flight</h2>
 <ol>
 <li>From the start “Runway 07” you are lined up with the engines at idle and flaps at take-off. Hold <b>Space</b>, hold <b>R</b> until 100 %, then release Space.</li>

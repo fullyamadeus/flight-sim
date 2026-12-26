@@ -31,7 +31,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
 | M4.4 Baltic map | Done; accepted by the user |
 | M4.4b Main menu | Done; accepted by the user |
-| M4.5a Time of day and lights | Next; not started |
+| M4.5a Time of day and lights | Built 2026-12-27, awaiting the user's acceptance |
 | M4.5b Weather | After M4.5a, before M5; not started |
 | M5 to M7 | Not started |
 
@@ -864,7 +864,7 @@ elsewhere in this plan means both. Sky and haze come from `Atmosphere`; town pos
 for the night lights are in the land cover. The choice holds for the whole flight and
 the whole map.
 
-### M4.5a — Time of day and lights ☐
+### M4.5a — Time of day and lights ◐
 
 This section is the specification.
 
@@ -899,6 +899,86 @@ Acceptance
 - Budgets of every preset are kept. At least 24 fps on Low at night.
 - The user makes a cold start at night, flies away, finds the airfield by the needle and
   lands, and accepts the look of all four times.
+
+As built (2026-12-27)
+- `data/time-of-day.json` holds every value of the four times, all ESTIMATED: dawn sun 4°
+  up at 092°; dusk sun 4° down at 279°; night moon 35° up at 150°. The simulation does
+  not read it; only the switch positions at the start and the checklist depend on it.
+- Lamps are sprites (`src/render/Lamps.ts`): one draw call each for the airfield, the
+  towns, the aircraft and the stars. Flood light on ground, buildings, vehicles and
+  aircraft is painted by the shaders from one small light map; lit windows as well.
+- The landing light is one spot light, always in the scene, switched by its strength.
+- Lights, colours, light stands and beacon: `data/airfields/damgarten/lights.json`.
+- Stars and town lights per preset: 900 / 1,600 / 2,600 and at most 9,000 / 16,000 / 30,000.
+- Night additions to checklist and starts: `data/procedures/mig29a-night.json`.
+- New key **N**: position lights. The knob LAMP BRIGHTNESS now works.
+- Needle and distance: the model had both, but nothing drove them. `src/sim/Beacon.ts`
+  does. A striped flag covers the readout without reception.
+- Scripts in `tools/time-of-day/`: contact sheets, measurements, checks in the browser.
+  Contact sheets: `docs/m4.5a-time-of-day/`.
+
+Results (i3-N305, integrated graphics, 1280×720 window, development build)
+
+Milliseconds per frame without vsync, each frame waited for; then fps with vsync.
+One run; the same scene differed by up to about 2 ms between runs, so read trends, not tenths.
+
+| Preset | Scene | Day ms | Night ms | Night − day | fps day / night | Draw calls | Triangles, k |
+|---|---|---|---|---|---|---|---|
+| Low | stand | 6.7 | 6.9 | +0.2 | 60 / 60 | 99 / 103 | 133 / 133 |
+| Low | stand cockpit | 8.0 | 9.7 | +1.7 | 60 / 60 | 104 / 108 | 171 / 171 |
+| Low | runway 07 | 8.1 | 9.8 | +1.7 | 60 / 60 | 105 / 109 | 168 / 168 |
+| Low | low field | 8.6 | 9.7 | +1.1 | 60 / 60 | 96 / 99 | 153 / 153 |
+| Low | 5000 m | 9.3 | 10.4 | +1.1 | 60 / 60 | 67 / 71 | 134 / 134 |
+| Low | approach | 9.1 | 9.6 | +0.5 | 60 / 60 | 95 / 99 | 159 / 159 |
+| Medium | stand | 7.1 | 6.7 | -0.4 | 60 / 60 | 145 / 150 | 266 / 266 |
+| Medium | stand cockpit | 9.2 | 8.9 | -0.3 | 60 / 60 | 150 / 155 | 277 / 277 |
+| Medium | runway 07 | 9.3 | 11.0 | +1.7 | 60 / 60 | 141 / 144 | 254 / 250 |
+| Medium | low field | 9.1 | 11.1 | +2.0 | 60 / 60 | 143 / 146 | 248 / 247 |
+| Medium | 5000 m | 10.8 | 12.8 | +2.0 | 60 / 60 | 85 / 89 | 193 / 193 |
+| Medium | approach | 9.7 | 12.0 | +2.3 | 60 / 60 | 137 / 139 | 239 / 234 |
+| High | stand | 13.8 | 14.7 | +0.9 | 60 / 60 | 202 / 207 | 480 / 480 |
+| High | stand cockpit | 15.8 | 16.4 | +0.6 | 60 / 61 | 207 / 212 | 491 / 490 |
+| High | runway 07 | 14.3 | 15.4 | +1.1 | 60 / 60 | 213 / 216 | 420 / 416 |
+| High | low field | 17.0 | 17.8 | +0.8 | 58 / 51 | 185 / 188 | 389 / 388 |
+| High | 5000 m | 20.8 | 22.1 | +1.3 | 59 / 59 | 134 / 138 | 392 / 392 |
+| High | approach | 16.3 | 19.1 | +2.8 | 50 / 59 | 176 / 178 | 362 / 356 |
+
+- The aim of 1.5 ms on Low is met or missed narrowly: +1.7 ms on runway 07 here, +2.7 and
+  +1.9 ms in two earlier runs. The largest part measured there is the three flood lamps in
+  the cockpit (M4.2b), about 1 ms; turning the knob to zero saves it. Nothing was cut.
+  Landing light and lamp sprites cost at most about 0.5 ms, within the noise. The cold
+  stand has the flood lamps off; its +1.7 ms was -0.3 ms in an earlier run.
+- By day no extra cost against the build before could be measured on Low.
+- Day is the same picture as before on all presets outside the HSI, except for up to 4
+  pixels per picture that differ by 1 of 255 (rounding in the new shaders). Two runs of
+  the old build already differ by about 20 pixels at the stand on Medium.
+- Six rounds of menu and flight: textures and shader programs constant; geometries
+  constant from the second round. No light and no time of day compiles a shader or stalls.
+
+Deviations
+- The HSI changes by day too: needle, distance and course arrow now work.
+- The course arrow starts at 071° in every start, so the cold start's step for the course
+  selector is ticked by itself. The state of the starts before M4.4b, which a test keeps,
+  has this one exception.
+- Tests changed because the specification changed what they said: which times can be
+  chosen, and that the time of day has no effect. No limit was changed.
+- Approach lights were already modelled in M4.3 and are lit; none were added.
+- The mast nearest to the stand points away from it. Two portable light stands were added.
+  They appear only with the lamps, and are not solid: the simulation is the same at all times.
+- Medium has glitter on the sea at dawn, dusk and night only; Low keeps its weak glint by day.
+- The distance drums of the supplied model cannot turn (three printed faces each). The
+  strip of digits moves over them instead.
+- Outside the day, a fault of the far shore (white dashes) is put right. By day it stays,
+  because Day may not change.
+- The budget with all lights on is checked by a browser script, not by `npm test`.
+
+Known limits
+- Stars are scattered at random; there are no constellations.
+- The landing light casts no shadows and shines through things.
+- The pressure window of the altimeter does not show the pressure set (760 mmHg at the start).
+  Found here, but older (M4.2b): its drums have the same fault as those of the distance.
+  Needles and knob work. Not repaired, because it would change the picture by day.
+- The switch RSBN / ADF stays without function: the needle always points to Damgarten.
 
 ### M4.5b — Weather ☐
 
@@ -1216,3 +1296,6 @@ Start only after M7, one at a time, each with its own plan.
   Close-ups in the menu cost more than the chase view. Not yet played by the user.
 - 2026-12-26 — M4.4b tested in play and accepted by the user; M4.4 is complete. M4.5 is next.
 - 2026-12-26 — M4.5 discussed with the user and split into M4.5a and M4.5b.
+- 2026-12-27 — M4.5a (time of day and lights) built: four times of day, airfield, town,
+  aircraft and cockpit lights, needle and distance to Damgarten, message about missing
+  hardware acceleration. 344 tests and the build pass. Not yet played by the user.

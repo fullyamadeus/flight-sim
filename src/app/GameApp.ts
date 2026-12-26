@@ -17,6 +17,7 @@ import { aircraftFileView } from '../ui/menu/AircraftFileView';
 import { CONTROLS_HTML } from '../ui/menu/controls';
 import { CREDITS_HTML } from '../ui/menu/credits';
 import { MenuShell, button, element } from '../ui/menu/MenuShell';
+import { softwareNotice } from '../ui/menu/softwareNotice';
 import { sandboxView } from '../ui/menu/SandboxView';
 import { settingsView } from '../ui/menu/SettingsView';
 import { loadHeights } from '../world/Landscape';
@@ -131,6 +132,10 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   };
   const front = element('div', 'front', '<h1>MiG-29A</h1><p>773rd Fighter Aviation Regiment · Damgarten · 1989–90</p>');
   front.append(button('Start', () => main.go('modes'), { className: 'primary' }));
+  let tabStorage: Storage | null = null;
+  try { tabStorage = sessionStorage; } catch { /* storage is blocked */ }
+  const slow = softwareNotice(world.gpuName(), navigator.webdriver, tabStorage);
+  if (slow) front.append(slow);
   const bar = element('div', 'progress', '<p></p><div><i></i></div>');
   const main: MenuShell<MainPage> = new MenuShell<MainPage>(parent, 'main-menu', {
     main: { el: front },

@@ -44,13 +44,16 @@ export class CockpitDisplays {
     this.canvas.height = H;
     this.texture.colorSpace = SRGBColorSpace;
     this.texture.anisotropy = 8;
-    const defs = allLamps().filter((l) => l.plate || l.quad);
+    // The distance flag comes last and shares the picture of another flag: the texture is full, and the others keep their place in it.
+    const defs = allLamps().filter((l) => l.plate || l.quad).sort((a, b) => Number(a.id === 'distFlag') - Number(b.id === 'distFlag'));
+    const cells = defs.length - 1, picture = (i: number): number => (i < cells ? i : defs.findIndex((d) => d.color === 'flag'));
+    if (defs[cells]!.id !== 'distFlag' || AEKRAN_H + cells * CELL.h > H) throw new Error('too many painted lamps for the texture');
     const quads = defs.map((d) => (d.plate ? rowQuad(lampBoxes.get(d.plate.lamp)!, d.plate.row, d.plate.rows) : flagQuad(d)));
     defs.forEach((def, index) => {
       this.items.push({ def, index });
-      this.paintCell(def, index);
+      if (index < cells) this.paintCell(def, index);
     });
-    const cell = (i: number, lit: boolean): [number, number, number, number] => [lit ? CELL.w : 0, AEKRAN_H + i * CELL.h, CELL.w, CELL.h];
+    const cell = (i: number, lit: boolean): [number, number, number, number] => [lit ? CELL.w : 0, AEKRAN_H + picture(i) * CELL.h, CELL.w, CELL.h];
     this.shaded = new Mesh(quadGeometry(quads, quads.map((_, i) => cell(i, false))), new MeshLambertMaterial({ map: this.texture }));
     const d = COCKPIT.displays[0];
     const aekran = d.quad.map((q) => new Vector3(...q)) as Quad;

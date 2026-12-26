@@ -111,7 +111,7 @@ The same credits are in the game: main menu → Credits.
 - Files: `data/fonts/`, `data/aircraft/mig29a-file/`.
 - Figures: Wikipedia, "Mikoyan MiG-29", and the sources named on the sheet.
 
-The sky is generated in code.
+The sky, stars, lamps and light pools are generated in code.
 
 ## Reference documents (not redistributed)
 
