@@ -1,5 +1,5 @@
 import {
-  Group, Mesh, TextureLoader, Vector3, type Bone, type Material, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene, type Texture, type WebGLRenderer,
+  Color, Group, Mesh, Quaternion, SkinnedMesh, TextureLoader, Vector3, type Bone, type Material, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene, type Texture, type WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import glbUrl from '../../data/aircraft/mig29a-exterior/mig29a.glb?url';
@@ -11,6 +11,7 @@ import { TIMES, type TimeLook } from '../data/timeOfDay';
 import type { ExteriorState } from '../sim/Exterior';
 import type { PoseSnapshot } from '../sim/Simulation';
 import { Afterburner, DragChute, makeGroundShadow } from './exterior/mig29Fx';
+import { FLOOD_LIGHT } from './airfield/fieldLights';
 import { Mig29Rig, type RigData } from './exterior/mig29Rig';
 
 const ANISOTROPY = 4;
@@ -36,6 +37,9 @@ export class AircraftModel {
   private flameGain = 1;
   private shadowGain = 1;
 
+  /** Flood lights of the stand on the skin: colour times strength, and the direction to them as the camera sees it. */
+  private readonly flood = { uFlood: { value: new Color(0) }, uFloodDir: { value: new Vector3(0, 1, 0) } };
+
   /** `scene`: the loaded mig29a.glb, in the model frame. */
   constructor(scene: Object3D, shadowTexture: Texture) {
     const data = rigJson as RigData;
@@ -47,6 +51,7 @@ export class AircraftModel {
     scene.traverse((o) => {
       const map = o instanceof Mesh ? (o.material as MeshStandardMaterial).map : null;
       if (map) map.anisotropy = ANISOTROPY;
+      if (o instanceof SkinnedMesh) this.floodLit(o.material as Material);
     });
     // Used only where the preset has a shadow map. The flames give light, not shade.
     scene.traverse((o) => {
@@ -92,6 +97,22 @@ export class AircraftModel {
       o.frustumCulled = culled;
     }
   }
+
+  private floodLit(m: Material): void {
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, this.flood);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uFlood,uFloodDir;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uFlood*(.22+.95*max(dot(normal,uFloodDir),0.));');
+    };
+    m.customProgramCacheKey = () => 'aircraft-skin';
+  }
+
+  /** `k`: strength; (dx, dz): where it comes from, world; `view`: orientation of the camera. */
+  setFlood(f: { k: number; dx: number; dz: number }, view: Quaternion): void {
+    this.flood.uFlood.value.copy(FLOOD_LIGHT).multiplyScalar(f.k);
+    if (f.k > 0) this.flood.uFloodDir.value.set(f.dx, 0.5, f.dz).normalize().applyQuaternion(this.view.copy(view).invert());
+  }
+  private readonly view = new Quaternion();
 
   /** Matches the time of day what the lights of the scene do not reach. */
   setTime(t: TimeLook): void {

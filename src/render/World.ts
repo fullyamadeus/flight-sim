@@ -98,6 +98,8 @@ export class World {
     this.sun.position.copy(t.toLight);
     this.sunShadow?.setStrength(t.light.shadow);
     this.atmosphere.set(t);
+    this.airfield?.light.setLevel(t.lamps);
+    this.landscape?.towns.setLevel(t.lamps);
     this.stillShadows(this.still);
   }
 
@@ -127,8 +129,9 @@ export class World {
 
   /** Loads the map at the quality of the preset. The heights must be loaded before. */
   async loadLandscape(): Promise<void> {
-    const { landscape, render, shadows } = this.preset;
-    this.landscape = await Landscape.load(mapFile, this.atmosphere, landscape, render.anisotropy, shadows !== null);
+    const { landscape, lights, render, shadows } = this.preset;
+    this.landscape = await Landscape.load(mapFile, this.atmosphere, landscape, lights.townLights, render.anisotropy, shadows !== null);
+    this.landscape.towns.setLevel(this.look.lamps);
     this.scene.add(this.landscape.group);
   }
 
@@ -138,6 +141,7 @@ export class World {
     this.airfield = await Airfield.load(MAP.airfield.layout, airfield, AIRCRAFT_POINTS, render.anisotropy, shadows !== null);
     this.airfield.group.name = 'airfield';
     this.scene.add(this.airfield.group);
+    this.airfield.light.setLevel(this.look.lamps);
   }
 
   /** Fits the picture to the window as the preset asks. Returns true if its size changed. */
@@ -167,6 +171,27 @@ export class World {
     }
     this.atmosphere.update(cameraWorld.y, this.camera.position, this.height);
     this.landscape!.update(cameraWorld, this.origin, time, jump);
+    if (this.look.lamps > 0) {
+      const { density } = this.atmosphere.fog, { fov } = this.camera;
+      this.airfield?.light.lamps.update(this.fieldCamera, density, fov, this.height);
+      this.landscape!.towns.update(cameraWorld, density, fov, this.height);
+    }
+  }
+
+  /** Everything that only some times of day show, drawn once with `draw`: its shaders are then ready. */
+  warmUp(draw: () => void): void {
+    const all = [this.atmosphere.stars, this.landscape!.towns.points, ...(this.airfield ? [this.airfield.light.lamps.points] : [])];
+    const seen = all.map((o) => o.visible);
+    for (const o of all) o.visible = true;
+    draw();
+    all.forEach((o, i) => (o.visible = seen[i]!));
+  }
+
+  /** Flood light where the aircraft stands: strength 0 .. 1 and direction it comes from (world x, z). */
+  floodAt(p: Vector3): { k: number; dx: number; dz: number } {
+    const f = this.airfield && this.look.lamps > 0 && p.y - AIRFIELD_AT.y < 15 ? this.airfield.light.at(p.x - AIRFIELD_AT.x, p.z - AIRFIELD_AT.z) : { k: 0, dx: 0, dz: 0 };
+    f.k *= this.look.lamps;
+    return f;
   }
 
   gpuName(): string {

@@ -13,7 +13,8 @@ NO_VSYNC = ['--disable-gpu-vsync', '--disable-frame-rate-limit']
 HOLD = """
 (() => { const real = requestAnimationFrame.bind(window); let q = [], held = false; window.__t = 0;
   window.requestAnimationFrame = (f) => held ? q.push(f) : real((t) => { window.__t = t; f(t); });
-  window.__hold = () => { held = true; };
+  // Resolves when the frame that the browser already had in hand has run.
+  window.__hold = async () => { held = true; while (!q.length) await new Promise((r) => setTimeout(r, 5)); };
   window.__release = () => { held = false; const l = q; q = []; l.forEach((f) => requestAnimationFrame(f)); };
   // One frame, `ms` after the last.
   window.__frame = (ms = 16) => { window.__t += ms; const l = q; q = []; l.forEach((f) => f(window.__t)); };
@@ -71,12 +72,13 @@ def begin(page, name, time='day', **more):
     """Starts the scene; the frames then stand still. `time` is ignored by builds that do not know it."""
     o = {**SCENES[name], **more}
     page.evaluate('() => __hold()')
-    page.evaluate("""([start, time]) => { session.begin({ start, time, weather: 'clear' }); window.__time?.(time); }""", [o['start'], time])
+    page.evaluate("""([start, time]) => { session.begin({ start, time, weather: 'clear' }); window.__time?.(time);
+      session.paused = true; __clock(100000); __frames(2, 0); session.paused = false; }""", [o['start'], time])
     page.evaluate(PLACE, o)
-    page.evaluate('() => { __frames(6, 0); __clock(100000); __frames(3, 0); }')
+    page.evaluate('() => { __frames(6, 0); }')
 
 
 def pixels(page):
     """The 3D picture alone, PNG bytes."""
-    s = page.evaluate("() => { __clock(100000); __frame(0); return world.renderer.domElement.toDataURL('image/png'); }")
+    s = page.evaluate("() => { __frame(0); return world.renderer.domElement.toDataURL('image/png'); }")
     return base64.b64decode(s.split(',')[1])

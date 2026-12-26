@@ -7,6 +7,7 @@ import type { ScatterQuality } from '../Graphics';
 import type { CoverGrid } from './TerrainMaterial';
 import { heightAt, MAP_HALF, MAP_SIZE, naturalHeight, padDistance } from './heightfield';
 import { toRunway } from '../data/map';
+import { LIT_WINDOWS, lampUniforms } from '../render/airfield/fieldLights';
 
 export interface Place { name: string; x: number; z: number; population: number }
 /** Land cover for the CPU at half the resolution: forest and built-up area, shore distance. */
@@ -28,7 +29,7 @@ export class CoverLookup {
   }
 }
 
-const hash = (a: number, b: number, c: number): number => {
+export const hash = (a: number, b: number, c: number): number => {
   let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul(c | 0, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -118,6 +119,14 @@ export class Scatter {
   constructor(cover: CoverLookup, places: readonly Place[], models: Map<string, THREE.BufferGeometry>, trees: THREE.Texture, trim: THREE.Texture, q: ScatterQuality, shadows: boolean) {
     this.group.name = 'scatter';
     const wall = new THREE.MeshLambertMaterial({ map: trim, vertexColors: true });
+    wall.onBeforeCompile = (s) => {
+      s.uniforms['uLamps'] = lampUniforms.uLamps;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCell;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvCell=vec3(position.y/2.95,fract(instanceMatrix[3].xz*.0137)*64.);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uLamps;varying vec3 vCell;${LIT_WINDOWS}`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(uLamps>0.)totalEmissiveRadiance+=uLamps*litWindow(vMapUv,floor(vCell),diffuseColor.rgb);');
+    };
+    wall.customProgramCacheKey = () => 'scatter-walls';
     const leaf = new THREE.MeshLambertMaterial({ map: trees, alphaTest: 0.42, side: THREE.DoubleSide });
     leaf.onBeforeCompile = (s) => {
       s.uniforms['uFade'] = this.fade;

@@ -1,0 +1,74 @@
+{
+  "_about": "Lights of Damgarten, in the airfield frame (x east, y up, z south, m). The positions of runway, taxiway, approach and flood lights are in airfield.json, where M4.3 modelled the fixtures. Colours follow the usual international practice (ICAO Annex 14: white edge, green threshold, red end, blue taxiway); that a Soviet field of 1989 had the same is ESTIMATED, and so are all sizes and strengths.",
+  "colors": {
+    "edge": "#fff0d0",
+    "threshold": "#30ff70",
+    "end": "#ff2a18",
+    "taxi": "#3060ff",
+    "approach": "#fff0d0",
+    "obstruction": "#ff2010",
+    "flood": "#ffdca8"
+  },
+  "strength": {
+    "edge": 1,
+    "threshold": 1,
+    "end": 1,
+    "taxi": 0.25,
+    "approach": 1,
+    "obstruction": 0.7,
+    "flood": 0.9
+  },
+  "size_m": {
+    "edge": 1,
+    "threshold": 1.1,
+    "taxi": 0.6,
+    "approach": 0.9,
+    "obstruction": 0.8,
+    "flood": 1.6
+  },
+  "pool": {
+    "_note": "Light of a flood light mast on the ground: distance of its middle from the mast, radius, strength (1 = the brightest spot of the stand).",
+    "distance_m": 24,
+    "radius_m": 26,
+    "strength": 0.55
+  },
+  "standMasts": {
+    "_note": "ESTIMATED. M4.3 has no mast that lights the start stand, and by day nothing may change: two portable light stands, put out while the lamps are on. Not solid, because the simulation is the same at all times of day; they stand clear of the taxi route. heading: where the lamps point. Pool as above.",
+    "height_m": 9,
+    "at": [
+      {
+        "x": -627.1,
+        "z": 528.8,
+        "heading": 73
+      },
+      {
+        "x": -573.6,
+        "z": 532.6,
+        "heading": 295
+      }
+    ],
+    "distance_m": 25,
+    "radius_m": 20,
+    "strength": 0.75
+  },
+  "tops_m": {
+    "_note": "Red lights: above each flood light mast, and on the highest points of tower and radar.",
+    "mast": 18.6,
+    "tower": [
+      -306.13,
+      14.6,
+      -246.77
+    ],
+    "radar": [
+      252.83,
+      9.2,
+      231.99
+    ]
+  },
+  "beacon": {
+    "_note": "Radio beacon of the direction needle and the distance readout (RSBN type). Position beside the middle of the runway and antenna height ESTIMATED; no source gives them.",
+    "x": 0,
+    "z": 90,
+    "antennaHeight_m": 10
+  }
+}

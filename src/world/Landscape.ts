@@ -11,6 +11,8 @@ import { Roads } from './Roads';
 import { CoverLookup, Scatter, type Place } from './Scatter';
 import { Terrain } from './Terrain';
 import { TerrainMaterial, type CoverGrid } from './TerrainMaterial';
+import { townLights } from '../render/townLights';
+import { Lamps } from '../render/Lamps';
 
 /** File name to address: the map's files, and grass.jpg, trees.png and trim.jpg of the airfield. */
 export type FileUrl = (name: string) => string;
@@ -30,12 +32,12 @@ export async function loadHeights(url: FileUrl): Promise<void> {
 
 export class Landscape {
   readonly group = new THREE.Group();
-  private constructor(readonly terrain: Terrain, private readonly material: TerrainMaterial, private readonly scatter: Scatter, private readonly roads: Roads) {
-    this.group.add(terrain.group, roads.group, scatter.group);
+  private constructor(readonly terrain: Terrain, private readonly material: TerrainMaterial, private readonly scatter: Scatter, private readonly roads: Roads, readonly towns: Lamps) {
+    this.group.add(terrain.group, roads.group, scatter.group, towns.points);
   }
 
   /** Call `loadHeights` first. */
-  static async load(url: FileUrl, air: Atmosphere, q: LandscapeQuality, anisotropy: number, shadows: boolean): Promise<Landscape> {
+  static async load(url: FileUrl, air: Atmosphere, q: LandscapeQuality, townLightCount: number, anisotropy: number, shadows: boolean): Promise<Landscape> {
     const tl = new THREE.TextureLoader();
     const tex = async (n: string, colour = true, repeat = true): Promise<THREE.Texture> => {
       const t = await tl.loadAsync(url(n));
@@ -54,7 +56,9 @@ export class Landscape {
     gltf.scene.traverse((m) => { if (m instanceof THREE.Mesh) models.set(m.name, m.geometry as THREE.BufferGeometry); });
     const material = new TerrainMaterial(cover, outer, { fields, forest, town, noise, grass }, air, { ...q.terrain, anisotropy });
     const terrain = new Terrain(material, { ...DEFAULT_LOD, splitFactor: q.terrain.splitFactor, maxDistance: q.viewDistance_m });
-    return new Landscape(terrain, material, new Scatter(new CoverLookup(cover), places, models, trees, trim, q.scatter, shadows), new Roads(roads, q.roadRadius_m));
+    const lookup = new CoverLookup(cover);
+    const towns = new Lamps('townLamps', townLights(lookup, townLightCount), { minPx: 1.7, maxPx: 14, fullTo_m: 9000 });
+    return new Landscape(terrain, material, new Scatter(lookup, places, models, trees, trim, q.scatter, shadows), new Roads(roads, q.roadRadius_m), towns);
   }
 
   /** Once per frame. `jump`: the camera was moved to another place, build everything at once. */
@@ -63,6 +67,7 @@ export class Landscape {
     this.terrain.update(camera, origin, jump);
     this.scatter.update(camera, origin.origin, jump);
     this.roads.update(camera, origin.origin, jump);
+    this.towns.points.position.set(-origin.origin.x, -origin.origin.y, -origin.origin.z);
   }
-  dispose(): void { this.group.removeFromParent(); this.terrain.dispose(); this.scatter.dispose(); this.roads.dispose(); }
+  dispose(): void { this.group.removeFromParent(); this.terrain.dispose(); this.scatter.dispose(); this.roads.dispose(); this.towns.dispose(); }
 }

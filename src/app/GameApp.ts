@@ -55,7 +55,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   model.group.updateMatrixWorld(true);
   const skin = new ClearanceField(model.group, atAircraft(MAP, stand));
   const menuCamera = new MenuCamera(stand, (p) => skin.at(p), standBoxes(MAP), heightAt);
-  model.warmUp(world.renderer, world.scene, world.camera);
+  world.warmUp(() => model.warmUp(world.renderer, world.scene, world.camera));
 
   // ---------------------------------------------------------------------------
   // Behind the menu: cockpit and sounds.

@@ -10,6 +10,7 @@ export function drawAircraft(world: World, model: AircraftModel, sim: Simulation
   world.origin.toLocal(pose.position, model.group.position);
   model.group.quaternion.copy(pose.orientation);
   model.show(true);
+  model.setFlood(world.floodAt(pose.position), world.camera.quaternion);
   model.update(sim.exterior.interpolate(alpha, state), sim.time);
   if (world.sunShadow) model.shadow.visible = false;
   else {
