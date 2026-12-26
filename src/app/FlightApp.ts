@@ -350,7 +350,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
     const ly = (kb.appHeld('lookUp') ? 1 : 0) - (kb.appHeld('lookDown') ? 1 : 0);
     if (lx || ly) rig.look(lx * LOOK_RATE * dt, ly * LOOK_RATE * dt);
 
-    rig.update(pose, dt, heightAt);
+    rig.update(pose, dt, heightAt, world.insideBuilding);
     const inCockpit = rig.mode === 'cockpit';
     toCamera.copy(rig.world).sub(pose.position);
     listener.interior = inCockpit;

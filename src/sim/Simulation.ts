@@ -11,6 +11,7 @@ import { trimLevel } from './trim';
 import { GearGround } from './GroundModel';
 import { neutralFrame } from '../input/PilotInput';
 import { GroundCrew } from './GroundCrew';
+import { Obstacles } from './Obstacles';
 
 /**
  * - cold: on the apron stand, cold and dark, chocks in: the full procedure
@@ -31,6 +32,7 @@ export class Simulation {
   aircraft!: Aircraft;
   ground!: GearGround;
   readonly crew: GroundCrew;
+  readonly obstacles: Obstacles;
   /** Visible positions of the moving parts, for the chase view. */
   readonly exterior = new Exterior(EXTERIOR);
   readonly prev: PoseSnapshot = { position: new Vector3(), orientation: new Quaternion() };
@@ -44,6 +46,7 @@ export class Simulation {
     initial: StartKind = 'runway',
   ) {
     this.crew = new GroundCrew(map.groundCrew);
+    this.obstacles = new Obstacles(map.airfield);
     this.start(initial);
   }
 
@@ -159,6 +162,8 @@ export class Simulation {
       return;
     }
     a.step(dt, c, this.ground);
+    // What stands still hits nothing.
+    if (!a.crashed && a.velocity.lengthSq() > 0.01) a.crashed = this.obstacles.crash(a.position, a.orientation);
     this.exterior.step(dt, a, this.ground);
     this.crew.step(dt, a);
     const idle = a.weightOnWheels && a.throttle.dry <= 0.01 && a.engines.every((e) => e.lit) && Math.hypot(a.velocity.x, a.velocity.z) < 0.5;

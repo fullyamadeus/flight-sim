@@ -76,11 +76,11 @@ describe('cold start by the checklist', () => {
   it('then taxis, takes off and climbs away with the engines it started', () => {
     const p = new ProcedurePilot('cold');
     expect(p.runPhases(['prep', 'start', 'afterStart']).every((r) => r.done)).toBe(true);
-    // Taxi straight off the stand (west) onto the taxiway with a touch of power, then full power on the grass-free apron is enough to check thrust.
+    // Straight off the stand with power is enough to check thrust. It must stop counting before the shelter 100 m ahead.
     p.key('KeyR', true);
     p.run(2);
     p.key('KeyR', false);
-    p.run(10);
+    p.run(4);
     expect(Math.hypot(p.ac.velocity.x, p.ac.velocity.z)).toBeGreaterThan(1);
     expect(p.ac.crashed).toBeNull();
   });

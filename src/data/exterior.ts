@@ -7,6 +7,8 @@ type V3 = [number, number, number];
 export interface ExteriorData {
   /** Model origin in the body frame. The only place where the two frames are joined. */
   offset: V3;
+  /** Points that hit buildings and vehicles, body frame, right half. */
+  outline: { edge: V3[]; finTip: V3; belly: V3 };
   wheels: { noseHub: V3; mainHub: V3; noseRadius: number; mainRadius: number; strutExtendTime: number; spinDownTau: number };
   slat: { alphaIn_deg: number; alphaOut_deg: number; travelTime: number };
   nozzle: { off: number; idle: number; mil: number; abMin: number; abMax: number; lag: number };

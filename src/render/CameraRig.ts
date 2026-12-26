@@ -10,6 +10,10 @@ const YAW_MAX = (150 * Math.PI) / 180;
 const PITCH_UP = (75 * Math.PI) / 180;
 const PITCH_DOWN = (70 * Math.PI) / 180;
 
+/** The chase camera comes no closer than this part of its distance, and stops this part short of a building. */
+const CHASE_NEAREST = 0.4;
+const CHASE_CLEARANCE = 0.12;
+
 /**
  * Cockpit: eye point fixed in the airframe, looking along the nose.
  * Chase: behind and above, following the aircraft's attitude with a lag
@@ -39,6 +43,8 @@ export class CameraRig {
   private readonly m = new Matrix4();
   private readonly up = new Vector3();
   private readonly target = new Vector3();
+  /** Chase distance now in use, as a part of the full one. */
+  private reach = 1;
 
   constructor(private readonly eye: readonly [number, number, number]) {}
 
@@ -71,7 +77,9 @@ export class CameraRig {
     this.fovTarget = this.fovTarget < this.fovNormal - 1 ? this.fovNormal : this.fovZoom;
   }
 
-  update(pose: PoseSnapshot, dt: number, groundHeight: (x: number, z: number) => number): void {
+  /** `blocked`: is this world point inside a building? The chase camera then comes closer, in front of it. */
+  update(pose: PoseSnapshot, dt: number, groundHeight: (x: number, z: number) => number, blocked: (p: Vector3) => boolean = () => false): void {
+    const snapped = !this.initialised;
     if (!this.initialised) {
       this.smooth.copy(pose.orientation);
       this.initialised = true;
@@ -89,7 +97,14 @@ export class CameraRig {
     const k = 1 - Math.exp(-dt / 0.35);
     this.smooth.slerp(pose.orientation, k);
     this.tmp.set(0, 5, 26).applyQuaternion(this.smooth);
-    this.world.copy(pose.position).add(this.tmp);
+    let free = 1;
+    for (let k = CHASE_NEAREST; k < 1.02; k += 0.04) {
+      if (!blocked(this.world.copy(pose.position).addScaledVector(this.tmp, k))) continue;
+      free = Math.max(CHASE_NEAREST, k - CHASE_CLEARANCE);
+      break;
+    }
+    this.reach = snapped ? free : this.reach + (free - this.reach) * (1 - Math.exp(-dt / 0.25));
+    this.world.copy(pose.position).addScaledVector(this.tmp, this.reach);
     const floor = groundHeight(this.world.x, this.world.z) + 1.5;
     if (this.world.y < floor) this.world.y = floor;
     // Look at a point slightly ahead of the aircraft, with the lagged up vector.

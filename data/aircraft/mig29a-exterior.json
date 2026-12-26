@@ -5,6 +5,11 @@
     "DCS": "Eagle Dynamics, DCS MiG-29A Early Access Manual (EN), Normal Procedures chapter. Secondary source."
   },
   "offset": { "v": [0, -0.076, -1.479], "src": "DERIVED", "note": "model origin in the body frame (origin at the CG): puts the main tyre contacts (z 2.079, y -2.024) on the physics main gear contacts (z 0.6, y -2.1)" },
+  "outline": {
+    "edge": { "v": [[0, -0.26, -10.4], [0.55, -0.1, -6.5], [1.33, -0.11, -3.5], [1.66, -0.1, -1.5], [5.7, -0.32, 2.5], [5.7, -0.34, 3.4], [2.25, -0.28, 4], [3.8, -0.4, 6], [3.7, -0.39, 7], [0, -0.3, 7.4]], "src": "MODEL", "note": "right half of the outline seen from above, gear down, body frame (origin at the CG); for collisions with buildings and vehicles" },
+    "finTip": { "v": [1.84, 2.56, 5.2], "src": "MODEL", "note": "right fin, body frame" },
+    "belly": { "v": [0, -0.9, 0], "src": "ESTIMATED", "note": "lowest part of the fuselage and intakes, body frame" }
+  },
   "wheels": {
     "noseHub": { "v": [0, -1.7705, -1.6105], "src": "MODEL", "note": "wheel centre, strut extended" },
     "mainHub": { "v": [1.669, -1.5995, 2.079], "src": "MODEL", "note": "right wheel centre, strut extended; the left one is its mirror image" },

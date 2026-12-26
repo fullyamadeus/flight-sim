@@ -6,6 +6,7 @@ import { createSky, HORIZON } from '../world/Sky';
 import { AIRFIELD_ELEVATION } from '../world/heightfield';
 import { MAP } from '../data/map';
 import { MIG29A } from '../data/aircraft';
+import { AirfieldCollision } from '../sim/AirfieldCollision';
 import type { CrewState } from '../sim/standCrew';
 import { Airfield, type AircraftPoints } from './airfield/Airfield';
 import { SunShadow } from './SunShadow';
@@ -14,6 +15,11 @@ import { SunShadow } from './SunShadow';
 export const SUN = new Vector3(-0.45, 0.64, 0.62).normalize();
 /** Where the airfield's own frame sits in the world. */
 const AIRFIELD_AT = new Vector3(MAP.airfield.position[0], AIRFIELD_ELEVATION, MAP.airfield.position[1]);
+/** What the chase camera stays out of: buildings, and whole shelters, the open ones too. */
+const BUILDINGS = new AirfieldCollision([
+  ...MAP.airfield.layout.colliders.filter((c) => c.kind === 'building' || c.kind === 'tower'),
+  ...MAP.airfield.layout.shelters.map((s) => ({ kind: 'shelter', x: s.x, z: s.z, heading: s.heading, hx: 11, hz: 14, y0: 0, y1: 8.6 })),
+]);
 const gear = MIG29A.gear;
 /** Where the ground crew's things meet the parked aircraft. */
 const AIRCRAFT_POINTS: AircraftPoints = { mainWheels: [gear.left, gear.right].map(([x, , z]) => [x, z]), ladder: [-1.54, -4.5], powerSocket: [-0.93, 1.05, -1.2] };
@@ -41,6 +47,7 @@ export class World {
   /** What the ground crew has done; the airfield shows it. */
   readonly crew: CrewState = { chocksIn: false, groundPower: false, ladder: false };
   private readonly fieldCamera = new Vector3();
+  private readonly solidPoint = [new Vector3()];
 
   constructor(parent: HTMLElement, readonly preset: GraphicsPreset) {
     this.renderer = new WebGLRenderer({ antialias: preset.render.antialias, powerPreference: 'high-performance', stencil: false });
@@ -59,6 +66,12 @@ export class World {
     this.sky = createSky(FAR * 0.95);
     this.scene.add(this.sky, this.terrain.group);
   }
+
+  /** Is this world point inside a building or shelter? Masts and vehicles do not count: they hide little. */
+  readonly insideBuilding = (p: Vector3): boolean => {
+    this.solidPoint[0].subVectors(p, AIRFIELD_AT);
+    return this.solidPoint[0].y < 25 && BUILDINGS.hit(this.solidPoint) !== null;
+  };
 
   /** Loads the airfield at the quality of the preset. */
   async loadAirfield(): Promise<void> {
