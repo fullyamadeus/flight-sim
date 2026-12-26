@@ -213,6 +213,16 @@ S. Salov and contributors. Licence: GNU GPL, version 3 or later (${link(soundMig
 ${link('https://github.com/NikolaiVChr/f16', 'github.com/NikolaiVChr/f16')}, commit 7c320fd, E. Hofman, J Maverick 16 (sound) and contributors.
 Licence: GNU GPL (${link(soundF16Url, 'version 2 text supplied')}; no version stated for the sounds).</p>
 <p>Changed 2026-12-25: trimmed, levelled, looped, converted to MP3. All other sounds are synthesised. No warranty.</p>
+<h3>Damgarten airfield</h3>
+<p>Layout: © OpenStreetMap contributors (${link('https://www.openstreetmap.org/copyright', 'openstreetmap.org/copyright')}),
+${link('https://opendatacommons.org/licenses/odbl/1-0/', 'ODbL 1.0')}; selected, simplified, runway extended. Runway and beacon data: mil-airfields.de.</p>
+<p>${link('https://sketchfab.com/3d-models/ural-4320-31-military-truck-870869cec0a94d7788d4db3861184b1d', 'Ural-4320-31 truck')} by kuwalol93,
+${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}; recoloured, reduced, tanker and power truck bodies added.</p>
+<p>${link('https://sketchfab.com/3d-models/uaz-452-4f45aa2e9180437b9687b3d567069ca9', 'UAZ-452')} by Sergey Egelsky,
+${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}; glass removed, reduced, smaller texture.</p>
+<p>Parked MiG-29s: from the exterior model above, GNU GPL version 3 or later; reduced, recoloured.
+Ground crew: MakeHuman base mesh (${link('https://creativecommons.org/publicdomain/zero/1.0/', 'CC0 1.0')}); overalls, boots, cap and poses added.
+Buildings, shelters, trees and other textures were made for this project.</p>
 <h3>Software</h3>
 <p>three.js (MIT). Built with Vite (MIT) and TypeScript (Apache-2.0).</p>
 <p class="hint">Click or press Esc to close.</p>`;

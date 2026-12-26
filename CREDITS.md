@@ -64,7 +64,29 @@ Third-party code and assets, with licences. Only free licences are allowed.
 
 The same credits are in the game: Esc → Credits.
 
-Terrain, sky, airfield and scenery are generated procedurally in code.
+### Damgarten airfield — several licences
+
+- Files: `data/airfields/damgarten/` (model, textures, layout, tree list),
+  `tools/airfield/`, `docs/m4.3-airfield/preview.jpg`.
+
+| Part | Author, source | Licence | Changes |
+|---|---|---|---|
+| Airfield layout | © OpenStreetMap contributors, <https://www.openstreetmap.org/copyright> | ODbL 1.0 | Selected, simplified, runway extended |
+| Ural-4320-31 truck | kuwalol93, <https://sketchfab.com/3d-models/ural-4320-31-military-truck-870869cec0a94d7788d4db3861184b1d> | CC BY 4.0 | Recoloured, reduced, tanker and power truck bodies added |
+| UAZ-452 | Sergey Egelsky, <https://sketchfab.com/3d-models/uaz-452-4f45aa2e9180437b9687b3d567069ca9> | CC BY 4.0 | Glass removed, reduced, smaller texture |
+| Parked MiG-29 | FlightGear MiG-29 (9-12), same source and authors as the player's aircraft | GPL-3.0 or later, `data/aircraft/mig29a-exterior/LICENSE-GPL-3.0.txt` | Reduced, recoloured |
+| Ground crew | MakeHuman base mesh, <http://www.makehumancommunity.org> | CC0 1.0 | Overalls, boots, cap and poses added |
+| Buildings, shelters, tower, props, trees, all other textures | Made for this project | — | — |
+
+- Licence texts: <https://creativecommons.org/licenses/by/4.0/>,
+  <https://opendatacommons.org/licenses/odbl/1-0/>,
+  <https://creativecommons.org/publicdomain/zero/1.0/>.
+- `airfield.json` is derived from OpenStreetMap; if it is published, it stays
+  under the ODbL.
+- Runway length and width, beacon frequencies, reference point and elevation:
+  mil-airfields.de.
+
+Terrain and sky are generated procedurally in code.
 
 ## Reference documents (not redistributed)
 
