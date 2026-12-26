@@ -9,8 +9,8 @@ One MiG-29A, one map, finished properly. In priority order:
 3. **A convincing aircraft and place:** MiG-29A model, aircraft sound, a realistic
    Damgarten, the Baltic map. Sober graphics, 30 fps target on the target laptop.
 4. **Russian ground control (GC)** by voice, with Russian and English subtitles.
-5. **Extras:** weather, time of day and graphics presets. Night and rain are
-   needed before the M6 mission.
+5. **Extras:** weather and time of day. Night and rain are needed before the M6
+   mission. (Graphics presets were moved forward to M4.3.)
 
 More aircraft, maps and missions are **future work** (see the end). Do not build
 them, or a framework for them, now. Just keep aircraft, map, mission and voice
@@ -38,6 +38,15 @@ Target laptop: Intel Core i3-N305, integrated graphics, 8 GB DDR4.
 
 Medium and High are ESTIMATED until measured on real hardware. An Ultra preset
 can follow if High leaves headroom.
+
+**Rule for all work from M4.3 on:** every new model, texture, effect, map feature
+or update has its own quality on Low, Medium and High.
+- Its values stand in `data/graphics-presets.json`, not in the code.
+- It has a cheaper version for Low, with fewer triangles, or is left out there.
+- It is measured on all three presets, and the numbers go into the log.
+- Presets change drawing only: never physics, collisions, layout, systems or sound.
+- Models made before M4.3 (exterior, cockpit) stay the same on every preset until
+  a better version for High is worth it.
 
 Allocation on Low:
 
@@ -458,20 +467,38 @@ Doubtful matches, for the user to judge
 
 ### M4.3 — Damgarten airfield ☐
 
-- Runway 07/25, 2,600 m concrete (Forgotten Airfields), taxiways, aprons,
-  hardened shelters, tower, hangars, barracks, fuel storage, fences, trees,
-  parked aircraft and vehicles. As it was in 1989-90, not as it is today.
-- Layout from map data and period sources, cited; guesses marked ESTIMATED.
-- Weathered concrete, slab joints, tyre marks, markings and signs.
-- Runway and taxiway light fixtures modelled; they are lit in M4.5.
-- Navigation beacons for the take-off and landing procedures.
-- Built in its own local frame on level ground, placed at its true coordinates,
-  so that M4.4 can fit the terrain around it.
-- Instancing and detail levels first; realism wins over fps down to 24 fps.
+Design is finished; this step is integration only. The specification is
+`docs/m4.3-airfield/README.md`, with the expected look in `preview.jpg` beside it.
+
+Airfield
+- Runway 07/25, 2,600 × 50 m, taxiways, aprons, 18 shelters, roads and 93
+  buildings at their real places from OpenStreetMap. Tower, fuel store, radar,
+  flood lights and fence are ESTIMATED. An exact copy of 1989 is not required.
+- Weathered concrete, slab joints, tyre marks, markings, up to 9,000 trees.
+- The start stand is outside, in front of an open shelter. Beside it: power truck,
+  fuel truck, UAZ van and four ground crew in fixed poses. No animation (user's
+  choice). Chocks, power cable and ladder follow the M3 ground crew.
+- Ten parked MiG-29s and more vehicles elsewhere.
+- Hitting a building, shelter, mast, vehicle or parked aircraft is a crash. People
+  are not solid.
+- Light fixtures modelled, lit in M4.5. Beacon positions and frequencies as data.
+- Own local frame on level ground at its true coordinates, so that M4.4 can fit
+  the terrain around it. Until then it sits on a flat pad without the lagoon.
+
+Graphics presets (moved forward from M4.5)
+- Low, Medium and High in the menu, stored; a change reloads the game.
+- Low is today's picture plus the airfield. Medium adds 1080p, shadows and more
+  detail. High adds window resolution, antialiasing and the best models.
+- Airfield alone, highest of 9 test views: Low 46k triangles and 30 draw calls,
+  Medium 115k and 55, High 208k and 66, shadow pass included.
 
 Acceptance
-- The user taxis from shelter to runway and flies a circuit, and accepts the look.
-- At least 24 fps on Low on the target laptop, low over the airfield.
+- The user taxis from the stand to runway 07, flies a circuit, taxis back and
+  accepts the look.
+- At least 24 fps on Low on the target laptop, at the stand and low over the field.
+- Tests: the taxi route is clear of all solid objects; a wall or truck is a crash;
+  a scripted flight gives identical results on all three presets.
+- Switching presets works and survives a reload.
 
 ### M4.4 — Baltic map ☐
 
@@ -484,6 +511,10 @@ Acceptance
   simple. Muted, desaturated look. Never cartoonish.
 - Whole game under 50 MB to download (ESTIMATED target). Tiles are committed, so
   a git pull brings everything. Copernicus source notice in the credits.
+- Terrain detail, view distance, trees and towns differ on Low, Medium and High,
+  in the same preset file as the airfield. Physics heights are the same on all.
+- Same projection as the airfield's placement in M4.3; the lagoon beside the
+  airfield belongs to this step.
 
 Acceptance
 - Tests: known coastline points and heights match the source data; no step
@@ -493,7 +524,7 @@ Acceptance
 
 **M4 is complete here, and M5 may start.**
 
-### M4.5 — Extras: weather, time of day, presets ☐
+### M4.5 — Extras: weather and time of day ☐
 
 May be done before or after M5, but must be done before M6: that mission is
 flown at night in rain. If time is short, build night, cloud and rain first.
@@ -503,8 +534,9 @@ flown at night in rain. If time is short, build night, cloud and rain first.
 - Presets: clear, scattered cloud, overcast, rain, storm. Wind, gusts,
   turbulence, visibility, lightning, rain sound.
 - Rain on the canopy, wet runway with longer braking distance.
-- Low, Medium and High presets with first-run detection; shadows and
-  reflections on Medium and above. Warn if hardware acceleration is off.
+- Each weather effect has its own quality on Low, Medium and High (M4.3 presets);
+  reflections on Medium and above.
+- First-run detection of the best preset. Warn if hardware acceleration is off.
 
 Acceptance
 - Tests: wet stopping distance longer than dry; crosswind landing possible; calm
@@ -655,6 +687,12 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-25 | Cockpit revamp added as M4.2b, after sound and before the airfield | User's request: faults in the canopy, lamps and floor, and a better, more organised look. |
 | 2026-12-25 | Cockpit from the FlightGear 9-12, dark grey; DCS World pictures only as a reference for the mood | Complete, real layout under an open licence; the DCS cockpit itself may not be copied. |
 | 2026-12-25 | Cockpit may use 70k triangles on Low, total limit 230k | The exterior's 30k cost 1.3 ms per frame on the i3-N305, so about 3 ms is expected (ESTIMATED). |
+| 2026-12-26 | Graphics presets built in M4.3 instead of M4.5; everything after it has a quality per preset | User's choice: the map and weather can then be designed for the presets from the start. |
+| 2026-12-26 | Changing the preset reloads the game | Antialiasing cannot be changed while running, and it is much simpler. |
+| 2026-12-26 | Damgarten layout from OpenStreetMap, details estimated | The real layout is free and still mapped; the user does not need an exact copy. |
+| 2026-12-26 | Start outside, in front of a shelter | User's choice; the crew and vehicles are visible, and MiG-29s did not fit the shelters at many bases (robdebie.home.xs4all.nl; not confirmed for Damgarten). |
+| 2026-12-26 | Ground crew built from the CC0 MakeHuman body, fixed poses | No free Soviet technician found; the user needs no animation. |
+| 2026-12-26 | The ground of the airfield is one layer without overlaps | No flicker between runway, markings and grass, and no hidden pixels to pay for. |
 
 ## Log
 

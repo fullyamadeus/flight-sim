@@ -1,0 +1,33 @@
+{
+  "note": "One entry per preset. Every value is ESTIMATED until measured. Presets change drawing only, never physics, collisions, layout or sound.",
+  "default": "low",
+  "presets": {
+    "low": {
+      "render": { "width": 1280, "height": 720, "antialias": false, "anisotropy": 2 },
+      "shadows": null,
+      "airfield": {
+        "detail": false, "trees": 1600, "treesNear": 0, "treesNearDistance_m": 0,
+        "lod_m": { "vehicle": [0, 45, 1500], "crew": [0, 30, 400], "aircraft": [0, 0, 130, 4000], "prop": [250] }
+      },
+      "budget": { "triangles": 230000, "drawCalls": 180, "airfieldTriangles": 50000, "airfieldDrawCalls": 40 }
+    },
+    "medium": {
+      "render": { "width": 1920, "height": 1080, "shrinkToWindow": true, "antialias": false, "anisotropy": 4 },
+      "shadows": { "mapSize": 1024, "halfSize_m": 45, "softness": 1 },
+      "airfield": {
+        "detail": true, "trees": 3200, "treesNear": 0, "treesNearDistance_m": 0,
+        "lod_m": { "vehicle": [10, 70, 2500], "crew": [7, 40, 700], "aircraft": [0, 60, 250, 6000], "prop": [500] }
+      },
+      "budget": { "triangles": 300000, "drawCalls": 250, "airfieldTriangles": 120000, "airfieldDrawCalls": 65 }
+    },
+    "high": {
+      "render": { "width": 0, "height": 0, "antialias": true, "anisotropy": 8 },
+      "shadows": { "mapSize": 2048, "halfSize_m": 90, "softness": 2 },
+      "airfield": {
+        "detail": true, "trees": 9000, "treesNear": 700, "treesNearDistance_m": 260,
+        "lod_m": { "vehicle": [70, 300, 4000], "crew": [45, 160, 1200], "aircraft": [150, 400, 1000, 8000], "prop": [1000] }
+      },
+      "budget": { "triangles": 1000000, "drawCalls": 500, "airfieldTriangles": 250000, "airfieldDrawCalls": 100 }
+    }
+  }
+}

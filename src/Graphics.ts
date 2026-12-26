@@ -1,0 +1,45 @@
+/** Graphics presets. Rendering reads them; the simulation must not. */
+import data from '../data/graphics-presets.json';
+
+export type PresetName = 'low' | 'medium' | 'high';
+export interface ShadowQuality { mapSize: number; halfSize_m: number; softness: number }
+export interface AirfieldQuality {
+  detail: boolean; trees: number; treesNear: number; treesNearDistance_m: number;
+  /** For each kind, the distance up to which each level of detail is drawn. 0 = level not used. */
+  lod_m: { vehicle: number[]; crew: number[]; aircraft: number[]; prop: number[] };
+}
+export interface GraphicsPreset {
+  /** 0 x 0 = the size of the window. `shrinkToWindow`: never larger than the window, same aspect ratio. */
+  render: { width: number; height: number; shrinkToWindow?: boolean; antialias: boolean; anisotropy: number };
+  shadows: ShadowQuality | null;
+  airfield: AirfieldQuality;
+  budget: { triangles: number; drawCalls: number; airfieldTriangles: number; airfieldDrawCalls: number };
+}
+export const PRESET_NAMES: readonly PresetName[] = ['low', 'medium', 'high'];
+const KEY = 'graphicsPreset';
+
+export function isPresetName(v: unknown): v is PresetName {
+  return typeof v === 'string' && (PRESET_NAMES as readonly string[]).includes(v);
+}
+export function preset(name: PresetName): GraphicsPreset {
+  return (data.presets as Record<PresetName, GraphicsPreset>)[name];
+}
+/** Size of the picture in pixels for a window of this size. The page scales it to fit. */
+export function renderSize(p: GraphicsPreset, windowWidth: number, windowHeight: number): { width: number; height: number } {
+  const { width, height, shrinkToWindow } = p.render;
+  const px = (v: number): number => Math.max(2, Math.round(v));
+  if (!width || !height) return { width: px(windowWidth), height: px(windowHeight) };
+  const k = shrinkToWindow ? Math.min(1, windowWidth / width, windowHeight / height) : 1;
+  return { width: px(width * k), height: px(height * k) };
+}
+/** The stored choice, or Low if there is none, it is unknown or storage is blocked. */
+export function loadPresetName(storage?: Pick<Storage, 'getItem'>): PresetName {
+  try {
+    const v = (storage ?? localStorage).getItem(KEY);
+    return isPresetName(v) ? v : (data.default as PresetName);
+  } catch { return data.default as PresetName; }
+}
+/** Store the choice. The caller then reloads the page: antialiasing can only be set at start. */
+export function savePresetName(name: PresetName, storage?: Pick<Storage, 'setItem'>): boolean {
+  try { (storage ?? localStorage).setItem(KEY, name); return true; } catch { return false; }
+}

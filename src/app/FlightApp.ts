@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
+import { loadPresetName, preset, savePresetName } from '../Graphics';
 import { FixedStepLoop } from '../core/FixedStepLoop';
 import { MIG29A } from '../data/aircraft';
 import { COCKPIT } from '../data/cockpit';
@@ -13,7 +14,7 @@ import { Sound, type Listener } from '../sim/Sound';
 import { Simulation, PoseSnapshot, type StartKind } from '../sim/Simulation';
 import { exteriorRest } from '../sim/Exterior';
 import { Checklist, type ProbeRoot } from '../sim/Checklist';
-import { World, WIDTH, HEIGHT } from '../render/World';
+import { SUN, World } from '../render/World';
 import { AircraftModel } from '../render/AircraftModel';
 import { CameraRig } from '../render/CameraRig';
 import { CockpitModel, EYE } from '../render/cockpit/CockpitModel';
@@ -27,7 +28,6 @@ import { DEG } from '../sim/units';
 import { heightAt } from '../world/heightfield';
 
 export const SIM_DT = 1 / 120; // s
-const SUN = new Vector3(-0.45, 0.64, 0.62).normalize();
 const LOOK_RATE = 1.6; // rad/s with the arrow keys
 const LOOK_PER_PX = 0.002; // rad per pixel of mouse movement, at normal zoom and sensitivity 1
 
@@ -38,7 +38,8 @@ const CHECKLIST_START: Record<StartKind, string | null> = { cold: null, apron: '
 export async function runFlight(parent: HTMLElement): Promise<void> {
   const audio = new GameAudio(loadSound());
   const soundReady = audio.load();
-  const world = new World(parent);
+  const presetName = loadPresetName();
+  const world = new World(parent, preset(presetName));
   const initial: StartKind = (localStorage.getItem('mig29.start') as StartKind) ?? 'cold';
   const sim = new Simulation(MIG29A, MAP, heightAt, initial);
   const [model] = await Promise.all([AircraftModel.load(), soundReady]);
@@ -47,9 +48,15 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   // The cockpit shares the exterior model's frame, so one offset places both.
   const [ox, oy, oz] = EXTERIOR.offset;
   const rig = new CameraRig([EYE.x + ox, EYE.y + oy, EYE.z + oz]);
-  const cockpit = await CockpitModel.load(model.textures(), rig.fovCockpit, WIDTH / HEIGHT);
+  const cockpit = await CockpitModel.load(model.textures(), rig.fovCockpit, world.camera.aspect);
   cockpit.warmUp(world.renderer);
-  const hud = new Hud(parent, WIDTH, HEIGHT);
+  const hud = new Hud(parent, world.width, world.height);
+  addEventListener('resize', () => {
+    if (!world.resize()) return;
+    cockpit.camera.aspect = world.camera.aspect;
+    cockpit.camera.updateProjectionMatrix();
+    hud.resize(world.width, world.height);
+  });
   const list = new Checklist();
   const ui = new CockpitUI(parent, list);
   const sys = () => sim.aircraft.sys;
@@ -88,8 +95,13 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
       benchmark: () => (location.search = '?bench'),
       credits: () => menu.toggleCredits(true),
       sound: () => audio.apply(menu.sound),
+      // Antialiasing can only be set when the page starts.
+      graphics: (name) => {
+        if (savePresetName(name)) location.reload();
+      },
     },
     { cold: MAP.starts.cold.label, apron: MAP.starts.apron.label, runway: MAP.starts.runway.label, airborne: MAP.starts.airborne.label },
+    presetName,
   );
 
   function startChecklist(kind: StartKind): void {
@@ -284,14 +296,14 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
       corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(cockpit.camera.matrixWorldInverse);
       if (corner.z > -cockpit.camera.near) return; // beside or behind the head
       corner.applyMatrix4(cockpit.camera.projectionMatrix);
-      const x = (corner.x * 0.5 + 0.5) * WIDTH;
-      const y = (-corner.y * 0.5 + 0.5) * HEIGHT;
+      const x = (corner.x * 0.5 + 0.5) * hud.width;
+      const y = (-corner.y * 0.5 + 0.5) * hud.height;
       l = Math.min(l, x);
       r = Math.max(r, x);
       t = Math.min(t, y);
       d = Math.max(d, y);
     }
-    if (r > 0 && l < WIDTH && d > 0 && t < HEIGHT) hud.brackets([l, t, r, d], color, alpha);
+    if (r > 0 && l < hud.width && d > 0 && t < hud.height) hud.brackets([l, t, r, d], color, alpha);
   }
 
   // ---------------------------------------------------------------------------
@@ -354,10 +366,14 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
     model.show(!inCockpit);
     if (!inCockpit) {
       model.update(sim.exterior.interpolate(alpha, exterior), sim.time);
-      const under = model.originWorld(pose);
-      const ground = sim.ground.surface(under.x, under.z).height;
-      model.updateShadow(pose, ground, pose.position.y + MIG29A.gear.left[1] - ground, world.origin);
+      if (world.sunShadow) model.shadow.visible = false;
+      else {
+        const under = model.originWorld(pose);
+        const ground = sim.ground.surface(under.x, under.z).height;
+        model.updateShadow(pose, ground, pose.position.y + MIG29A.gear.left[1] - ground, world.origin);
+      }
     }
+    world.sunShadow?.update(inCockpit ? world.camera.position : model.group.position, SUN);
 
     const r = world.renderer;
     r.info.reset();
@@ -405,8 +421,8 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
       cockpit.hudCorners.forEach((c, i) => {
         corner.copy(c).project(cockpit.camera);
         const behind = corner.z > 1;
-        clip[i].x = (corner.x * 0.5 + 0.5) * WIDTH;
-        clip[i].y = (-corner.y * 0.5 + 0.5) * HEIGHT;
+        clip[i].x = (corner.x * 0.5 + 0.5) * hud.width;
+        clip[i].y = (-corner.y * 0.5 + 0.5) * hud.height;
         if (behind) clip[i].x = clip[i].y = -1e4;
       });
     }

@@ -2,6 +2,7 @@ import licenceUrl from '../../data/aircraft/mig29a-exterior/LICENSE-GPL-3.0.txt?
 import cockpitLicenceUrl from '../../data/aircraft/mig29a-cockpit/LICENSE-GPL-3.0.txt?url';
 import soundMig29Url from '../../data/aircraft/mig29a-sound/GPL-3.0-mig29.txt?url';
 import soundF16Url from '../../data/aircraft/mig29a-sound/GPL-2.0-f16.txt?url';
+import { PRESET_NAMES, isPresetName, type PresetName } from '../Graphics';
 import { VOLUMES, loadSound, saveSound, type SoundSettings } from '../audio/settings';
 
 /** DOM menu and controls screen. Plain HTML over the canvas; not counted in render stats. */
@@ -16,6 +17,8 @@ export interface MenuHandlers {
   credits: () => void;
   /** The sound settings changed. */
   sound: () => void;
+  /** Another graphics preset was chosen; it is stored and the page reloads. */
+  graphics: (name: PresetName) => void;
 }
 
 /** Mouse sensitivity, a multiplier for looking and for the mouse as stick. */
@@ -33,7 +36,7 @@ export class Menu {
   mouseSensitivity = loadSensitivity();
   readonly sound: SoundSettings = loadSound();
 
-  constructor(parent: HTMLElement, h: MenuHandlers, labels: { cold: string; apron: string; runway: string; airborne: string }) {
+  constructor(parent: HTMLElement, h: MenuHandlers, labels: { cold: string; apron: string; runway: string; airborne: string }, graphics: PresetName) {
     this.el = document.createElement('div');
     this.el.id = 'menu';
     this.el.hidden = true;
@@ -48,6 +51,7 @@ export class Menu {
       <button data-a="controls">Controls (H)</button>
       <button data-a="benchmark">Performance benchmark</button>
       <button data-a="credits">Credits</button>
+      <label>Graphics <select id="graphics">${PRESET_NAMES.map((n) => `<option value="${n}"${n === graphics ? ' selected' : ''}>${PRESET_LABELS[n]}</option>`).join('')}</select><span class="hint">a change reloads the game</span></label>
       <label>Mouse sensitivity <input id="sens" type="range" min="${SENS.min}" max="${SENS.max}" step="0.1" value="${this.mouseSensitivity}"><output>${this.mouseSensitivity.toFixed(1)}</output></label>
       <div class="sound">
         ${VOLUMES.map((k) => `<label>${VOLUME_NAMES[k]} <input type="range" data-v="${k}" min="0" max="1" step="0.05" value="${this.sound[k]}"><output>${percent(this.sound[k])}</output></label>`).join('')}
@@ -55,8 +59,12 @@ export class Menu {
       </div>
       <p class="hint">Esc closes this menu</p>`;
     this.el.addEventListener('click', (e) => {
-      const a = (e.target as HTMLElement).dataset.a as keyof MenuHandlers | undefined;
+      const a = (e.target as HTMLElement).dataset.a as Exclude<keyof MenuHandlers, 'graphics'> | undefined;
       if (a) h[a]();
+    });
+    this.el.querySelector('#graphics')!.addEventListener('change', (e) => {
+      const v = (e.target as HTMLSelectElement).value;
+      if (isPresetName(v)) h.graphics(v);
     });
     this.el.querySelector('#sens')!.addEventListener('input', (e) => {
       this.mouseSensitivity = parseFloat((e.target as HTMLInputElement).value);
@@ -108,6 +116,7 @@ export class Menu {
   }
 }
 
+const PRESET_LABELS: Record<PresetName, string> = { low: 'Low', medium: 'Medium', high: 'High' };
 const VOLUME_NAMES: Record<(typeof VOLUMES)[number], string> = { master: 'Volume', engines: 'Engines', cockpit: 'Cockpit', warnings: 'Warnings' };
 const percent = (v: number): string => `${Math.round(v * 100)} %`;
 
@@ -153,7 +162,7 @@ ${row('C', 'Cockpit / chase camera')}
 ${row('P', 'Pause')}
 ${row('Backspace', 'Reset to the last start')}
 ${row('H', 'This screen')}
-${row('Esc', 'Release the cursor; again: menu with start options, mouse sensitivity, sound volumes, benchmark')}
+${row('Esc', 'Release the cursor; again: menu with start options, mouse sensitivity, graphics, sound volumes, benchmark')}
 <tr><th colspan="2">Gamepad (standard layout)</th></tr>
 ${row('Left stick', 'Pitch and roll')}
 ${row('Right stick ↔', 'Rudder')}

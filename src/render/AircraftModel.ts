@@ -42,6 +42,12 @@ export class AircraftModel {
       const map = o instanceof Mesh ? (o.material as MeshStandardMaterial).map : null;
       if (map) map.anisotropy = ANISOTROPY;
     });
+    // Used only where the preset has a shadow map. The flames give light, not shade.
+    scene.traverse((o) => {
+      if (!(o instanceof Mesh) || o instanceof Afterburner) return;
+      o.castShadow = !(o.material as Material).transparent; // not the canopy glass
+      o.receiveShadow = true;
+    });
     this.group.name = 'aircraft';
     this.group.add(scene);
     const shadow = makeGroundShadow(shadowTexture);

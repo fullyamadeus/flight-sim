@@ -51,7 +51,8 @@ const WARN = 'rgba(255, 120, 95, 0.95)';
 
 /**
  * Temporary HUD for M2, drawn on a 2D canvas over the 3D view at the same
- * 1280×720 resolution. In cockpit view the pitch ladder, horizon and flight
+ * resolution. Everything here is laid out on 720 lines; a larger picture gets
+ * the same layout, drawn sharper. In cockpit view the pitch ladder, horizon and flight
  * path marker are conformal; in chase view only the data blocks are shown.
  * Replaced by the real HUD symbology in M6.
  */
@@ -62,14 +63,25 @@ export class Hud {
   private readonly d = new Vector3();
   private readonly r = new Vector3();
   visible = true;
+  /** Layout size: 720 lines, as wide as the picture's shape needs. */
+  width = 0;
+  height = 720;
 
-  constructor(parent: HTMLElement, readonly width: number, readonly height: number) {
+  constructor(parent: HTMLElement, pixelWidth: number, pixelHeight: number) {
     this.canvas = document.createElement('canvas');
     this.canvas.id = 'hud';
-    this.canvas.width = width;
-    this.canvas.height = height;
     parent.append(this.canvas);
     this.g = this.canvas.getContext('2d')!;
+    this.resize(pixelWidth, pixelHeight);
+  }
+
+  /** Size of the 3D picture, pixels. */
+  resize(pixelWidth: number, pixelHeight: number): void {
+    this.canvas.width = pixelWidth;
+    this.canvas.height = pixelHeight;
+    const k = pixelHeight / this.height;
+    this.width = pixelWidth / k;
+    this.g.setTransform(k, 0, 0, k, 0, 0);
   }
 
   /** `camera` must have its world matrix updated (local floating-origin frame is fine). */

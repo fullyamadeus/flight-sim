@@ -54,6 +54,7 @@ export function createAirfield(): { group: Group; anchors: Anchored[] } {
   const pavedMat = new MeshLambertMaterial({ color: srgb(0x5e5f5d), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const runway = new Mesh(mergeGeometries(parts), pavedMat);
   runway.name = 'runway';
+  runway.receiveShadow = true;
   group.add(runway);
   anchors.push({ object: runway, world: base.clone() });
 

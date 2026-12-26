@@ -6,11 +6,15 @@ import { BenchmarkRecorder } from '../bench/BenchmarkRecorder';
 import { StatsOverlay } from '../ui/StatsOverlay';
 import { AircraftModel } from '../render/AircraftModel';
 import { exteriorRest } from '../sim/Exterior';
-import { World } from '../render/World';
+import { SUN, World } from '../render/World';
+import { isPresetName, preset } from '../Graphics';
 
-/** M1 performance test: scripted flight, fixed views, PASS/FAIL report. The aircraft is the real exterior model, gear up. */
+/** M1 performance test: scripted flight, fixed views, PASS/FAIL report. The aircraft is the real exterior model, gear up.
+ * Always on Low, whatever the menu says, so that results stay comparable; `?bench=medium` or `?bench=high` asks for another. */
 export async function runBenchmark(parent: HTMLElement): Promise<void> {
-  const world = new World(parent);
+  const asked = new URLSearchParams(location.search).get('bench');
+  const name = isPresetName(asked) ? asked : 'low';
+  const world = new World(parent, preset(name));
   const model = await AircraftModel.load();
   const airframe = model.group;
   world.scene.add(airframe);
@@ -20,7 +24,8 @@ export async function runBenchmark(parent: HTMLElement): Promise<void> {
   const loop = new FixedStepLoop(1 / 120, (_dt, t) => flight.step(t));
   let recorder = new BenchmarkRecorder();
   let benchDone = false;
-  const overlay = new StatsOverlay(parent, world.gpuName());
+  const overlay = new StatsOverlay(parent, `${name} · ${world.width}×${world.height} · ${world.gpuName()}`, world.preset.budget);
+  addEventListener('resize', () => world.resize());
 
   let view: 'chase' | 'cockpit' = 'chase';
   addEventListener('keydown', (e) => {
@@ -64,6 +69,7 @@ export async function runBenchmark(parent: HTMLElement): Promise<void> {
     airframe.quaternion.copy(render.orientation);
     model.show(view === 'chase');
 
+    world.sunShadow?.update(airframe.position, SUN);
     world.renderer.info.reset();
     world.renderer.render(world.scene, world.camera);
     const calls = world.renderer.info.render.calls;
@@ -76,7 +82,7 @@ export async function runBenchmark(parent: HTMLElement): Promise<void> {
         benchDone = true;
         const result = recorder.result();
         (window as unknown as { benchResult: unknown }).benchResult = result;
-        console.log('[benchmark]', JSON.stringify({ gpu: world.gpuName(), ...result }));
+        console.log('[benchmark]', JSON.stringify({ preset: name, gpu: world.gpuName(), ...result }));
         overlay.showReport(result);
       }
     }
