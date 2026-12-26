@@ -1,0 +1,85 @@
+{
+  "_about": "The technical file of the MiG-29A in the main menu. A row shows a figure of the game's own aircraft data ('ref': path in mig29a.json, whose source it takes over) or a value of its own as {v, src[, note]}. 'per' divides a referenced figure for display, 'digits' are decimals. Where sources differ, the game's figure is shown, so that the sheet matches the aircraft that is flown.",
+  "sources": {
+    "WPS": "Wikipedia, 'Mikoyan MiG-29', specifications section, read 2026-12-26. It does not say which variant it describes.",
+    "WPV": "Wikipedia, 'Mikoyan MiG-29', introduction, history and variants sections, read 2026-12-26.",
+    "WP": "Wikipedia, 'Mikoyan MiG-29', specifications section, read 2026-12-25; see data/aircraft/mig29a.json.",
+    "AW": "Aerospaceweb.org, 'MiG-29 Fulcrum', modified 2011-03-05; not variant-specific.",
+    "GAME": "Setting of this game: docs/PLAN.md."
+  },
+  "name": "MiG-29A",
+  "summary": "Single-seat front-line fighter",
+  "form": "Form 29-12/T",
+  "sheet": "Sheet 1 of 2",
+  "title": "Technical file",
+  "subtitle": "Aircraft MiG-29, variant 9-12",
+  "stamps": ["For training use", "773 FAR · Damgarten"],
+  "disclaimer": "Game reference sheet, not an official document",
+  "blueprint": { "height": { "v": 4.73, "src": "WPS" } },
+  "sections": [
+    {
+      "title": "General",
+      "rows": [
+        { "label": "Variant", "value": { "v": "9-12", "src": "WPV" } },
+        { "label": "NATO name", "value": { "v": "Fulcrum-A", "src": "WPV" } },
+        { "label": "Unit", "value": { "v": "773rd Fighter Aviation Regiment", "src": "GAME" } },
+        { "label": "Airfield", "value": { "v": "Damgarten", "src": "GAME" } },
+        { "label": "Crew", "value": { "v": 1, "src": "WPS" } },
+        { "label": "First flight", "value": { "v": "6 October 1977", "src": "WPV" } },
+        { "label": "In service", "value": { "v": "1983", "src": "WPV" } }
+      ]
+    },
+    {
+      "title": "Dimensions",
+      "rows": [
+        { "label": "Length", "ref": "geometry.length", "unit": "m", "digits": 2 },
+        { "label": "Wingspan", "ref": "geometry.span", "unit": "m", "digits": 2 },
+        { "label": "Height", "value": { "v": 4.73, "src": "WPS" }, "unit": "m", "digits": 2 },
+        { "label": "Wing area", "ref": "geometry.wingArea", "unit": "m²" }
+      ]
+    },
+    {
+      "title": "Masses",
+      "rows": [
+        { "label": "Empty, equipped", "ref": "mass.operatingEmpty", "unit": "kg", "remark": "With pilot, oil, ammunition, pylons" },
+        { "label": "Internal fuel", "ref": "mass.internalFuel", "unit": "kg" },
+        { "label": "Maximum take-off", "value": { "v": 18000, "src": "WPS" }, "unit": "kg" }
+      ]
+    },
+    {
+      "title": "Engines",
+      "rows": [
+        { "label": "Type", "value": { "v": "Klimov RD-33 turbofan", "src": "WPS" } },
+        { "label": "Number", "ref": "engine.count" },
+        { "label": "Thrust each, dry", "ref": "engine.thrustMil", "per": 1000, "unit": "kN", "digits": 1 },
+        { "label": "Thrust each, afterburner", "ref": "engine.thrustAb", "per": 1000, "unit": "kN", "digits": 1 }
+      ]
+    },
+    {
+      "title": "Performance, maximum",
+      "rows": [
+        { "label": "Speed at 11,000 m", "ref": "reference.maxSpeedAltitude_kmh", "unit": "km/h" },
+        { "label": "Speed at sea level", "ref": "reference.maxSpeedSeaLevel_kmh", "unit": "km/h" },
+        { "label": "Service ceiling", "ref": "reference.ceiling", "unit": "m" },
+        { "label": "Rate of climb", "ref": "reference.climbRateMax", "unit": "m/s" },
+        { "label": "Range, internal fuel", "value": { "v": 1430, "src": "WPS" }, "unit": "km" },
+        { "label": "G limit", "ref": "controls.gLimit", "prefix": "+" }
+      ]
+    },
+    {
+      "title": "Armament",
+      "note": "Not yet in the game",
+      "rows": [
+        { "label": "Gun", "value": { "v": "one 30 mm GSh-30-1, 150 rounds", "src": "WPS" } },
+        { "label": "Medium range", "value": { "v": "R-27R", "src": "WPS" } },
+        { "label": "Short range", "value": { "v": "R-73, R-60M", "src": "WPS" } }
+      ]
+    }
+  ],
+  "photos": [
+    { "file": "stand.jpg", "caption": "1. On the stand, Damgarten" },
+    { "file": "canopy.jpg", "caption": "2. Canopy open" },
+    { "file": "takeoff.jpg", "caption": "3. Take-off, afterburner" },
+    { "file": "landing.jpg", "caption": "4. Landing roll, drag chute" }
+  ]
+}
