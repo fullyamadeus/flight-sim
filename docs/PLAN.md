@@ -21,6 +21,20 @@ southern Baltic, 1989-90. The mission itself is fictional.
 
 Legend: ☐ not started · ◐ in progress · ☑ done
 
+**Progress on 2026-12-26**
+
+| Milestone | State |
+|---|---|
+| M1 Performance test, M2 Playable flight, M3 Cockpit and cold start | Done |
+| M4.0 Fixes, M4.1 Exterior model, M4.2 Sound | Done |
+| M4.2b Cockpit revamp | Built; play check open |
+| M4.3 Damgarten airfield and graphics presets | Built; play check open |
+| M4.4 Baltic map | Next, not started |
+| M4.5 Weather and time of day, M5 to M7 | Not started |
+
+Open for the user: the play checks of M4.2b and M4.3, and an fps figure from the
+user's own browser.
+
 One milestone at a time. Each ends with passing tests, a play check by the user
 on the target laptop, and a commit.
 
@@ -219,7 +233,7 @@ Known limits of M3
 - Frame rate measured only in a software renderer here; the user reports good
   performance, but fps on the target laptop is still to be recorded.
 
-## M4 — Aircraft, sound, airfield and map ☐
+## M4 — Aircraft, sound, airfield and map ◐
 
 Goal: the MiG-29A looks and sounds right, at a realistic Damgarten, on a real
 Baltic map.
@@ -502,6 +516,25 @@ Acceptance
 
 Status: built 2026-12-26; the user's play check is open.
 
+As built
+- Presets: values in `data/graphics-presets.json`, read by `src/Graphics.ts`; choice
+  in the Esc menu; sun shadows in `src/render/SunShadow.ts` (Medium and High). The
+  benchmark runs on Low; `?bench=medium` and `?bench=high` measure the others. The
+  HUD keeps its size at every resolution.
+- Airfield: files in `data/airfields/damgarten/`, drawn by
+  `src/render/airfield/Airfield.ts`. `src/data/map.ts` takes runway, stand and starts
+  from `airfield.json`; `src/world/heightfield.ts` fits the terrain round the pad.
+- Ground queries are cheaper: `src/core/polygon.ts` and `src/sim/GroundModel.ts`.
+- Ground crew: `src/sim/standCrew.ts` turns the crew state into what is drawn. The
+  ladder stands there with chocks in, canopy open and engines stopped.
+- Collisions: `src/sim/Obstacles.ts` and `src/sim/AirfieldCollision.ts`; the crash
+  message names the object. Open shelters can be taxied into.
+- Credits in `CREDITS.md` and on the credits screen; the scripts that made the
+  assets are in `tools/airfield/`.
+- New tests: presets, airfield budget on Low, polygons, collisions, taxi route,
+  crew views, identical flight on all presets. Tests that assumed the old runway
+  now use the runway's frame, with unchanged limits.
+
 Results: i3-N305, headless Chromium, development-mode build. Medium and High at
 1920 × 1080, Low at 1280 × 720. Mean frame time without vsync; the baseline is the
 build before M4.3, measured in the same session. "Low over" is 50 m above the
@@ -536,7 +569,8 @@ Deviations from the specification
 - Scripted circuit, before and after: take-off is the same to 11 digits. Touchdown is
   272.4 instead of 273.0 km/h, sink 2.02 instead of 1.87 m/s, roll-out 741 instead of
   752 m. Attributed to the shorter runway (2,600 instead of 3,000 m), which moves the
-  scripted pilot's turns; not isolated by a separate test.
+  scripted pilot's turns, but not proven: a trial with the old length did not give the
+  old landing either, because that runway reaches beyond the new paving.
 - Medium has `shrinkToWindow`: never more pixels than the window has.
 - Collisions: the aircraft's outline is sampled every 0.6 m, not only at a few
   points, so that a mast cannot pass through a wing. The belly height is ESTIMATED.
@@ -750,6 +784,9 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-26 | Start outside, in front of a shelter | User's choice; the crew and vehicles are visible, and MiG-29s did not fit the shelters at many bases (robdebie.home.xs4all.nl; not confirmed for Damgarten). |
 | 2026-12-26 | Ground crew built from the CC0 MakeHuman body, fixed poses | No free Soviet technician found; the user needs no animation. |
 | 2026-12-26 | The ground of the airfield is one layer without overlaps | No flicker between runway, markings and grass, and no hidden pixels to pay for. |
+| 2026-12-26 | Airfield pad at 120.25 m until M4.4, placeholder landscape moved with the runway | Flight results stay comparable; the placeholder hills at the true place would bury the field. |
+| 2026-12-26 | Aircraft outline sampled every 0.6 m for collisions | A few points let a mast pass through a wing. |
+| 2026-12-26 | Chase camera shortens in front of buildings | At the start stand it was inside the shelter. |
 
 ## Log
 
