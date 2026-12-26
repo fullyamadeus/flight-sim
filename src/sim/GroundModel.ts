@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
-import { pavedAreas, type MapData, type PavedRect } from '../data/map';
+import { Areas } from '../core/polygon';
+import { toRunway, type MapData } from '../data/map';
 import type { Aircraft, GroundModel } from './Aircraft';
 import { DEG, KMH } from './units';
 import { clamp } from './table';
@@ -56,9 +57,7 @@ export class GearGround implements GroundModel {
   noseSteer = 0; // rad
   tailScrape = false;
   onPaved = true;
-  private readonly runwayDir: Vector3;
-  private readonly runwayElev: number;
-  private readonly paved: PavedRect[];
+  private readonly paved: Areas;
 
   private readonly p = new Vector3();
   private readonly r = new Vector3();
@@ -70,20 +69,16 @@ export class GearGround implements GroundModel {
 
   constructor(
     private readonly map: MapData,
+    /** Height of the ground, the airfield's level surface included. */
     private readonly terrain: (x: number, z: number) => number,
   ) {
-    const h = map.runway.heading_deg * DEG;
-    this.runwayDir = new Vector3(Math.sin(h), 0, -Math.cos(h));
-    this.runwayElev = terrain(map.runway.centre[0], map.runway.centre[1]) + map.runway.surfaceOffset;
-    this.paved = pavedAreas(map);
+    this.paved = new Areas(map.paved);
   }
 
   /** Runway-relative coordinates: along the heading from the centre, and to the right. */
   runwayCoords(x: number, z: number): { along: number; across: number } {
-    const dx = x - this.map.runway.centre[0];
-    const dz = z - this.map.runway.centre[1];
-    const d = this.runwayDir;
-    return { along: dx * d.x + dz * d.z, across: dx * -d.z + dz * d.x };
+    const { along, right } = toRunway(x, z, this.map);
+    return { along, across: right };
   }
 
   onRunway(x: number, z: number, margin = 0): boolean {
@@ -93,17 +88,8 @@ export class GearGround implements GroundModel {
   }
 
   surface(x: number, z: number, out: Surface = { height: 0, paved: false }): Surface {
-    const rw = this.map.runway;
-    const { along, across } = this.runwayCoords(x, z);
-    const onRw = Math.abs(along) <= rw.length / 2 && Math.abs(across) <= rw.width / 2;
-    const onTw = !onRw && this.paved.some((p) => Math.abs(x - p.x) <= p.hx && Math.abs(z - p.z) <= p.hz);
-    if (onRw || onTw) {
-      out.height = this.runwayElev;
-      out.paved = true;
-    } else {
-      out.height = this.terrain(x, z);
-      out.paved = false;
-    }
+    out.height = this.terrain(x, z);
+    out.paved = this.paved.contains(x, z);
     return out;
   }
 
@@ -132,9 +118,8 @@ export class GearGround implements GroundModel {
       this.p.set(bx, by, bz).applyQuaternion(ac.orientation);
       const arm = this.f.copy(this.p);
       this.p.add(ac.position);
-      this.surface(this.p.x, this.p.z, surf);
+      surf.height = this.terrain(this.p.x, this.p.z);
       lowest = Math.min(lowest, this.p.y - surf.height);
-      if (i === 1) this.onPaved = surf.paved;
       const depth = surf.height - this.p.y;
       if (!gearDown || depth <= 0) {
         this.load[i] = 0;
@@ -142,6 +127,8 @@ export class GearGround implements GroundModel {
         this.inContact[i] = false;
         continue;
       }
+      surf.paved = this.paved.contains(this.p.x, this.p.z);
+      if (i === 1) this.onPaved = surf.paved;
       // Contact point velocity: v + ω × r.
       this.vc.copy(wb).cross(arm).add(ac.velocity);
       const sink = -this.vc.y;
@@ -211,7 +198,7 @@ export class GearGround implements GroundModel {
     }
     ac.weightOnWheels = wow;
     ac.heightAboveGround = Math.max(0, lowest);
-    if (!gearDown) ac.heightAboveGround = Math.max(0, ac.position.y + g.left[1] - this.surface(ac.position.x, ac.position.z, surf).height);
+    if (!gearDown) ac.heightAboveGround = Math.max(0, ac.position.y + g.left[1] - this.terrain(ac.position.x, ac.position.z));
     this.airTime = this.inContact.some(Boolean) ? 0 : this.airTime + dt;
     if (ac.heightAboveGround > TOUCHDOWN.rearmHeight) this.armed = true;
 
@@ -223,7 +210,7 @@ export class GearGround implements GroundModel {
       this.p.set(bx, by, bz).applyQuaternion(ac.orientation);
       const arm = this.f.copy(this.p);
       this.p.add(ac.position);
-      const h = this.surface(this.p.x, this.p.z, surf).height;
+      const h = this.terrain(this.p.x, this.p.z);
       const depth = h - this.p.y;
       if (depth <= 0) continue;
       this.vc.copy(wb).cross(arm).add(ac.velocity);

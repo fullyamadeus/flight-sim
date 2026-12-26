@@ -15,7 +15,7 @@ export async function runBenchmark(parent: HTMLElement): Promise<void> {
   const asked = new URLSearchParams(location.search).get('bench');
   const name = isPresetName(asked) ? asked : 'low';
   const world = new World(parent, preset(name));
-  const model = await AircraftModel.load();
+  const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield()]);
   const airframe = model.group;
   world.scene.add(airframe);
   model.warmUp(world.renderer, world.scene, world.camera);

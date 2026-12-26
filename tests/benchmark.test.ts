@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Euler } from 'three';
 import { BENCH_DURATION, BenchmarkFlight } from '../src/bench/BenchmarkFlight';
 import { BenchmarkRecorder, WARMUP } from '../src/bench/BenchmarkRecorder';
+import { toRunway } from '../src/data/map';
 import { heightAt } from '../src/world/heightfield';
 
 describe('BenchmarkFlight', () => {
@@ -15,15 +16,19 @@ describe('BenchmarkFlight', () => {
 
   it('flies wings-level and low along the runway', () => {
     const f = new BenchmarkFlight();
+    let seen = 0;
     for (let t = 0; t < BENCH_DURATION; t += 0.5) {
       f.step(t);
       const p = f.curr.position;
-      if (Math.abs(p.x) < 30 && p.z < 1000 && p.z > -1000) {
+      const { along, right } = toRunway(p.x, p.z);
+      if (Math.abs(right) < 30 && Math.abs(along) < 1000) {
+        seen++;
         const roll = new Euler().setFromQuaternion(f.curr.orientation, 'YXZ').z;
         expect(Math.abs(roll)).toBeLessThan((10 * Math.PI) / 180);
         expect(p.y - heightAt(p.x, p.z)).toBeLessThan(120);
       }
     }
+    expect(seen).toBeGreaterThan(5);
   });
 
   it('stays above ground, within bank limits, at a plausible speed', () => {

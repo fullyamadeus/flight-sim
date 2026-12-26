@@ -67,7 +67,7 @@ describe('on the runway', () => {
     const stopDistance = (chute: boolean, brakes: boolean): number => {
       const sim = newSim();
       const a = sim.aircraft;
-      a.velocity.set(0, 0, -75); // ~145 kt along the runway heading (north)
+      a.velocity.copy(sim.runwayFrame().dir).multiplyScalar(75); // ~145 kt along the runway heading
       const p0 = a.position.clone();
       let first = true;
       run(sim, 90, () => {
@@ -85,7 +85,7 @@ describe('on the runway', () => {
 
   it('tears the chute off above 175 kt (DCS)', () => {
     const sim = newSim();
-    sim.aircraft.velocity.set(0, 0, -185 * KT);
+    sim.aircraft.velocity.copy(sim.runwayFrame().dir).multiplyScalar(185 * KT);
     run(sim, 0.5, (t) => ({ ...neutralFrame(), chute: t < DT }));
     expect(sim.aircraft.chute.state).toBe('failed');
   });

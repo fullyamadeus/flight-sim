@@ -42,7 +42,7 @@ export class Menu {
     this.el.hidden = true;
     this.el.innerHTML = `
       <h1>MiG-29A</h1>
-      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M4.2 test build · placeholder terrain and airfield</p>
+      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M4.3 test build · placeholder terrain</p>
       <button data-a="resume">Resume</button>
       <button data-a="cold">Start: ${labels.cold}</button>
       <button data-a="apron">Start: ${labels.apron}</button>
@@ -177,8 +177,8 @@ ${row('Buttons 1-8', 'Brakes, gear, flaps, airbrake, trim down, trim up, chute, 
 </table>
 </div>
 <h2>Cold start</h2>
-<p>The default start is cold and dark on the apron. Open the kneeboard (<b>K</b>): with highlighting on, amber corners
-mark the next control. Put the centre dot on any control for its Russian and English names. The quick start (menu) begins on the apron with the engines running.</p>
+<p>The default start is cold and dark on the stand, in front of an open shelter. Open the kneeboard (<b>K</b>): with highlighting on, amber corners
+mark the next control. Put the centre dot on any control for its Russian and English names. The quick start (menu) begins there with the engines running.</p>
 <h2>First flight</h2>
 <ol>
 <li>From the runway start you are lined up with the engines at idle and flaps at take-off. Hold <b>Space</b>, hold <b>R</b> until 100 %, then release Space.</li>

@@ -1,4 +1,5 @@
 import { CatmullRomCurve3, Matrix4, Quaternion, Vector3 } from 'three';
+import { fromRunway } from '../data/map';
 import { AIRFIELD_ELEVATION } from '../world/heightfield';
 
 /**
@@ -7,6 +8,7 @@ import { AIRFIELD_ELEVATION } from '../world/heightfield';
  * renders the same views. Bank angle is the coordinated-turn bank
  * atan(V·ω/g) for the path's turn rate, so it looks plausible.
  *
+ * The route lies in the runway's frame and moved with the runway in M4.3.
  * The sequence stresses the renderer: low pass over the airfield and tree
  * load, climbing turn, high-altitude horizon view, dive, low-level run.
  */
@@ -16,8 +18,9 @@ const TURN_WINDOW = 2.5; // s
 const MAX_BANK = 1.35; // rad, ~77° (≈4.5 g level turn); benchmark only
 
 const E = AIRFIELD_ELEVATION;
+/** To the right of the runway, height, and back along it, from the runway centre. */
 const POINTS = [
-  [0, E + 300, 7000], // final approach, heading north
+  [0, E + 300, 7000], // final approach to runway 07
   [0, E + 140, 3500],
   [0, E + 60, 0], // low pass along the runway
   [0, E + 60, -2000],
@@ -40,7 +43,10 @@ const POINTS = [
   [4268, E + 280, 8768],
   [2500, E + 300, 9500],
   [732, E + 300, 8768],
-].map(([x, y, z]) => new Vector3(x, y, z));
+].map(([right, y, back]) => {
+  const [x, z] = fromRunway(-back, right);
+  return new Vector3(x, y, z);
+});
 
 export interface FlightState {
   position: Vector3;

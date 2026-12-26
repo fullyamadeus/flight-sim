@@ -3,11 +3,19 @@ import { renderSize, type GraphicsPreset } from '../Graphics';
 import { FloatingOrigin } from '../core/FloatingOrigin';
 import { Terrain } from '../world/Terrain';
 import { createSky, HORIZON } from '../world/Sky';
-import { Anchored, createAirfield } from '../world/Airfield';
+import { AIRFIELD_ELEVATION } from '../world/heightfield';
+import { MAP } from '../data/map';
+import { MIG29A } from '../data/aircraft';
+import { Airfield, type AircraftPoints, type CrewState } from './airfield/Airfield';
 import { SunShadow } from './SunShadow';
 
 /** Direction to the sun: south-west, about 40° above the horizon. */
 export const SUN = new Vector3(-0.45, 0.64, 0.62).normalize();
+/** Where the airfield's own frame sits in the world. */
+const AIRFIELD_AT = new Vector3(MAP.airfield.position[0], AIRFIELD_ELEVATION, MAP.airfield.position[1]);
+const gear = MIG29A.gear;
+/** Where the ground crew's things meet the parked aircraft. */
+const AIRCRAFT_POINTS: AircraftPoints = { mainWheels: [gear.left, gear.right].map(([x, , z]) => [x, z]), ladder: [-1.05, -4.4], powerSocket: [-1.1, 0.95, -1.2] };
 export const FAR = 90_000; // m
 
 /**
@@ -28,7 +36,10 @@ export class World {
   readonly origin = new FloatingOrigin(2000);
   readonly terrain = new Terrain();
   readonly sky: Mesh;
-  readonly anchors: Anchored[];
+  private airfield: Airfield | null = null;
+  /** What the ground crew has done; the airfield shows it. */
+  readonly crew: CrewState = { chocksIn: false, groundPower: false, ladder: false };
+  private readonly fieldCamera = new Vector3();
 
   constructor(parent: HTMLElement, readonly preset: GraphicsPreset) {
     this.renderer = new WebGLRenderer({ antialias: preset.render.antialias, powerPreference: 'high-performance', stencil: false });
@@ -46,9 +57,14 @@ export class World {
     this.sunShadow = preset.shadows ? new SunShadow(sun, preset.shadows, this.renderer) : null;
     this.sky = createSky(FAR * 0.95);
     this.scene.add(this.sky, this.terrain.group);
-    const { group, anchors } = createAirfield();
-    this.scene.add(group);
-    this.anchors = anchors;
+  }
+
+  /** Loads the airfield at the quality of the preset. */
+  async loadAirfield(): Promise<void> {
+    const { airfield, render, shadows } = this.preset;
+    this.airfield = await Airfield.load(MAP.airfield.layout, airfield, AIRCRAFT_POINTS, render.anisotropy, shadows !== null);
+    this.airfield.group.name = 'airfield';
+    this.scene.add(this.airfield.group);
   }
 
   /** Fits the picture to the window as the preset asks. Returns true if its size changed. */
@@ -67,7 +83,10 @@ export class World {
   place(cameraWorld: Vector3): void {
     this.origin.update(cameraWorld);
     this.origin.toLocal(cameraWorld, this.camera.position);
-    for (const a of this.anchors) this.origin.toLocal(a.world, a.object.position);
+    if (this.airfield) {
+      this.origin.toLocal(AIRFIELD_AT, this.airfield.group.position);
+      this.airfield.update(this.fieldCamera.subVectors(cameraWorld, AIRFIELD_AT), this.crew);
+    }
     this.sky.position.copy(this.camera.position);
     this.terrain.update(cameraWorld, this.origin);
   }

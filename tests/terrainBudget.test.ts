@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Frustum, Matrix4, PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { DEFAULT_LOD, selectNodes, TRIS_PER_CHUNK, childrenOf, makeNode } from '../src/world/quadtree';
 import { buildChunkGeometry } from '../src/world/Terrain';
-import { AIRFIELD_ELEVATION, heightAt, MAP_HALF } from '../src/world/heightfield';
+import { AIRFIELD_ELEVATION, heightAt, MAP_HALF, terrainHeight } from '../src/world/heightfield';
+import { fromRunway, MAP } from '../src/data/map';
+import { distanceTo } from '../src/core/polygon';
 
 /** Terrain share of the frame budget on Low (see docs/PLAN.md). */
 const TERRAIN_CALLS = 110;
@@ -25,7 +27,7 @@ function visibleChunks(x: number, z: number, alt: number, pitchDeg: number, yawD
 describe('terrain LOD', () => {
   it('stays within its share of the frame budget from every viewpoint', () => {
     let worst = 0;
-    for (const [x, z] of [[0, 0], [10_000, -40_000], [MAP_HALF - 500, MAP_HALF - 500], [-90_000, 60_000]])
+    for (const [x, z] of [MAP.runway.centre, [0, 0], [10_000, -40_000], [MAP_HALF - 500, MAP_HALF - 500], [-90_000, 60_000]])
       for (const alt of [5, 50, 300, 1500, 5000, 12_000, 18_000])
         for (const pitch of [10, 0, -15, -45, -90])
           for (let yaw = 0; yaw < 360; yaw += 30) worst = Math.max(worst, visibleChunks(x, z, alt, pitch, yaw));
@@ -72,9 +74,40 @@ describe('terrain chunk geometry', () => {
     }
   });
 
-  it('flattens the airfield and is deterministic', () => {
-    expect(heightAt(0, 0)).toBe(AIRFIELD_ELEVATION);
-    expect(heightAt(200, -1400)).toBe(AIRFIELD_ELEVATION);
+  it('is level on the whole airfield: runway, starts and taxi route', () => {
+    const [ox, oz] = MAP.airfield.position;
+    const { starts, taxiRoute07 } = MAP.airfield.layout;
+    for (let a = -1300; a <= 1300; a += 50) for (const r of [-25, 0, 25]) expect(heightAt(...fromRunway(a, r))).toBe(AIRFIELD_ELEVATION);
+    for (const s of Object.values(starts)) expect(heightAt(ox + s.x, oz + s.z)).toBe(AIRFIELD_ELEVATION);
+    for (const [x, z] of taxiRoute07) expect(heightAt(ox + x, oz + z)).toBe(AIRFIELD_ELEVATION);
+  });
+
+  it('has no step at the edge of the pad: the ground follows the skirt down to the terrain', () => {
+    const [ox, oz] = MAP.airfield.position;
+    const [x, z] = MAP.airfield.layout.pad[12]; // the eastern corner
+    const n = Math.hypot(x, z);
+    let last = AIRFIELD_ELEVATION;
+    for (let d = -5; d < 700; d += 0.5) {
+      const h = heightAt(ox + x + (x / n) * d, oz + z + (z / n) * d);
+      expect(Math.abs(h - last)).toBeLessThan(0.2);
+      last = h;
+    }
+  });
+
+  it('never lets a terrain triangle rise through the pad, at any level of detail', () => {
+    const [ox, oz] = MAP.airfield.position;
+    const pad = MAP.airfield.layout.pad.map(([x, z]) => [ox + x, oz + z] as const);
+    for (let level = 3; level <= DEFAULT_LOD.maxLevel; level++) {
+      const step = DEFAULT_LOD.rootSize / 2 ** level / 20;
+      // Every grid vertex whose cells can reach the pad must be sunk.
+      const i0 = Math.floor((ox - 2300) / step) - 1;
+      const k0 = Math.floor((oz - 1100) / step) - 1;
+      for (let i = i0; i * step < ox + 1500 + 2 * step; i++)
+        for (let k = k0; k * step < oz + 1100 + 2 * step; k++) if (distanceTo(pad, i * step, k * step) <= step * Math.SQRT2) expect(terrainHeight(i * step, k * step, step)).toBeLessThanOrEqual(AIRFIELD_ELEVATION - 2.5);
+    }
+  });
+
+  it('is deterministic', () => {
     expect(heightAt(31_234.5, -77_000)).toBe(heightAt(31_234.5, -77_000));
   });
 });

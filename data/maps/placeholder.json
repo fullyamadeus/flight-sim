@@ -1,52 +1,26 @@
 {
-  "_about": "M1 placeholder map: procedural terrain with one generic runway at the map centre. Replaced by the Baltic map and Damgarten in M4. Frame: metres, x east, y up, z south, origin at map centre. Headings in degrees true.",
-  "name": "Placeholder airfield",
-  "runway": {
-    "centre": [0, 0],
-    "heading_deg": 360,
-    "length": 3000,
-    "width": 45,
-    "surfaceOffset": 0.25
+  "_about": "Placeholder map until M4.4: procedural terrain around the Damgarten airfield (data/airfields/damgarten/). Frame: metres, x east, y up, z south, origin at the map centre. Headings in degrees true.",
+  "name": "Damgarten, placeholder terrain",
+  "projection": {
+    "_note": "x = (lon - lon0) * metresPerDegLon * cos(lat0), z = -(lat - lat0) * metresPerDegLat. DERIVED; the Baltic map (M4.4) must use the same.",
+    "lat0": 55.0,
+    "lon0": 13.3,
+    "metresPerDegLat": 111250,
+    "metresPerDegLon": 111320
   },
-  "taxiway": {
-    "offset": 180,
-    "length": 2600,
-    "width": 18
-  },
-  "apron": {
-    "centre": [320, 300],
-    "size": [270, 180]
-  },
+  "airfieldElevation": 120.25,
+  "_airfieldElevation_note": "Height of the old placeholder runway, kept so that the air density and the flight results do not change. The real field is 7 m above the sea (airfield.json); that comes with the real terrain in M4.4.",
   "starts": {
-    "cold": {
-      "label": "Cold and dark on the apron (full procedure)",
-      "position": [390, 300],
-      "heading_deg": 270
-    },
-    "apron": {
-      "label": "Quick start: on the apron, engines running",
-      "position": [390, 300],
-      "heading_deg": 270
-    },
-    "runway": {
-      "label": "Runway, lined up",
-      "distanceFromThreshold": 120,
-      "heading_deg": 360,
-      "flaps": "takeoff"
-    },
+    "cold": { "label": "Cold and dark on the stand (full procedure)" },
+    "apron": { "label": "Quick start: on the stand, engines running" },
+    "runway": { "label": "Runway 07, lined up", "flaps": "takeoff" },
     "airborne": {
-      "label": "Airborne, 12 km out on the extended centreline",
+      "label": "Airborne, 12 km out on the extended centreline of runway 07",
       "alongTrack": -12000,
       "heightAboveField": 600,
       "ias_kmh": 450,
-      "heading_deg": 360,
       "flaps": "up"
     }
-  },
-  "links": {
-    "_note": "Link taxiways between the runway and the parallel taxiway, at these distances along the runway from its centre (m, positive toward the runway heading).",
-    "along": [-1000, 0, 1000],
-    "width": 18
   },
   "groundCrew": {
     "_note": "Ground crew timings and behaviour, ESTIMATED. Phrases are our own wording.",

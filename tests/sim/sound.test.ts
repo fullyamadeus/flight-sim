@@ -101,7 +101,7 @@ describe('sound of the simulation', () => {
     const { sim, ear, go } = fly('runway', 0.1);
     const a = sim.aircraft;
     const g = sim.ground;
-    a.velocity.set(0, 0, -30 * KMH);
+    a.velocity.copy(sim.runwayFrame().dir).multiplyScalar(30 * KMH);
     let lifted = false;
     for (let t = 0; t < 5 && !lifted; t += DT) {
       go(DT, () => ({ throttleDown: 1, yaw: 1 }));

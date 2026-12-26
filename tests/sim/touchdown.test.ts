@@ -50,7 +50,7 @@ describe('touchdown message', () => {
     const sim = newSim();
     const a = sim.aircraft;
     const g = sim.ground;
-    a.velocity.set(0, 0, -30 * KMH);
+    a.velocity.copy(sim.runwayFrame().dir).multiplyScalar(30 * KMH);
     // Full pedal until a main wheel leaves the ground, then centre it.
     const lifted = () => g.load[1] === 0 || g.load[2] === 0;
     stepUntil(sim, lifted, 5, () => ({ ...idle(), yaw: 1 }));
@@ -69,7 +69,7 @@ describe('touchdown message', () => {
   it('does not appear when the wheels skip on the take-off roll', () => {
     const sim = newSim();
     const a = sim.aircraft;
-    a.velocity.set(0, 0, -220 * KMH);
+    a.velocity.copy(sim.runwayFrame().dir).multiplyScalar(220 * KMH);
     let skips = 0;
     let air = false;
     for (let i = 0; i < 6 / DT; i++) {

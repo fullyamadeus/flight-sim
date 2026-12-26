@@ -52,7 +52,7 @@ export class Simulation {
     const r = this.map.runway;
     const h = r.heading_deg * DEG;
     const dir = new Vector3(Math.sin(h), 0, -Math.cos(h)); // heading 0 = north = −z
-    const elevation = this.groundHeight(r.centre[0], r.centre[1]) + r.surfaceOffset;
+    const elevation = this.groundHeight(r.centre[0], r.centre[1]);
     const threshold = new Vector3(r.centre[0], elevation, r.centre[1]).addScaledVector(dir, -r.length / 2);
     return { threshold, dir, elevation };
   }
@@ -62,7 +62,7 @@ export class Simulation {
     this.aircraft = new Aircraft(this.data);
     this.ground = new GearGround(this.map, this.groundHeight);
     const a = this.aircraft;
-    const { threshold, dir, elevation } = this.runwayFrame();
+    const { dir, elevation } = this.runwayFrame();
     this.crew.reset();
     this.idleTime = 0;
     a.sys.fieldElevation = elevation;
@@ -82,8 +82,7 @@ export class Simulation {
       this.settle();
     } else if (kind === 'runway') {
       const s = this.map.starts.runway;
-      a.position.copy(threshold).addScaledVector(dir, s.distanceFromThreshold);
-      a.position.y = elevation - this.data.gear.left[1];
+      a.position.set(s.position[0], elevation - this.data.gear.left[1], s.position[1]);
       a.orientation.setFromAxisAngle(new Vector3(0, 1, 0), -s.heading_deg * DEG);
       a.flaps.setImmediate(s.flaps);
       this.settle();

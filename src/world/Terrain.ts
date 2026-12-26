@@ -7,7 +7,7 @@ import {
   Sphere,
   Vector3,
 } from 'three';
-import { coverNoise, heightAt, normalAt } from './heightfield';
+import { coverNoise, heightAt, normalAt, terrainHeight } from './heightfield';
 import { CHUNK_CELLS, DEFAULT_LOD, LodOptions, QuadNode, selectNodes } from './quadtree';
 import { srgb } from './color';
 import type { FloatingOrigin } from '../core/FloatingOrigin';
@@ -136,7 +136,7 @@ export function buildChunkGeometry(n: QuadNode): BufferGeometry {
       const k = j * V + i;
       const wx = x0 + i * step;
       const wz = z0 + j * step;
-      const h = heightAt(wx, wz);
+      const h = terrainHeight(wx, wz, step);
       minY = Math.min(minY, h);
       maxY = Math.max(maxY, h);
       pos[k * 3] = wx - n.cx;
