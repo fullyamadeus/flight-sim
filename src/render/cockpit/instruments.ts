@@ -1,5 +1,6 @@
 import { Euler, Vector3 } from 'three';
 import { COCKPIT, type LampDef } from '../../data/cockpit';
+import { receiveBeacon } from '../../sim/Beacon';
 import type { Simulation } from '../../sim/Simulation';
 import { clamp } from '../../sim/table';
 import { G0, KGFCM2 } from '../../sim/units';
@@ -34,6 +35,9 @@ export class Instruments {
   private pitch = 0;
   private bank = 0;
   private heading = 0;
+  /** Direction needle against the nose, deg, and distance, km, as last received. */
+  private beacon = 0;
+  distance = 0;
   private gMax = 1;
   private lastTime = 0;
   private lastSys: unknown = null;
@@ -45,7 +49,7 @@ export class Instruments {
     const sw = sys.sw;
     if (sim.time < this.lastTime || sys !== this.lastSys) {
       this.gMax = 1; // a new flight
-      this.pitch = this.bank = this.heading = 0;
+      this.pitch = this.bank = this.heading = this.beacon = this.distance = 0;
     }
     this.lastTime = sim.time;
     this.lastSys = sys;
@@ -82,6 +86,12 @@ export class Instruments {
     set('PNP-72-12/heading-indicated-deg', this.heading);
     // The course arrow turns the other way from the source's sign: positive is to the left of the nose.
     set('PNP-72-12/course', this.heading - sw.get('hsiCourse'));
+    const fix = receiveBeacon(ac, sim.map.beacon);
+    if (fix) {
+      this.beacon = (fix.bearing_deg + this.e.y * RAD + 720) % 360;
+      this.distance = Math.min(999, Math.round(fix.distance / 1000));
+    }
+    set('PNP-72-12/bearing-indicated-deg', this.beacon);
     set('magnetic-compass/indicated-heading-deg', -this.e.y * RAD);
 
     // Turn needle (reversed against the source) and ball: side force to the right swings the ball left.
@@ -139,7 +149,7 @@ export function litLamps(sim: Simulation, t: number, rigLamps: readonly string[]
   const own = new Set<string>();
   for (const l of lamps) {
     if (l.color === 'flag') {
-      if (sys.flag(l.id as 'adiFlag' | 'hsiFlag' | 'raltFlag')) own.add(l.id);
+      if (l.id === 'distFlag' ? !receiveBeacon(ac, sim.map.beacon) : sys.flag(l.id as 'adiFlag' | 'hsiFlag' | 'raltFlag')) own.add(l.id);
       continue;
     }
     const d = sys.lamp(l.id);

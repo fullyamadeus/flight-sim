@@ -164,6 +164,7 @@ export class CockpitUI {
     } else {
       ru = hit.def.ru.replace(/\n/g, ' ');
       en = hit.def.en.replace(/\n/g, ' ');
+      if (hit.kind === 'gauge' && hit.def.tipEn) extra = esc((this.lang === 'ru' ? hit.def.tipRu : hit.def.tipEn) ?? '');
     }
     const first = this.lang === 'ru' ? ru : en;
     const second = this.lang === 'ru' ? en : ru;

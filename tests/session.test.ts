@@ -18,14 +18,17 @@ const fly = (s: FlightSession, seconds: number, until: () => boolean = () => fal
   for (let i = 0; i < seconds / SIM_DT && !until(); i++) s.step(SIM_DT);
 };
 
+/** The one thing changed on purpose since the fixture, in M4.5a: the course arrow starts along runway 07 instead of at 0. */
+const course = { 'aircraft.sys.sw.pos.hsiCourse': String(MAP.runway.heading_deg) };
+
 describe('starts from the menu', () => {
   // The fixture was written by the code before the menu existed (commit 99fc530).
   it.each(STARTS)('%s gives the same state as before M4.4b, at once and after 10 s', (start) => {
     const s = session();
     s.begin(options(start));
-    expect(rounded(snapshot(s.sim))).toEqual(before[start].start);
+    expect(rounded(snapshot(s.sim))).toEqual({ ...before[start].start, ...course });
     fly(s, 10);
-    expect(rounded(snapshot(s.sim))).toEqual(before[start].after10s);
+    expect(rounded(snapshot(s.sim))).toEqual({ ...before[start].after10s, ...course });
   });
 
   it('does not depend on the weather yet', () => {
@@ -108,7 +111,7 @@ describe('back to the menu', () => {
     wreck(used);
     used.restart();
     expect(used.sim.startKind).toBe('airborne');
-    expect(rounded(snapshot(used.sim))).toEqual(before.airborne.start);
+    expect(rounded(snapshot(used.sim))).toEqual({ ...before.airborne.start, ...course });
     used.leave();
     expect(snapshot(used.sim)).toEqual(snapshot(session().sim));
   });

@@ -500,6 +500,14 @@ describe('lamps', () => {
     expect(on().has('IP-52.cp')).toBe(false);
   });
 
+  it('the distance readout has three drums, and each printed face shows its digit', () => {
+    expect(model.distance.count).toBe(3);
+    model.distance.set(207);
+    expect(model.distance.shown).toEqual([2, 0, 7]);
+    model.distance.set(0);
+    expect(model.distance.shown).toEqual([0, 0, 0]);
+  });
+
   it('takes the flood lamps out of the scene when they are off', () => {
     const lights = (): number => model.scene.children.filter((o) => (o as { isSpotLight?: boolean }).isSpotLight).length;
     const sim = newSim();

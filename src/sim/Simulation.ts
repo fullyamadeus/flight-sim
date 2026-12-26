@@ -105,6 +105,7 @@ export class Simulation {
       this.ground.airTime = Infinity; // already in flight
       trimLevel(a, tasFromCas(s.ias_kmh * KMH, atmosphere(a.position.y)));
     }
+    a.sys.sw.pos['hsiCourse'] = a.sys.runwayHeadingDeg; // the course arrow starts along runway 07
     a.updateAirData(0);
     this.time = 0;
     this.airspace.reset(a.position.x, a.position.z);

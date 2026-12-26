@@ -11,6 +11,7 @@ import { cockpitLights } from '../../sim/lights';
 import { TIMES, type TimeLook } from '../../data/timeOfDay';
 import { applyLights } from '../lights';
 import { CockpitDisplays } from './displays';
+import { DISTANCE_DRUMS, DigitDrums } from './digitDrums';
 import { Instruments, litLamps } from './instruments';
 import { Occluder, Picker } from './Picker';
 import { CockpitRig, type CockpitRigData } from './cockpitRig';
@@ -32,13 +33,15 @@ const SPILL = new Color(0xffdcaa).multiplyScalar(0.13);
 const GLOW = new Color(0.3, 0.26, 0.2);
 
 /**
- * The rig file, with one repair: 'o/snv' stands in the source for every switch
+ * The rig file, with two repairs. The drums of the distance readout stand still
+ * and 1 mm nearer, out of the plate that hides them (see digitDrums). And 'o/snv' stands in the source for every switch
  * without a function, among them the cabin heat lever, which has one here. It
  * gets a channel of its own, so that it does not move the others with it.
  */
 export const COCKPIT_RIG: CockpitRigData = (() => {
   const r = structuredClone(rigJson) as unknown as CockpitRigData;
   for (const op of r.joints.find((j) => j.name === 'hcgp:hcgp.lever1')!.ops) op.ch = 'hcgp/heat';
+  for (const j of r.joints) if ((DISTANCE_DRUMS as readonly string[]).includes(j.name)) j.ops = [{ t: 't', ch: j.ops[0]!.ch, axis: [0, 0, 1], k: 0, o: 0.001 }];
   return r;
 })();
 
@@ -87,6 +90,7 @@ export class CockpitModel {
   private readonly flood: SpotLight[];
   private floodOn = false;
   private readonly instruments = new Instruments();
+  readonly distance: DigitDrums;
   private readonly movers: Mover[];
   private readonly displays: CockpitDisplays | null;
   private readonly panel: MeshStandardMaterial | null;
@@ -118,6 +122,7 @@ export class CockpitModel {
     if (this.panel) this.panel.emissiveMap = this.panel.map;
 
     this.rig = new CockpitRig(root, COCKPIT_RIG);
+    this.distance = new DigitDrums(root, DISTANCE_DRUMS.map((n) => COCKPIT_RIG.joints.findIndex((j) => j.name === n)));
     const lamps: Map<string, Box3> = lampBounds(root, COCKPIT_RIG);
     this.spots = new Spots(this.rig, COCKPIT_RIG, lamps);
     this.picker = new Picker(this.spots, new Occluder(root, EYE));
@@ -189,6 +194,7 @@ export class CockpitModel {
     const sys = sim.aircraft.sys;
     this.sun.position.copy(sunBody).multiplyScalar(5);
     this.instruments.update(sim, (ch, v) => this.rig.set(ch, v));
+    this.distance.set(this.instruments.distance);
     if (this.lastSys.of !== sys) {
       for (const m of this.movers) m.now = NaN; // another aircraft: no movement from the last one
       this.rig.refresh(); // and its canopy is back

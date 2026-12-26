@@ -39,7 +39,7 @@
     {"id":"gyroSel","kind":"toggle","click":"toggle","working":true,"ru":"ГИРО\nОСН РЕЗ","en":"GYRO SELECT","tipRu":"Источник курса и крена/тангажа: основная или резервная курсовертикаль","tipEn":"Attitude and heading source: main or standby gyro","positions":[["ОСН.","MAIN"],["РЕЗ.","STBY"]],"model":{"control":"controls/SN/IKV","values":[0,1]},"cold":0,"ready":0},
     {"id":"magSlave","kind":"button","click":"button","working":true,"ru":"СОГЛ.\nКУРСА","en":"MAG HDG SLAVE","tipRu":"Согласование курса по магнитному датчику: держать 10–15 с","tipEn":"Slaves the gyro heading to the magnetic sensor: hold 10-15 s","model":{"control":"controls/SN/smc","values":[0,1]},"cold":0,"ready":0},
     {"id":"compZero","kind":"button","click":"button","working":true,"ru":"СБРОС\nВЫЧИСЛ.","en":"COMP ZERO","tipRu":"Сброс навигационного вычислителя","tipEn":"Resets the navigation computer","model":{"control":"controls/SN/VK_obnul"},"cold":0,"ready":0},
-    {"id":"adfMode","kind":"toggle","click":"toggle","working":false,"ru":"РСБН\nАРК","en":"RSBN / ADF","tipRu":"Индикация пеленга: РСБН или АРК (не моделируется до M4)","tipEn":"Bearing source: RSBN or ADF (inert until M4)","positions":[["РСБН","RSBN"],["АРК","ADF"]],"model":{"control":"controls/SN/kur","values":[1,0]},"cold":0,"ready":0},
+    {"id":"adfMode","kind":"toggle","click":"toggle","working":false,"ru":"РСБН\nАРК","en":"RSBN / ADF","tipRu":"Индикация пеленга: РСБН или АРК (не моделируется: стрелка всегда показывает на маяк Дамгартен)","tipEn":"Bearing source: RSBN or ADF (inert: the needle always points to the Damgarten beacon)","positions":[["РСБН","RSBN"],["АРК","ADF"]],"model":{"control":"controls/SN/kur","values":[1,0]},"cold":0,"ready":0},
     {"id":"amFm","kind":"toggle","click":"toggle","working":false,"ru":"АМ ЧМ","en":"AM / FM","tipRu":"Вид модуляции радиостанции (не моделируется до M5)","tipEn":"Radio modulation (inert until M5)","positions":[["АМ","AM"],["ЧМ","FM"]],"model":{"control":"controls/R-862/AM_FM","values":[1,0]},"cold":0,"ready":0},
     {"id":"radioChan","kind":"knob","click":"knob","working":false,"ru":"КАНАЛ","en":"RADIO CHANNEL","tipRu":"Канал радиостанции (не моделируется до M5)","tipEn":"Radio channel (inert until M5)","range":[1,20,1],"model":{"control":"R-862/channel","values":[1,20]},"cold":1,"ready":1},
     {"id":"landLights","kind":"toggle","click":"toggle","working":true,"ru":"ФАРЫ","en":"LANDING LIGHTS","tipRu":"Фары: выкл, рулёжная, посадочные. Только при выпущенном шасси. Клавиша L","tipEn":"Lights: off, taxi, landing. Only with the gear down. Key L","positions":[["ВЫКЛ","OFF"],["РУЛЁЖ.","TAXI"],["ПОСАД.","LANDING"]],"model":{"control":"controls/lighting/fary","values":[0,1,2]},"cold":0,"ready":0},
@@ -89,7 +89,8 @@
     {"id":"aekranMemory","color":"green","ru":"ПАМЯТЬ","en":"MEMORY","lamp":"UST.TB3"},
     {"id":"adiFlag","color":"flag","ru":"","en":"ADI FAILURE FLAG","quad":{"centre":[-0.178,0.668,-4.002],"size":[0.014,0.01]}},
     {"id":"hsiFlag","color":"flag","ru":"","en":"HSI FAILURE FLAG","quad":{"centre":[-0.184,0.573,-4.002],"size":[0.014,0.01]}},
-    {"id":"raltFlag","color":"flag","ru":"","en":"RADAR ALT FAILURE FLAG","quad":{"centre":[0.06,0.652,-4.003],"size":[0.014,0.01]}}
+    {"id":"raltFlag","color":"flag","ru":"","en":"RADAR ALT FAILURE FLAG","quad":{"centre":[0.06,0.652,-4.003],"size":[0.014,0.01]}},
+    {"id":"distFlag","color":"flag","ru":"","en":"NO BEACON: DISTANCE AND NEEDLE NOT VALID","quad":{"centre":[-0.2008,0.6055,-4.0025],"size":[0.0165,0.0125]}}
   ],
 
   "tlp": [
@@ -128,7 +129,8 @@
     {"id":"adi","power":"ac","ru":"КПП","en":"ATTITUDE DIRECTOR INDICATOR (KPP)","box":[[-0.204,0.647,-4.01],[-0.116,0.735,-3.998]]},
     {"id":"alt","power":null,"ru":"ВЫСОТОМЕР УВ-30","en":"ALTIMETER, m (long hand 1,000 m per turn, short hand km)","box":[[-0.3092,0.553,-4.0013],[-0.2372,0.625,-3.9893]]},
     {"id":"aoa","power":"ac","ru":"УАП: УГОЛ АТАКИ И ПЕРЕГРУЗКА","en":"AOA (outer, deg) AND G METER (inner)","box":[[-0.213,0.819,-3.955],[-0.153,0.879,-3.943]]},
-    {"id":"hsi","power":"ac","ru":"ПНП","en":"HORIZONTAL SITUATION INDICATOR (PNP)","box":[[-0.202,0.5105,-4.01],[-0.118,0.5945,-3.998]]},
+    {"id":"hsi","power":"ac","ru":"ПНП","en":"HORIZONTAL SITUATION INDICATOR (PNP)","tipEn":"Card: heading, under the mark at the top. Thin needle: direction to the Damgarten beacon; turn until it points straight up to fly there. Course arrow: the course you set, at the start runway 07 (071°).","tipRu":"Шкала: курс. Стрелка: направление на радиомаяк Дамгартен. Задатчик курса: заданный курс, в начале ВПП 07 (071°).","box":[[-0.202,0.5105,-4.01],[-0.118,0.5945,-3.998]]},
+    {"id":"dist","power":"ac","ru":"ДАЛЬНОСТЬ ДО МАЯКА, км","en":"DISTANCE TO THE DAMGARTEN BEACON, km","tipEn":"Striped flag: no reception. The navigation system is not ready, or you are too low or too far away: climb.","tipRu":"Полосатый флажок: нет приёма. Навигация не готова, либо слишком низко или далеко: наберите высоту.","box":[[-0.211,0.597,-4.01],[-0.19,0.614,-3.998]]},
     {"id":"vvi","power":null,"ru":"ВАРИОМЕТР / УКАЗАТЕЛЬ ПОВОРОТА","en":"VERTICAL SPEED, m/s, AND TURN INDICATOR","box":[[-0.086,0.655,-4.01],[-0.014,0.727,-3.998]]},
     {"id":"clock","power":null,"ru":"ЧАСЫ АЧС-1","en":"CLOCK AND STOPWATCH (red hand)","box":[[-0.084,0.458,-4.01],[-0.016,0.526,-3.998]]},
     {"id":"tas","power":null,"ru":"ИСТИННАЯ СКОРОСТЬ И ЧИСЛО М","en":"TRUE AIRSPEED, km/h (outer) AND MACH (inner)","box":[[-0.086,0.553,-4.01],[-0.014,0.625,-3.998]]},

@@ -85,6 +85,9 @@ export interface GaugeDef {
   power: 'dc' | 'ac' | null;
   ru: string;
   en: string;
+  /** What it shows, for the tooltip. */
+  tipRu?: string;
+  tipEn?: string;
   box: BoxDef;
 }
 

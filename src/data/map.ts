@@ -2,6 +2,8 @@ import raw from '../../data/maps/baltic/map.json';
 import airspace from '../../data/maps/baltic/airspace.json';
 import type { Point2, Polygon } from '../core/polygon';
 import { AIRFIELD, type AirfieldLayout } from './airfield';
+import { AIRFIELD_LIGHTS } from './airfieldLights';
+import type { BeaconData } from '../sim/Beacon';
 import type { Bilingual } from './cockpit';
 import { Airspace, type ZoneData } from '../world/Airspace';
 
@@ -37,6 +39,8 @@ export interface MapData {
     airborne: { label: string; alongTrack: number; heightAboveField: number; ias_kmh: number; heading_deg: number; flaps: FlapSetting };
   };
   groundCrew: GroundCrewData;
+  /** Radio beacon of the airfield. */
+  beacon: BeaconData;
   /** Whose airspace is where. */
   airspace: Airspace;
 }
@@ -63,6 +67,7 @@ function buildMap(a: AirfieldLayout): MapData {
       airborne: { ...s.airborne, flaps: s.airborne.flaps as FlapSetting, heading_deg },
     },
     groundCrew: raw.groundCrew,
+    beacon: { position: world([AIRFIELD_LIGHTS.beacon.x, AIRFIELD_LIGHTS.beacon.z]), antenna: raw.airfieldElevation + AIRFIELD_LIGHTS.beacon.antennaHeight_m },
     airspace: new Airspace(airspace.zones as unknown as ZoneData[]),
   };
 }
