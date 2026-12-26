@@ -28,12 +28,13 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M1 Performance test, M2 Playable flight, M3 Cockpit and cold start | Done |
 | M4.0 Fixes, M4.1 Exterior model, M4.2 Sound | Done |
 | M4.2b Cockpit revamp | Built; play check open |
-| M4.3 Damgarten airfield and graphics presets | Built; play check open |
-| M4.4 Baltic map | Next, not started |
-| M4.5 Weather and time of day, M5 to M7 | Not started |
+| M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
+| M4.4 Baltic map | Design finished; integration next |
+| M4.5 Weather and time of day | After M4.4 and before M5 |
+| M5 to M7 | Not started |
 
-Open for the user: the play checks of M4.2b and M4.3, and an fps figure from the
-user's own browser.
+Open for the user: the play check of M4.2b, and an fps figure from the user's own
+browser.
 
 One milestone at a time. Each ends with passing tests, a play check by the user
 on the target laptop, and a commit.
@@ -51,7 +52,7 @@ Target laptop: Intel Core i3-N305, integrated graphics, 8 GB DDR4.
 | High | Internet café PC | 1080p+ | < 1M | < 500 | 60 fps |
 
 Medium and High are ESTIMATED until measured on real hardware. An Ultra preset
-can follow if High leaves headroom.
+follows later: the user may soon play on a stronger PC. Not now.
 
 **Rule for all work from M4.3 on:** every new model, texture, effect, map feature
 or update has its own quality on Low, Medium and High.
@@ -66,7 +67,7 @@ Allocation on Low:
 
 | Part | Triangles | Draw calls |
 |---|---|---|
-| Terrain, sea | 80k | 80 |
+| Terrain, sea, trees and houses of the map | 80k | 80 |
 | Airfield | 50k | 40 |
 | Cockpit (the player's exterior model in chase view: 30k) | 70k | 25 |
 | Other aircraft, missiles, effects | 20k | 20 |
@@ -479,7 +480,7 @@ Doubtful matches, for the user to judge
 - Without a function, because the simulation has none: fuel shut-off guards, air
   start, AFCS off, nosewheel brake, emergency oxygen, ARK channel, canopy pin.
 
-### M4.3 — Damgarten airfield ◐
+### M4.3 — Damgarten airfield ☑
 
 Design is finished; this step is integration only. The specification is
 `docs/m4.3-airfield/README.md`, with the expected look in `preview.jpg` beside it.
@@ -514,7 +515,7 @@ Acceptance
   a scripted flight gives identical results on all three presets.
 - Switching presets works and survives a reload.
 
-Status: built 2026-12-26; the user's play check is open.
+Status: built 2026-12-26 and accepted by the user in play the same day.
 
 As built
 - Presets: values in `data/graphics-presets.json`, read by `src/Graphics.ts`; choice
@@ -593,32 +594,43 @@ Known limits
 
 ### M4.4 — Baltic map ☐
 
-- True scale 300 × 300 km, centred near 55.0° N, 13.3° E. Covers Damgarten,
-  Rügen, Bornholm, southern Sweden and eastern Denmark.
-- Free elevation data (Copernicus GLO-30), converted offline to tiles: 90-120 m
-  spacing, 30 m only around Damgarten. Raw data stays out of git.
-- The data includes buildings and trees, so level the ground at the airfield.
-- Sea and accurate coastline, haze, sky; fields, forest, towns and roads kept
-  simple. Muted, desaturated look. Never cartoonish.
-- Whole game under 50 MB to download (ESTIMATED target). Tiles are committed, so
-  a git pull brings everything. Copernicus source notice in the credits.
-- Terrain detail, view distance, trees and towns differ on Low, Medium and High,
-  in the same preset file as the airfield. Physics heights are the same on all.
-- Same projection as the airfield's placement in M4.3; the lagoon beside the
-  airfield belongs to this step.
+Design is finished; this step is integration only. The specification is
+`docs/m4.4-map/README.md`, with the expected look in `preview.jpg` beside it.
+
+Map
+- True scale 300 × 300 km, centred at 55.0° N, 13.3° E, with a coarse surround of
+  600 × 600 km, so that no edge shows from high up. 8.6 MB.
+- Real heights (Copernicus GLO-30, 117 m grid) and real coast, forest, towns and
+  grassland (ESA WorldCover, 73 m). Same heights for the physics on every preset.
+- Land and sea are one surface; the material decides what is water.
+- Trees and houses near the camera, churches as landmarks, chalk cliffs on Rügen
+  and Møn, main roads. Not solid. Muted colours.
+- The airfield is at its true 7 m, with the lagoon beside it.
+- One airfield. More, smaller ones may follow after M7.
+
+Sky and airspace
+- Sky, sun and haze in one place (`Atmosphere`), ready for M4.5.
+- Airspace limits as data: East Germany, Poland, Sweden, Denmark, West Germany.
+  Entering foreign airspace gives a message, nothing more. Ground control takes it
+  over in M5. Enemy fighters are far future.
+
+Presets, landscape alone, highest of 12 test views: Low 80k triangles and 72 draw
+calls, Medium 160k and 106, High 395k and 147.
 
 Acceptance
-- Tests: known coastline points and heights match the source data; no step
-  between airfield and terrain.
-- The user flies from Damgarten to Rügen and back by landmarks.
-- 30 fps target on Low away from the airfield.
+- Tests: known places are land or water, known hills have their height, no step
+  round the airfield and no terrain through it, airspace of known points.
+- The user flies from Damgarten to Rügen and back by landmarks and accepts the look.
+- 30 fps target on Low away from the airfield, 24+ near it.
 
-**M4 is complete here, and M5 may start.**
+M4.5 follows directly, before M5.
 
 ### M4.5 — Extras: weather and time of day ☐
 
-May be done before or after M5, but must be done before M6: that mission is
-flown at night in rain. If time is short, build night, cloud and rain first.
+Done directly after M4.4 and before M5 (user's decision). Clouds and rain are the
+largest risk to the frame rate on Low, so they get their own tests. Sky and haze
+come from `Atmosphere`; town positions for the night lights are in the land cover.
+If time is short, build night, cloud and rain first.
 
 - Any time of day. Night: runway, city and aircraft lights as cheap emissive
   sprites; cockpit lighting (inert in M3); landing light.
@@ -659,6 +671,7 @@ Goal: a controller who guides the player from start-up to landing.
   Piper; check each voice's licence), joined from phrases and numbers, then
   given radio filtering, noise and clicks. No live service is needed.
 - Priority queue so urgent calls interrupt and nothing overlaps.
+- Warns before and on entering foreign airspace, from the M4.4 airspace data.
 - The M3 voice warnings get recorded audio from the same tool.
 
 Sample phrases (draft; to be checked by a Russian speaker)
@@ -688,7 +701,9 @@ Sensors and weapons
 - R-27R (radar-guided), R-73 and R-60M (infrared), and the cannon. Launch zones,
   seeker limits, flares and chaff. Performance figures cited or ESTIMATED.
 
-Mission: night, rain, one intruder
+Mission: night, rain, one intruder. Area: the sea between Rügen and Bornholm,
+about 130 km from Damgarten. The intruder first enters East German airspace; an
+aircraft that stayed in international airspace would not be shot down.
 1. Alert in a dark cockpit. GC reports an unidentified aircraft in the airspace.
 2. Cold start, taxi and take-off in rain, cleared by GC.
 3. GC vectors the player through cloud towards the target.
@@ -721,6 +736,9 @@ Start only after M7, one at a time, each with its own plan.
 
 - **Missions:** armed intruders, an intruder that complies and is escorted,
   pairs, patrol. The cheapest additions.
+- **Ultra preset** for a stronger PC.
+- **More airfields** on the Baltic map, smaller than Damgarten.
+- **Enemy fighters** that react to a violation of their airspace.
 - **Maps:** a second region through the same elevation-data pipeline.
 - **Aircraft:** each needs its own flight data, cockpit, systems and procedures,
   so treat each as a project the size of M2 and M3 combined.
@@ -787,6 +805,11 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-26 | Airfield pad at 120.25 m until M4.4, placeholder landscape moved with the runway | Flight results stay comparable; the placeholder hills at the true place would bury the field. |
 | 2026-12-26 | Aircraft outline sampled every 0.6 m for collisions | A few points let a mast pass through a wing. |
 | 2026-12-26 | Chase camera shortens in front of buildings | At the start stand it was inside the shelter. |
+| 2026-12-26 | Weather (M4.5) after the map and before ground control; sky and haze already in M4.4 | User agreed: haze decides how the map looks, clouds and rain need their own performance tests. |
+| 2026-12-26 | Mission area between Rügen and Bornholm | User agreed. Soviet fighters from East Germany did intercept over the Baltic (Finow's MiG-25s against the SR-71, Wikipedia). Between Rügen and Sweden only 28.6 km are free. |
+| 2026-12-26 | Foreign airspace gives a message only | User's choice; enemy fighters are far future. |
+| 2026-12-26 | Land and sea drawn as one surface | Two surfaces would flicker in the distance: the depth buffer resolves only hundreds of metres at 70 km. |
+| 2026-12-26 | Land cover of 2021 accepted, bridges and Peberholm removed | No free land cover of 1989 at this detail was looked for; the difference is small from the air. |
 
 ## Log
 

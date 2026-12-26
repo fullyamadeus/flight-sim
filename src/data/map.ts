@@ -1,4 +1,4 @@
-import raw from '../../data/maps/placeholder.json';
+import raw from '../../data/maps/baltic/map.json';
 import type { Point2, Polygon } from '../core/polygon';
 import { AIRFIELD, type AirfieldLayout } from './airfield';
 import type { Bilingual } from './cockpit';

@@ -6,7 +6,8 @@ import { BenchmarkRecorder } from '../bench/BenchmarkRecorder';
 import { StatsOverlay } from '../ui/StatsOverlay';
 import { AircraftModel } from '../render/AircraftModel';
 import { exteriorRest } from '../sim/Exterior';
-import { SUN, World } from '../render/World';
+import { mapFile, SUN, World } from '../render/World';
+import { loadHeights } from '../world/Landscape';
 import { isPresetName, preset } from '../Graphics';
 
 /** M1 performance test: scripted flight, fixed views, PASS/FAIL report. The aircraft is the real exterior model, gear up.
@@ -15,7 +16,7 @@ export async function runBenchmark(parent: HTMLElement): Promise<void> {
   const asked = new URLSearchParams(location.search).get('bench');
   const name = isPresetName(asked) ? asked : 'low';
   const world = new World(parent, preset(name));
-  const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield()]);
+  const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield(), loadHeights(mapFile)]);
   const airframe = model.group;
   world.scene.add(airframe);
   model.warmUp(world.renderer, world.scene, world.camera);

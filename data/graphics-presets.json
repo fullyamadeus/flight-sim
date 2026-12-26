@@ -9,7 +9,12 @@
         "detail": false, "trees": 1600, "treesNear": 0, "treesNearDistance_m": 0,
         "lod_m": { "vehicle": [0, 45, 1500], "crew": [0, 30, 400], "aircraft": [0, 0, 130, 4000], "prop": [250] }
       },
-      "budget": { "triangles": 230000, "drawCalls": 180, "airfieldTriangles": 50000, "airfieldDrawCalls": 40 }
+      "landscape": {
+        "viewDistance_m": 90000, "roadRadius_m": 7000,
+        "terrain": { "splitFactor": 1.1, "waves": false, "glitter": false },
+        "scatter": { "treeCell_m": 320, "treeRadius_m": 1200, "treesPerCell": 80, "houseRadius_m": 1800, "housesPerCell": 16 }
+      },
+      "budget": { "triangles": 230000, "drawCalls": 180, "airfieldTriangles": 50000, "airfieldDrawCalls": 40, "landscapeTriangles": 80000, "landscapeDrawCalls": 80 }
     },
     "medium": {
       "render": { "width": 1920, "height": 1080, "shrinkToWindow": true, "antialias": false, "anisotropy": 4 },
@@ -18,7 +23,12 @@
         "detail": true, "trees": 3200, "treesNear": 0, "treesNearDistance_m": 0,
         "lod_m": { "vehicle": [10, 70, 2500], "crew": [7, 40, 700], "aircraft": [0, 60, 250, 6000], "prop": [500] }
       },
-      "budget": { "triangles": 300000, "drawCalls": 250, "airfieldTriangles": 120000, "airfieldDrawCalls": 65 }
+      "landscape": {
+        "viewDistance_m": 120000, "roadRadius_m": 10000,
+        "terrain": { "splitFactor": 1.4, "waves": true, "glitter": false },
+        "scatter": { "treeCell_m": 320, "treeRadius_m": 1900, "treesPerCell": 170, "houseRadius_m": 2600, "housesPerCell": 26 }
+      },
+      "budget": { "triangles": 300000, "drawCalls": 250, "airfieldTriangles": 120000, "airfieldDrawCalls": 65, "landscapeTriangles": 170000, "landscapeDrawCalls": 120 }
     },
     "high": {
       "render": { "width": 0, "height": 0, "antialias": true, "anisotropy": 8 },
@@ -27,7 +37,12 @@
         "detail": true, "trees": 9000, "treesNear": 700, "treesNearDistance_m": 260,
         "lod_m": { "vehicle": [70, 300, 4000], "crew": [45, 160, 1200], "aircraft": [150, 400, 1000, 8000], "prop": [1000] }
       },
-      "budget": { "triangles": 1000000, "drawCalls": 500, "airfieldTriangles": 250000, "airfieldDrawCalls": 100 }
+      "landscape": {
+        "viewDistance_m": 160000, "roadRadius_m": 15000,
+        "terrain": { "splitFactor": 2.0, "waves": true, "glitter": true },
+        "scatter": { "treeCell_m": 320, "treeRadius_m": 3000, "treesPerCell": 300, "houseRadius_m": 4000, "housesPerCell": 40 }
+      },
+      "budget": { "triangles": 1000000, "drawCalls": 500, "airfieldTriangles": 250000, "airfieldDrawCalls": 100, "landscapeTriangles": 420000, "landscapeDrawCalls": 170 }
     }
   }
 }

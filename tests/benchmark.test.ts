@@ -39,7 +39,7 @@ describe('BenchmarkFlight', () => {
     for (let t = 0; t < BENCH_DURATION; t += 0.25) {
       f.step(t);
       const p = f.curr.position;
-      expect(p.y - heightAt(p.x, p.z)).toBeGreaterThan(30);
+      expect(p.y - heightAt(p.x, p.z)).toBeGreaterThanOrEqual(50);
       const roll = new Euler().setFromQuaternion(f.curr.orientation, 'YXZ').z;
       expect(Math.abs(roll)).toBeLessThanOrEqual(1.36);
     }

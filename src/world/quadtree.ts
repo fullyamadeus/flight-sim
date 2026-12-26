@@ -1,13 +1,13 @@
-import { MAP_SIZE } from './heightfield';
+import { MAP_HALF, WORLD_SIZE } from './heightfield';
 
 /**
  * Terrain LOD selection, free of rendering so it can be tested headless.
  *
- * The root node covers the whole map. A node splits into four children while
- * the camera is closer than SPLIT_FACTOR × node size (3D distance from the
+ * The root node covers the whole world. A node splits into four children while
+ * the camera is closer than splitFactor × node size (3D distance from the
  * camera to the nearest point of the node's footprint, camera height taken
- * above local ground). Nodes beyond MAX_DISTANCE are dropped; they are hidden
- * in fog anyway.
+ * above local ground). Nodes beyond maxDistance are dropped; they are hidden
+ * in haze anyway.
  */
 export interface QuadNode {
   level: number;
@@ -27,28 +27,19 @@ export interface LodOptions {
   maxDistance: number;
 }
 
-export const DEFAULT_LOD: LodOptions = {
-  rootSize: MAP_SIZE,
-  maxLevel: 9, // leaf ~586 m, ~29 m vertex spacing at 20 cells
-  splitFactor: 1.25,
-  maxDistance: 75_000,
-};
+/** Level 8 has the spacing of the elevation data. Only the fitting round the airfield is finer. */
+export const DATA_LEVEL = 8;
+export const DEFAULT_LOD: LodOptions = { rootSize: WORLD_SIZE, maxLevel: 10, splitFactor: 1.15, maxDistance: 90_000 };
 
 /** Grid cells per chunk side; a chunk has CELLS² × 2 triangles plus skirts. */
 export const CHUNK_CELLS = 20;
 export const TRIS_PER_CHUNK = CHUNK_CELLS * CHUNK_CELLS * 2 + 4 * CHUNK_CELLS * 2;
+/** Open sea is flat: a square of this size is drawn with a few triangles and never split further. */
+export const SEA_LEVEL = 6;
 
 export function makeNode(level: number, ix: number, iz: number, rootSize: number): QuadNode {
   const size = rootSize / 2 ** level;
-  return {
-    level,
-    ix,
-    iz,
-    size,
-    cx: -rootSize / 2 + (ix + 0.5) * size,
-    cz: -rootSize / 2 + (iz + 0.5) * size,
-    key: `${level}/${ix}/${iz}`,
-  };
+  return { level, ix, iz, size, cx: -rootSize / 2 + (ix + 0.5) * size, cz: -rootSize / 2 + (iz + 0.5) * size, key: `${level}/${ix}/${iz}` };
 }
 
 export function childrenOf(n: QuadNode, rootSize: number): QuadNode[] {
@@ -63,6 +54,13 @@ export function distanceToNode(n: QuadNode, camX: number, camZ: number, camHeigh
   const dx = Math.max(0, Math.abs(camX - n.cx) - h);
   const dz = Math.max(0, Math.abs(camZ - n.cz) - h);
   return Math.hypot(dx, dz, Math.max(0, camHeight));
+}
+
+/** Does splitting this node show anything new? Not for open sea, nor below the spacing of the data. */
+export function worthSplitting(n: QuadNode, sea: boolean, nearAirfield: boolean): boolean {
+  if (sea) return n.level < SEA_LEVEL;
+  if (Math.max(Math.abs(n.cx), Math.abs(n.cz)) - n.size / 2 >= MAP_HALF) return n.level < 6;
+  return n.level < DATA_LEVEL || nearAirfield;
 }
 
 /**

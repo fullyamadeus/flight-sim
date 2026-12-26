@@ -15,7 +15,8 @@ import { Simulation, PoseSnapshot, type StartKind } from '../sim/Simulation';
 import { exteriorRest } from '../sim/Exterior';
 import { standCrew } from '../sim/standCrew';
 import { Checklist, type ProbeRoot } from '../sim/Checklist';
-import { SUN, World } from '../render/World';
+import { mapFile, SUN, World } from '../render/World';
+import { loadHeights } from '../world/Landscape';
 import { AircraftModel } from '../render/AircraftModel';
 import { CameraRig } from '../render/CameraRig';
 import { CockpitModel, EYE } from '../render/cockpit/CockpitModel';
@@ -42,6 +43,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   const presetName = loadPresetName();
   const world = new World(parent, preset(presetName));
   const initial: StartKind = (localStorage.getItem('mig29.start') as StartKind) ?? 'cold';
+  await loadHeights(mapFile); // the simulation starts on this ground
   const sim = new Simulation(MIG29A, MAP, heightAt, initial);
   const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield(), soundReady]);
   world.scene.add(model.group, model.shadow);

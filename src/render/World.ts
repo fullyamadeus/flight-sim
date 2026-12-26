@@ -1,7 +1,8 @@
-import { AmbientLight, DirectionalLight, FogExp2, HemisphereLight, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { MeshLambertMaterial, AmbientLight, DirectionalLight, FogExp2, HemisphereLight, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { renderSize, type GraphicsPreset } from '../Graphics';
 import { FloatingOrigin } from '../core/FloatingOrigin';
 import { Terrain } from '../world/Terrain';
+import type { FileUrl } from '../world/Landscape';
 import { createSky, HORIZON } from '../world/Sky';
 import { AIRFIELD_ELEVATION } from '../world/heightfield';
 import { MAP } from '../data/map';
@@ -24,6 +25,13 @@ const gear = MIG29A.gear;
 /** Where the ground crew's things meet the parked aircraft. */
 const AIRCRAFT_POINTS: AircraftPoints = { mainWheels: [gear.left, gear.right].map(([x, , z]) => [x, z]), ladder: [-1.54, -4.5], powerSocket: [-0.93, 1.05, -1.2] };
 export const FAR = 90_000; // m
+/** Files of the map, and the three the airfield shares with it. */
+const FILES = import.meta.glob<string>(['../../data/maps/baltic/*.{bin,jpg,png,glb}', '../../data/maps/baltic/{places,roads}.json', '../../data/airfields/damgarten/{grass.jpg,trees.png,trim.jpg}'], { query: '?url', import: 'default', eager: true });
+export const mapFile: FileUrl = (name) => {
+  const k = Object.keys(FILES).find((f) => f.endsWith(`/${name}`));
+  if (!k) throw new Error(`no map file ${name}`);
+  return FILES[k];
+};
 
 /**
  * Renderer, scene, lighting, sky, terrain and airfield shared by the
@@ -41,7 +49,7 @@ export class World {
   /** Medium and High only. */
   readonly sunShadow: SunShadow | null;
   readonly origin = new FloatingOrigin(2000);
-  readonly terrain = new Terrain();
+  readonly terrain = new Terrain(new MeshLambertMaterial({ color: 0x4a5434 })); // plain until the next step of M4.4
   readonly sky: Mesh;
   private airfield: Airfield | null = null;
   /** What the ground crew has done; the airfield shows it. */

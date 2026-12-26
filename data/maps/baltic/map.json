@@ -1,15 +1,15 @@
 {
-  "_about": "Placeholder map until M4.4: procedural terrain around the Damgarten airfield (data/airfields/damgarten/). Frame: metres, x east, y up, z south, origin at the map centre. Headings in degrees true.",
-  "name": "Damgarten, placeholder terrain",
+  "_about": "Baltic map: starts, projection and ground crew. Heights, land cover, roads, places and airspace are in the files beside this one, the Damgarten airfield is in data/airfields/damgarten/. Frame: metres, x east, y up, z south, origin at the map centre. Headings in degrees true.",
+  "name": "Southern Baltic, Damgarten",
   "projection": {
-    "_note": "x = (lon - lon0) * metresPerDegLon * cos(lat0), z = -(lat - lat0) * metresPerDegLat. DERIVED; the Baltic map (M4.4) must use the same.",
+    "_note": "x = (lon - lon0) * metresPerDegLon * cos(lat0), z = -(lat - lat0) * metresPerDegLat. DERIVED; all map data uses the same.",
     "lat0": 55.0,
     "lon0": 13.3,
     "metresPerDegLat": 111250,
     "metresPerDegLon": 111320
   },
-  "airfieldElevation": 120.25,
-  "_airfieldElevation_note": "Height of the old placeholder runway, kept so that the air density and the flight results do not change. The real field is 7 m above the sea (airfield.json); that comes with the real terrain in M4.4.",
+  "airfieldElevation": 7,
+  "_airfieldElevation_note": "Metres above the sea at the reference point, mil-airfields.de.",
   "starts": {
     "cold": { "label": "Cold and dark on the stand (full procedure)" },
     "apron": { "label": "Quick start: on the stand, engines running" },

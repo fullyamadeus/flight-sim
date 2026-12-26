@@ -2,13 +2,60 @@ import { Areas, distanceTo, type Polygon } from '../core/polygon';
 import { MAP } from '../data/map';
 
 /**
- * Placeholder procedural heightfield, with the level ground of the airfield in
- * it. Replaced by real DEM tiles in M4.4. Deterministic: same input, same height.
+ * Height of the ground, metres above sea level: real elevation data, with the
+ * level ground of the airfield fitted in. The same on every preset.
  *
- * Units: metres. Map spans x, z in [-MAP_HALF, MAP_HALF].
+ * The detailed map spans x, z in [-MAP_HALF, MAP_HALF]; a coarse surround
+ * reaches WORLD_HALF. Until `setHeights` is called the world is flat sea.
  */
 export const MAP_SIZE = 300_000;
 export const MAP_HALF = MAP_SIZE / 2;
+export const WORLD_SIZE = 600_000;
+export const WORLD_HALF = WORLD_SIZE / 2;
+
+/** Grid points per side, the detailed map and the surround. */
+export const INNER_N = 2561;
+export const OUTER_N = 513;
+/** Spacing of the detailed grid, 117.2 m: the vertex spacing of quadtree level 8. */
+export const GRID_STEP = MAP_SIZE / (INNER_N - 1);
+const OUTER_STEP = WORLD_SIZE / (OUTER_N - 1);
+/** Quarter metres to metres. */
+const UNIT = 0.25;
+/** The detailed map fades into the surround over this width inside its edge. */
+const SEAM = 6000;
+
+let inner: Int16Array | null = null;
+let outer: Int16Array | null = null;
+
+export function setHeights(innerGrid: Int16Array, outerGrid: Int16Array): void {
+  if (innerGrid.length !== INNER_N * INNER_N || outerGrid.length !== OUTER_N * OUTER_N) throw new Error('height grid has the wrong size');
+  inner = innerGrid;
+  outer = outerGrid;
+}
+
+function sample(g: Int16Array, n: number, half: number, step: number, x: number, z: number): number {
+  const u = Math.max(0, Math.min(n - 1.000001, (x + half) / step));
+  const v = Math.max(0, Math.min(n - 1.000001, (z + half) / step));
+  const i = Math.floor(u);
+  const j = Math.floor(v);
+  const fx = u - i;
+  const fz = v - j;
+  const k = j * n + i;
+  const a = g[k]! + (g[k + 1]! - g[k]!) * fx;
+  const b = g[k + n]! + (g[k + n + 1]! - g[k + n]!) * fx;
+  return (a + (b - a) * fz) * UNIT;
+}
+
+/** Elevation data alone, without the airfield. */
+export function naturalHeight(x: number, z: number): number {
+  if (!inner || !outer) return 0;
+  const edge = MAP_HALF - Math.max(Math.abs(x), Math.abs(z));
+  if (edge >= SEAM) return sample(inner, INNER_N, MAP_HALF, GRID_STEP, x, z);
+  const o = sample(outer, OUTER_N, WORLD_HALF, OUTER_STEP, x, z);
+  if (edge <= 0) return o;
+  const i = sample(inner, INNER_N, MAP_HALF, GRID_STEP, x, z);
+  return o + ((i - o) * edge) / SEAM;
+}
 
 /** Height of the airfield's level ground. */
 export const AIRFIELD_ELEVATION = MAP.airfield.elevation;
@@ -17,9 +64,8 @@ const PAD: Polygon = MAP.airfield.layout.pad.map(([x, z]) => [x + MAP.airfield.p
 const PAD_AREA = new Areas([{ outer: PAD, holes: [] }]);
 /** The model's own grass skirt: from the edge of the pad down to 3 m below it. */
 const SKIRT = { width: 40, drop: 3 };
-/** The terrain is sunk under the pad and this far beyond it, then blends to its natural height. */
-const SINK = { depth: 2.5, margin: 100, blend: 500 };
-/** No point farther than this from the middle of the pad is affected (the coarsest cells widen the margin). */
+/** The terrain is sunk under the pad and `margin` beyond it. Then it rises to higher ground over `up`, or falls to lower ground over `down`. */
+const SINK = { depth: 2.5, margin: 45, up: 400, down: 130 };
 const PAD_MIDDLE: readonly [number, number] = [mean(PAD.map((p) => p[0])), mean(PAD.map((p) => p[1]))];
 const PAD_RADIUS = Math.max(...PAD.map(([x, z]) => Math.hypot(x - PAD_MIDDLE[0], z - PAD_MIDDLE[1])));
 
@@ -27,63 +73,9 @@ function mean(v: number[]): number {
   return v.reduce((a, b) => a + b, 0) / v.length;
 }
 
-/**
- * The placeholder landscape was made around a north-south runway in lowland at
- * the map centre. It has moved and turned with the runway, so that what lies
- * around the airfield is what the circuit and the benchmark were flown over.
- */
-const HEADING = (MAP.runway.heading_deg * Math.PI) / 180;
-const SIN = Math.sin(HEADING);
-const COS = Math.cos(HEADING);
-function landscape(x: number, z: number): [number, number] {
-  const dx = x - MAP.runway.centre[0];
-  const dz = z - MAP.runway.centre[1];
-  return [dx * COS + dz * SIN, dz * COS - dx * SIN];
-}
-
-function hash2(ix: number, iz: number): number {
-  let h = Math.imul(ix | 0, 0x27d4eb2d) ^ Math.imul(iz | 0, 0x165667b1);
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
-
-function valueNoise(x: number, z: number): number {
-  const x0 = Math.floor(x);
-  const z0 = Math.floor(z);
-  const fx = x - x0;
-  const fz = z - z0;
-  const sx = fx * fx * (3 - 2 * fx);
-  const sz = fz * fz * (3 - 2 * fz);
-  const a = hash2(x0, z0);
-  const b = hash2(x0 + 1, z0);
-  const c = hash2(x0, z0 + 1);
-  const d = hash2(x0 + 1, z0 + 1);
-  return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sz; // [0, 1)
-}
-
-const OCTAVES = 7;
-const BASE_WAVELENGTH = 26_000;
-
-/** Natural terrain, without the airfield. */
-function rawHeight(wx: number, wz: number): number {
-  const [x, z] = landscape(wx, wz);
-  let amp = 1;
-  let freq = 1 / BASE_WAVELENGTH;
-  let sum = 0;
-  let norm = 0;
-  for (let i = 0; i < OCTAVES; i++) {
-    // Offset each octave to break grid alignment.
-    sum += amp * valueNoise(x * freq + i * 17.3, z * freq - i * 9.1);
-    norm += amp;
-    amp *= 0.48;
-    freq *= 2.03;
-  }
-  const n = sum / norm; // ~[0.2, 0.8]
-  // Broad lowland with hills and a few higher ridges.
-  const t = Math.max(0, n - 0.32) / 0.5;
-  return 120 + 1900 * t * t * t + 260 * t;
+/** Distance to the airfield's level ground, 0 on it; Infinity more than `limit` away from its circle. */
+export function padDistance(x: number, z: number, limit: number): number {
+  return Math.hypot(x - PAD_MIDDLE[0], z - PAD_MIDDLE[1]) > PAD_RADIUS + limit ? Infinity : distanceTo(PAD, x, z);
 }
 
 /**
@@ -92,13 +84,13 @@ function rawHeight(wx: number, wz: number): number {
  * sunk vertex and a natural one could rise through the pad.
  */
 export function terrainHeight(x: number, z: number, step = 0): number {
-  const h = rawHeight(x, z);
+  const h = naturalHeight(x, z);
   const margin = Math.max(SINK.margin, 1.5 * step);
-  const r = Math.hypot(x - PAD_MIDDLE[0], z - PAD_MIDDLE[1]);
-  if (r >= PAD_RADIUS + margin + SINK.blend) return h;
-  const u = Math.max(0, Math.min(1, (distanceTo(PAD, x, z) - margin) / SINK.blend));
+  const d = padDistance(x, z, margin + SINK.up);
+  if (d >= margin + SINK.up) return h;
   // Coarse cells are drawn from far away only, where the depth buffer resolves metres: sink them deeper.
   const low = AIRFIELD_ELEVATION - SINK.depth - 1e-4 * step * step;
+  const u = Math.max(0, Math.min(1, (d - margin) / (h > low ? SINK.up : SINK.down)));
   return low + (h - low) * u * u * (3 - 2 * u);
 }
 
@@ -116,19 +108,28 @@ export function heightAt(x: number, z: number): number {
 
 /** Normal of the drawn terrain via central differences with step `eps` (use the mesh spacing). */
 export function normalAt(x: number, z: number, eps: number, out: Float32Array, o: number): void {
-  const dx = terrainHeight(x + eps, z, eps) - terrainHeight(x - eps, z, eps);
-  const dz = terrainHeight(x, z + eps, eps) - terrainHeight(x, z - eps, eps);
-  const nx = -dx;
-  const ny = 2 * eps;
-  const nz = -dz;
-  const inv = 1 / Math.hypot(nx, ny, nz);
+  const nx = terrainHeight(x - eps, z, eps) - terrainHeight(x + eps, z, eps);
+  const nz = terrainHeight(x, z - eps, eps) - terrainHeight(x, z + eps, eps);
+  const inv = 1 / Math.hypot(nx, 2 * eps, nz);
   out[o] = nx * inv;
-  out[o + 1] = ny * inv;
+  out[o + 1] = 2 * eps * inv;
   out[o + 2] = nz * inv;
 }
 
-/** Cheap per-position variation in [0, 1) for land-cover tint. */
-export function coverNoise(wx: number, wz: number): number {
-  const [x, z] = landscape(wx, wz);
-  return valueNoise(x / 1400, z / 1400) * 0.6 + valueNoise(x / 380, z / 380) * 0.4;
+/** Is a square open sea throughout, its edges included? Such a square is flat and needs no detail. */
+export function isOpenSea(cx: number, cz: number, size: number): boolean {
+  if (!inner || !outer) return true;
+  const h = size / 2;
+  if (padDistance(cx, cz, h * 1.5 + 1000) < h * 1.5 + 1000) return false;
+  const all = (g: Int16Array, n: number, half: number, step: number): boolean => {
+    const c = (v: number): number => Math.max(0, Math.min(n - 1, v));
+    const i0 = c(Math.floor((cx - h + half) / step)), i1 = c(Math.ceil((cx + h + half) / step));
+    const j0 = c(Math.floor((cz - h + half) / step)), j1 = c(Math.ceil((cz + h + half) / step));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (g[j * n + i] !== 0) return false;
+    return true;
+  };
+  const far = Math.max(Math.abs(cx), Math.abs(cz)) + h;
+  const near = Math.max(Math.abs(cx), Math.abs(cz)) - h;
+  if (far > MAP_HALF - SEAM && !all(outer, OUTER_N, WORLD_HALF, OUTER_STEP)) return false;
+  return near >= MAP_HALF || all(inner, INNER_N, MAP_HALF, GRID_STEP);
 }

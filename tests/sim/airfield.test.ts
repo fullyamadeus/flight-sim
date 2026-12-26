@@ -10,6 +10,7 @@ import { standCrew } from '../../src/sim/standCrew';
 import { neutralFrame, type ControlFrame } from '../../src/input/PilotInput';
 import { heightAt } from '../../src/world/heightfield';
 import { DEG } from '../../src/sim/units';
+import { useRealHeights } from '../realHeights';
 
 const DT = 1 / 120;
 const UP = new Vector3(0, 1, 0);
@@ -176,7 +177,9 @@ describe('graphics presets and the simulation', () => {
     try {
       const g = await import('../../src/Graphics');
       const { Simulation: Sim } = await import('../../src/sim/Simulation');
-      const { heightAt: ground } = await import('../../src/world/heightfield');
+      const heights = await import('../../src/world/heightfield');
+      useRealHeights(heights); // this copy of the module has none yet
+      const ground = heights.heightAt;
       const { MAP: map } = await import('../../src/data/map');
       const { MIG29A: data } = await import('../../src/data/aircraft');
       const sim = new Sim(data, map, ground, 'runway');
@@ -205,6 +208,13 @@ describe('graphics presets and the simulation', () => {
   it('nothing in the simulation, the ground or the data reads the preset', () => {
     const files = import.meta.glob<string>('../../src/{sim,world,core,data,input}/**/*.ts', { query: '?raw', import: 'default', eager: true });
     expect(Object.keys(files).length).toBeGreaterThan(30);
-    for (const [name, text] of Object.entries(files)) expect(text, name).not.toMatch(/Graphics|graphics-presets/);
+    // What draws the map also lives in src/world. It is handed its quality, so it may name the types, and the simulation may not use it.
+    const drawing = /\/world\/(Atmosphere|Landscape|Roads|Scatter|Terrain|TerrainMaterial)\.ts$/;
+    expect(Object.keys(files).filter((n) => drawing.test(n))).toHaveLength(6);
+    for (const [name, text] of Object.entries(files)) {
+      const own = drawing.test(name) ? text.replace(/^import type \{[^}]*\} from '\.\.\/Graphics';$/m, '') : text;
+      expect(own, name).not.toMatch(/Graphics|graphics-presets/);
+      if (!drawing.test(name)) expect(text, name).not.toMatch(/world\/(Atmosphere|Landscape|Roads|Scatter|Terrain)|from '\.\/(Atmosphere|Landscape|Roads|Scatter|Terrain)/);
+    }
   });
 });

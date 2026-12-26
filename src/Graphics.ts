@@ -8,12 +8,21 @@ export interface AirfieldQuality {
   /** For each kind, the distance up to which each level of detail is drawn. 0 = level not used. */
   lod_m: { vehicle: number[]; crew: number[]; aircraft: number[]; prop: number[] };
 }
+export interface TerrainQuality {
+  /** A terrain square is split while it is closer than this many times its size. */
+  splitFactor: number;
+  /** Two layers of moving waves instead of one; sun glitter on the sea. */
+  waves: boolean; glitter: boolean; anisotropy: number;
+}
+export interface ScatterQuality { treeCell_m: number; treeRadius_m: number; treesPerCell: number; houseRadius_m: number; housesPerCell: number }
+export interface LandscapeQuality { viewDistance_m: number; roadRadius_m: number; terrain: Omit<TerrainQuality, 'anisotropy'>; scatter: ScatterQuality }
 export interface GraphicsPreset {
   /** 0 x 0 = the size of the window. `shrinkToWindow`: never larger than the window, same aspect ratio. */
   render: { width: number; height: number; shrinkToWindow?: boolean; antialias: boolean; anisotropy: number };
   shadows: ShadowQuality | null;
   airfield: AirfieldQuality;
-  budget: { triangles: number; drawCalls: number; airfieldTriangles: number; airfieldDrawCalls: number };
+  landscape: LandscapeQuality;
+  budget: { triangles: number; drawCalls: number; airfieldTriangles: number; airfieldDrawCalls: number; landscapeTriangles: number; landscapeDrawCalls: number };
 }
 export const PRESET_NAMES: readonly PresetName[] = ['low', 'medium', 'high'];
 const KEY = 'graphicsPreset';
