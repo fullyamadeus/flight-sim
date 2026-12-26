@@ -43,7 +43,11 @@ export class Terrain {
     let budget = all ? Infinity : BUILDS_PER_FRAME;
     this.builtThisFrame = 0;
     const ready = (n: QuadNode): boolean => {
-      if (this.cache.has(n.key)) return true;
+      const c = this.cache.get(n.key);
+      if (c) {
+        c.lastUsed = this.frame; // also the squares above those drawn: without them the detail below is lost
+        return true;
+      }
       if (budget <= 0) return false;
       budget--;
       this.build(n);

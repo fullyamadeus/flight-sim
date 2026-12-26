@@ -1,9 +1,9 @@
-import { MeshLambertMaterial, AmbientLight, DirectionalLight, FogExp2, HemisphereLight, Mesh, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { AmbientLight, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { renderSize, type GraphicsPreset } from '../Graphics';
 import { FloatingOrigin } from '../core/FloatingOrigin';
-import { Terrain } from '../world/Terrain';
-import type { FileUrl } from '../world/Landscape';
-import { createSky, HORIZON } from '../world/Sky';
+import { Atmosphere, clearDay } from '../world/Atmosphere';
+import { Landscape, type FileUrl } from '../world/Landscape';
+import type { Terrain } from '../world/Terrain';
 import { AIRFIELD_ELEVATION } from '../world/heightfield';
 import { MAP } from '../data/map';
 import { MIG29A } from '../data/aircraft';
@@ -24,7 +24,6 @@ const BUILDINGS = new AirfieldCollision([
 const gear = MIG29A.gear;
 /** Where the ground crew's things meet the parked aircraft. */
 const AIRCRAFT_POINTS: AircraftPoints = { mainWheels: [gear.left, gear.right].map(([x, , z]) => [x, z]), ladder: [-1.54, -4.5], powerSocket: [-0.93, 1.05, -1.2] };
-export const FAR = 90_000; // m
 /** Files of the map, and the three the airfield shares with it. */
 const FILES = import.meta.glob<string>(['../../data/maps/baltic/*.{bin,jpg,png,glb}', '../../data/maps/baltic/{places,roads}.json', '../../data/airfields/damgarten/{grass.jpg,trees.png,trim.jpg}'], { query: '?url', import: 'default', eager: true });
 export const mapFile: FileUrl = (name) => {
@@ -42,15 +41,15 @@ export const mapFile: FileUrl = (name) => {
 export class World {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(60, 16 / 9, 1, FAR);
+  readonly camera = new PerspectiveCamera(60, 16 / 9, 1, 100_000);
   /** Size of the picture, pixels; CSS scales the canvas to fit the window. */
   width = 0;
   height = 0;
   /** Medium and High only. */
   readonly sunShadow: SunShadow | null;
   readonly origin = new FloatingOrigin(2000);
-  readonly terrain = new Terrain(new MeshLambertMaterial({ color: 0x4a5434 })); // plain until the next step of M4.4
-  readonly sky: Mesh;
+  readonly atmosphere: Atmosphere;
+  private landscape!: Landscape;
   private airfield: Airfield | null = null;
   /** What the ground crew has done; the airfield shows it. */
   readonly crew: CrewState = { chocksIn: false, groundPower: false, ladder: false };
@@ -64,15 +63,17 @@ export class World {
     this.renderer.info.autoReset = false;
     parent.append(this.renderer.domElement);
 
-    this.scene.fog = new FogExp2(HORIZON.getHex(), 2.6e-5); // ~60 km visibility haze
-    this.scene.background = HORIZON.clone();
+    const view = preset.landscape.viewDistance_m;
+    this.camera.far = view * 1.15;
+    this.camera.updateProjectionMatrix();
+    this.atmosphere = new Atmosphere(clearDay(SUN), view);
+    this.scene.fog = this.atmosphere.fog;
     // Sun and sky/ground fill.
     const sun = new DirectionalLight(0xfff4e6, 2.4);
     sun.position.copy(SUN);
     this.scene.add(sun, sun.target, new HemisphereLight(0xbfd2e6, 0x4a4a3c, 0.9), new AmbientLight(0xffffff, 0.15));
     this.sunShadow = preset.shadows ? new SunShadow(sun, preset.shadows, this.renderer) : null;
-    this.sky = createSky(FAR * 0.95);
-    this.scene.add(this.sky, this.terrain.group);
+    this.scene.add(this.atmosphere.sky);
   }
 
   /** Is this world point inside a building or shelter? Masts and vehicles do not count: they hide little. */
@@ -80,6 +81,17 @@ export class World {
     this.solidPoint[0].subVectors(p, AIRFIELD_AT);
     return this.solidPoint[0].y < 25 && BUILDINGS.hit(this.solidPoint) !== null;
   };
+
+  get terrain(): Terrain {
+    return this.landscape.terrain;
+  }
+
+  /** Loads the map at the quality of the preset. The heights must be loaded before. */
+  async loadLandscape(): Promise<void> {
+    const { landscape, render, shadows } = this.preset;
+    this.landscape = await Landscape.load(mapFile, this.atmosphere, landscape, render.anisotropy, shadows !== null);
+    this.scene.add(this.landscape.group);
+  }
 
   /** Loads the airfield at the quality of the preset. */
   async loadAirfield(): Promise<void> {
@@ -101,16 +113,21 @@ export class World {
     return true;
   }
 
-  /** Re-centres the floating origin on the camera and moves the static world. Call once per frame. */
-  place(cameraWorld: Vector3): void {
+  private readonly placed = new Vector3(Infinity, 0, 0);
+
+  /** Re-centres the floating origin on the camera and moves the static world. Call once per frame. `time`: seconds, for the waves. */
+  place(cameraWorld: Vector3, time: number): void {
+    // A new start puts the camera elsewhere: build what it sees at once, not over many frames.
+    const jump = !(cameraWorld.distanceToSquared(this.placed) < 3000 ** 2);
+    this.placed.copy(cameraWorld);
     this.origin.update(cameraWorld);
     this.origin.toLocal(cameraWorld, this.camera.position);
     if (this.airfield) {
       this.origin.toLocal(AIRFIELD_AT, this.airfield.group.position);
       this.airfield.update(this.fieldCamera.subVectors(cameraWorld, AIRFIELD_AT), this.crew);
     }
-    this.sky.position.copy(this.camera.position);
-    this.terrain.update(cameraWorld, this.origin);
+    this.atmosphere.update(cameraWorld.y, this.camera.position);
+    this.landscape.update(cameraWorld, this.origin, time, jump);
   }
 
   gpuName(): string {

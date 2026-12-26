@@ -45,7 +45,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
   const initial: StartKind = (localStorage.getItem('mig29.start') as StartKind) ?? 'cold';
   await loadHeights(mapFile); // the simulation starts on this ground
   const sim = new Simulation(MIG29A, MAP, heightAt, initial);
-  const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield(), soundReady]);
+  const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield(), world.loadLandscape(), soundReady]);
   world.scene.add(model.group, model.shadow);
   model.warmUp(world.renderer, world.scene, world.camera);
   // The cockpit shares the exterior model's frame, so one offset places both.
@@ -363,7 +363,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
     world.camera.fov = inCockpit ? rig.fovCockpit : rig.fovChase;
     world.camera.updateProjectionMatrix();
     standCrew(sim, world.crew);
-    world.place(rig.world);
+    world.place(rig.world, sim.time);
     world.camera.quaternion.copy(rig.orientation);
     world.origin.toLocal(pose.position, model.group.position);
     model.group.quaternion.copy(pose.orientation);

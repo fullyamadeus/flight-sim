@@ -16,7 +16,7 @@ export async function runBenchmark(parent: HTMLElement): Promise<void> {
   const asked = new URLSearchParams(location.search).get('bench');
   const name = isPresetName(asked) ? asked : 'low';
   const world = new World(parent, preset(name));
-  const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield(), loadHeights(mapFile)]);
+  const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield(), loadHeights(mapFile).then(() => world.loadLandscape())]);
   const airframe = model.group;
   world.scene.add(airframe);
   model.warmUp(world.renderer, world.scene, world.camera);
@@ -64,7 +64,7 @@ export async function runBenchmark(parent: HTMLElement): Promise<void> {
     camWorld.copy(render.position).add(offset);
     const ground = heightAt(camWorld.x, camWorld.z) + 2;
     if (camWorld.y < ground) camWorld.y = ground;
-    world.place(camWorld);
+    world.place(camWorld, loop.time);
     world.camera.quaternion.copy(render.orientation);
     world.origin.toLocal(render.position, airframe.position);
     airframe.quaternion.copy(render.orientation);

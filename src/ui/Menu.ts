@@ -42,7 +42,7 @@ export class Menu {
     this.el.hidden = true;
     this.el.innerHTML = `
       <h1>MiG-29A</h1>
-      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M4.3 test build · placeholder terrain</p>
+      <p class="sub">773rd Fighter Aviation Regiment · Damgarten · 1989–90<br>M4.4 test build</p>
       <button data-a="resume">Resume</button>
       <button data-a="cold">Start: ${labels.cold}</button>
       <button data-a="apron">Start: ${labels.apron}</button>
