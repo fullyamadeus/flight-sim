@@ -35,6 +35,7 @@ export class CockpitDisplays {
   private readonly items: { def: LampDef; index: number }[] = [];
   private readonly shaded: Mesh;
   private readonly glow: Mesh;
+  readonly glowMaterial = new MeshBasicMaterial();
   private shown = '';
   private text: string | null = null;
 
@@ -54,7 +55,8 @@ export class CockpitDisplays {
     const d = COCKPIT.displays[0];
     const aekran = d.quad.map((q) => new Vector3(...q)) as Quad;
     lift(aekran, 0.001);
-    this.glow = new Mesh(quadGeometry([...quads.map((q) => lifted(q)), aekran], [...quads.map((_, i) => cell(i, true)), [0, 0, W, AEKRAN_H]]), new MeshBasicMaterial({ map: this.texture }));
+    this.glow = new Mesh(quadGeometry([...quads.map((q) => lifted(q)), aekran], [...quads.map((_, i) => cell(i, true)), [0, 0, W, AEKRAN_H]]), this.glowMaterial);
+    this.glowMaterial.map = this.texture;
     for (const m of [this.shaded, this.glow]) {
       m.frustumCulled = false;
       this.group.add(m);

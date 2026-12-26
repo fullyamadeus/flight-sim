@@ -1,7 +1,7 @@
 /** One material for all land and sea. The land-cover grid decides what each spot is; the textures give it detail. */
 import * as THREE from 'three';
 import type { TerrainQuality } from '../Graphics';
-import type { Atmosphere } from './Atmosphere';
+import { GLOW, type Atmosphere } from './Atmosphere';
 import { MAP_HALF, MAP_SIZE, WORLD_HALF, WORLD_SIZE } from './heightfield';
 
 /** Land cover, 4 bytes per point: distance to the shore (128 = shore, more = land), forest, built-up area, grassland. */
@@ -27,14 +27,14 @@ export class TerrainMaterial extends THREE.MeshLambertMaterial {
     };
     this.grids = [grid(cover), grid(outer)];
     const u = { ...air.uniforms, ...this.own, tCover: { value: this.grids[0] }, tOuter: { value: this.grids[1] }, tFields: { value: t.fields }, tForest: { value: t.forest }, tTown: { value: t.town }, tNoise: { value: t.noise }, tGrass: { value: t.grass } };
-    this.defines = { ...(this.defines ?? {}), ...(q.waves ? { WAVES: 1 } : {}), ...(q.glitter ? { GLITTER: 1 } : {}) };
+    this.defines = { ...(this.defines ?? {}), ...(q.waves ? { WAVES: 1 } : {}), ...(q.glitter ? { GLITTER: 1 } : q.lowSunGlint ? { GLINT: 1 } : {}) };
     this.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uOrigin,uTileOrigin;varying vec3 vW;varying vec2 vT;varying vec3 vN;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wp=modelMatrix*vec4(position,1.);vW=vec3(wp.x+uOrigin.x,position.y,wp.z+uOrigin.y);vT=wp.xz+uTileOrigin;vN=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <map_fragment>', LAND).replace('#include <opaque_fragment>', SEA + '\n#include <opaque_fragment>');
     };
-    this.customProgramCacheKey = () => `terrain${q.waves}${q.glitter}`;
+    this.customProgramCacheKey = () => `terrain${q.waves}${q.glitter}${q.lowSunGlint}`;
   }
   /** Once per frame: the floating origin and the time in seconds. */
   update(ox: number, oz: number, time: number): void {
@@ -47,9 +47,10 @@ export class TerrainMaterial extends THREE.MeshLambertMaterial {
 const f = (n: number): string => n.toFixed(1);
 const HEAD = `
 uniform sampler2D tCover,tOuter,tFields,tForest,tTown,tNoise,tGrass;
-uniform vec3 uSunDir,uHorizon,uZenith,uSunColor;uniform float uTime;
+uniform vec3 uSunDir,uHorizon,uZenith,uSunColor,uGlow;uniform vec2 uGlowDir;uniform float uTime,uSeaBody,uGlint;
 varying vec3 vW;varying vec2 vT;varying vec3 vN;
-float gShore,gDist;`;
+float gShore,gDist;
+${GLOW}`;
 const LAND = `
 gDist=length(vViewPosition);
 vec4 cv=texture2D(tCover,(vW.xz+${f(MAP_HALF)})/${f(MAP_SIZE)});
@@ -92,15 +93,27 @@ float nv=max(dot(n,toCam),0.);
 float fr=.02+.60*pow(1.-nv,4.);
 vec3 r=reflect(-toCam,n);
 vec3 sky=mix(uHorizon,uZenith,1.-exp(-3.2*max(r.y,.02)));
-vec3 body=mix(vec3(.022,.045,.052),vec3(.075,.095,.070),exp(gShore/90.))*(.85+.30*big);
-vec3 sea=mix(body*(.35+.9*max(uSunDir.y,0.)),sky,fr);
+#if defined(GLITTER)||defined(GLINT)
+sky+=uGlow*glow(r,uGlowDir);
+#endif
+// By day the far shore has white dashes, where the depth of water is asked for on land. Day may not change; at other times it is put right.
+vec3 body=mix(vec3(.022,.045,.052),vec3(.075,.095,.070),exp((uGlint>.5?min(gShore,0.):gShore)/90.))*(.85+.30*big);
+vec3 sea=mix(body*(.35+.9*max(uSunDir.y,0.))*uSeaBody,sky,fr);
 sea*=1.+(s1.x+s1.y)*.10*calm;
-#ifdef GLITTER
 vec3 hv=normalize(uSunDir+toCam);
+#if defined(GLITTER)||defined(GLINT)
 vec3 ng=normalize(vec3(sl.x*.5,1.,sl.y*.5));
-sea+=uSunColor*(.9*pow(max(dot(ng,hv),0.),260.)*calm+.10*pow(max(hv.y,0.),45.));
+vec3 glitter=uSunColor*(.9*pow(max(dot(ng,hv),0.),260.)*calm+.10*pow(max(hv.y,0.),45.));
+#endif
+#ifdef GLITTER
+sea+=glitter;
 #else
-sea+=uSunColor*.07*pow(max(normalize(uSunDir+toCam).y,0.),45.);
+vec3 broad=uSunColor*.07*pow(max(hv.y,0.),45.);
+#ifdef GLINT
+if(uGlint>.5)sea+=glitter;else sea+=broad;
+#else
+sea+=broad*(1.-uGlint);
+#endif
 #endif
 outgoingLight=mix(outgoingLight,sea,water);
 }`;

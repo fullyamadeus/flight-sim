@@ -6,7 +6,7 @@ import { BenchmarkRecorder } from '../bench/BenchmarkRecorder';
 import { StatsOverlay } from '../ui/StatsOverlay';
 import { AircraftModel } from '../render/AircraftModel';
 import { exteriorRest } from '../sim/Exterior';
-import { mapFile, SUN, World } from '../render/World';
+import { mapFile, World } from '../render/World';
 import { loadHeights } from '../world/Landscape';
 import { isPresetName, preset } from '../Graphics';
 
@@ -70,7 +70,7 @@ export async function runBenchmark(parent: HTMLElement): Promise<void> {
     airframe.quaternion.copy(render.orientation);
     model.show(view === 'chase');
 
-    world.sunShadow?.update(airframe.position, SUN);
+    world.sunShadow?.update(airframe.position, world.look.toLight);
     world.renderer.info.reset();
     world.renderer.render(world.scene, world.camera);
     const calls = world.renderer.info.render.calls;

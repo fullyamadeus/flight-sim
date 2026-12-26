@@ -40,6 +40,8 @@ const SHADOW_EVERY = 0.25;
 export async function runGame(parent: HTMLElement): Promise<void> {
   const loading = parent.appendChild(element('p', 'load-note', 'Loading…'));
   const settings = new Settings(localStorage);
+  /** The choice on the Sandbox screen; the picture behind the menu shows its time of day. */
+  let chosen = loadOptions(localStorage);
   const world = new World(parent, preset(settings.get('graphics')));
   await loadHeights(mapFile); // the simulation starts on this ground
   const session = new FlightSession(new Simulation(MIG29A, MAP, heightAt, 'cold'));
@@ -141,7 +143,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
         button('Credits', () => main.go('credits')),
       ),
     },
-    sandbox: { title: 'Sandbox', el: sandboxView(loadOptions(localStorage), (o) => void fly(o)) },
+    sandbox: { title: 'Sandbox', el: sandboxView(chosen, (o) => void fly(o), choice) },
     settings: { title: 'Settings', el: settingsView('main', settings, (a) => act(a, main)) },
     aircraft: { title: 'Aircraft', el: list(button(MIG29A_FILE.name, () => main.go('file'), { hint: MIG29A_FILE.summary })) },
     file: { title: `${MIG29A_FILE.name} · ${MIG29A_FILE.title}`, el: aircraftFileView(MIG29A_FILE), covers: true },
@@ -152,6 +154,21 @@ export async function runGame(parent: HTMLElement): Promise<void> {
 
   const shadowFrom = new Vector3(Infinity, 0, 0);
   let shadowAge = 0;
+
+  /** Another choice on the Sandbox screen: the picture behind it follows at once. */
+  function choice(o: FlightOptions): void {
+    chosen = o;
+    saveOptions(o, localStorage);
+    showTime(o.time);
+  }
+
+  function showTime(t: FlightOptions['time']): void {
+    world.setTime(t);
+    model.setTime(world.look);
+    flight?.setTime();
+    shadowFrom.setX(Infinity);
+    shadowAge = Infinity;
+  }
 
   let ready: Promise<FlightView>;
   /** Counts the presses of Fly, so that one taken back while loading does not start a flight. */
@@ -169,6 +186,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     main.hide();
     world.camera.clearViewOffset();
     stillShadows(false);
+    showTime(o.time);
     session.begin(o);
     session.input.mouse.enabled = settings.get('mouseStick');
     view.open();
@@ -179,7 +197,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
 
   /** In the menu the shadow map is drawn on demand, not every frame. */
   function stillShadows(on: boolean): void {
-    world.renderer.shadowMap.autoUpdate = !on;
+    world.stillShadows(on);
     shadowFrom.setX(Infinity);
     shadowAge = Infinity;
   }
@@ -192,6 +210,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     audio.stop();
     menuCamera.reset();
     stillShadows(true);
+    showTime(chosen.time);
     parent.dataset.mode = 'menu';
     main.show(...pages);
   }
@@ -323,7 +342,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     if (shadowAge > SHADOW_EVERY && !shadowFrom.equals(menuCamera.world)) {
       shadowFrom.copy(menuCamera.world);
       shadowAge = 0;
-      world.renderer.shadowMap.needsUpdate = true;
+      world.renderer.shadowMap.needsUpdate = world.look.light.shadow > 0;
     }
     world.renderer.info.reset();
     world.renderer.autoClear = true;
@@ -352,7 +371,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   }
 
   // For the photograph script and debugging in the browser console.
-  if (import.meta.env.DEV) Object.assign(window, { world, model, sim, session, rig, audio, settings, menuCamera, main, pause });
+  if (import.meta.env.DEV) Object.assign(window, { world, model, sim, session, rig, audio, settings, menuCamera, main, pause, __time: showTime });
 
   let back = false;
   try {

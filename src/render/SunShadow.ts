@@ -14,6 +14,8 @@ export class SunShadow {
     c.left = c.bottom = -q.halfSize_m; c.right = c.top = q.halfSize_m; c.near = 1; c.far = 700;
     c.updateProjectionMatrix();
   }
+  /** 0 = no shadows are seen. The light keeps its shadow map: taking it away would compile every shader anew. */
+  setStrength(k: number): void { this.light.shadow.intensity = k; }
   /** focus: render-space point to centre on; toSun: unit vector towards the sun. Snapped to whole texels, so edges do not crawl. */
   update(focus: THREE.Vector3, toSun: THREE.Vector3): void {
     this.toSun.copy(toSun).normalize();

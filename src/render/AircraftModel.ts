@@ -7,6 +7,7 @@ import shadowUrl from '../../data/aircraft/mig29a-exterior/mig29a-shadow.png?url
 import rigJson from '../../data/aircraft/mig29a-exterior/mig29a-rig.json';
 import type { FloatingOrigin } from '../core/FloatingOrigin';
 import { EXTERIOR } from '../data/exterior';
+import { TIMES, type TimeLook } from '../data/timeOfDay';
 import type { ExteriorState } from '../sim/Exterior';
 import type { PoseSnapshot } from '../sim/Simulation';
 import { Afterburner, DragChute, makeGroundShadow } from './exterior/mig29Fx';
@@ -31,6 +32,9 @@ export class AircraftModel {
   private readonly fwd = new Vector3();
   /** Brightness of the picture. The flames have a shader of their own, which does not know the renderer's. */
   brightness = 1;
+  /** Stronger flames and weaker shadows when it is dark. */
+  private flameGain = 1;
+  private shadowGain = 1;
 
   /** `scene`: the loaded mig29a.glb, in the model frame. */
   constructor(scene: Object3D, shadowTexture: Texture) {
@@ -89,6 +93,15 @@ export class AircraftModel {
     }
   }
 
+  /** Matches the time of day what the lights of the scene do not reach. */
+  setTime(t: TimeLook): void {
+    this.flameGain = t.flame;
+    // The soft shadow of Low is as dark as the light that makes it is strong against the rest.
+    const direct = (l: TimeLook): number => (l.light.shadow * l.light.intensity * Math.max(0, l.toLight.y)) / (l.light.intensity * Math.max(0, l.toLight.y) + l.hemisphere.intensity + l.ambient.intensity);
+    this.shadowGain = t === TIMES.day ? 1 : direct(t) / direct(TIMES.day);
+    this.chute.setLight(t === TIMES.day ? 1 : (t.light.intensity * 0.5 + t.hemisphere.intensity) / (TIMES.day.light.intensity * 0.5 + TIMES.day.hemisphere.intensity));
+  }
+
   show(v: boolean): void {
     this.group.visible = v;
     this.shadow.visible = v;
@@ -99,8 +112,8 @@ export class AircraftModel {
     Object.assign(this.rig.state, s);
     this.rig.update();
     if (s.canopyOn < 1) for (const b of this.canopyBones) b.matrix.makeScale(0, 0, 0); // separated in flight
-    this.flames[0].set(s.flameL, time, this.brightness);
-    this.flames[1].set(s.flameR, time, this.brightness);
+    this.flames[0].set(s.flameL, time, this.brightness * this.flameGain);
+    this.flames[1].set(s.flameR, time, this.brightness * this.flameGain);
     this.chute.set(s.chute, time);
   }
 
@@ -118,7 +131,7 @@ export class AircraftModel {
     this.fwd.set(0, 0, -1).applyQuaternion(pose.orientation);
     this.shadow.rotation.y = -Math.atan2(this.fwd.x, -this.fwd.z);
     const k = Math.min(1, Math.max(0, 1 - height / d.fadeHeight));
-    this.shadowMaterial.opacity = d.opacity * k;
+    this.shadowMaterial.opacity = d.opacity * k * this.shadowGain;
     this.shadow.visible = this.group.visible && k > 0;
   }
 }

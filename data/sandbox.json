@@ -1,5 +1,5 @@
 {
-  "_about": "Choices of the Sandbox screen. The start options themselves are in the map file. An entry with \"available\": false is shown greyed out; M4.5 switches the times of day and the weather on.",
+  "_about": "Choices of the Sandbox screen. The start options themselves are in the map file, the times of day in time-of-day.json. An entry with \"available\": false is shown greyed out; M4.5b switches the weather on.",
   "unavailableHint": "Available later",
   "default": { "start": "cold", "time": "day", "weather": "clear" },
   "start": [
@@ -9,10 +9,10 @@
     { "id": "airborne", "label": "Airborne", "hint": "12 km out on the approach to runway 07", "available": true }
   ],
   "time": [
-    { "id": "dawn", "label": "Dawn", "available": false },
+    { "id": "dawn", "label": "Dawn", "available": true },
     { "id": "day", "label": "Day", "available": true },
-    { "id": "dusk", "label": "Dusk", "available": false },
-    { "id": "night", "label": "Night", "available": false }
+    { "id": "dusk", "label": "Dusk", "available": true },
+    { "id": "night", "label": "Night", "available": true }
   ],
   "weather": [
     { "id": "clear", "label": "Clear", "available": true },

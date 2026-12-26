@@ -63,6 +63,8 @@ export class Hud {
   private readonly d = new Vector3();
   private readonly r = new Vector3();
   visible = true;
+  /** Strength of the symbols, 1 = by day. Messages and the overlay stay as they are. */
+  level = 1;
   /** Layout size: 720 lines, as wide as the picture's shape needs. */
   width = 0;
   height = 720;
@@ -113,6 +115,7 @@ export class Hud {
     const visible = o.symbology && aw > 40 && ah > 40 && ax < W && ay < H && ax + aw > 0 && ay + ah > 0;
     if (visible) {
       g.save();
+      g.globalAlpha = this.level;
       if (o.clip) {
         g.beginPath();
         o.clip.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));

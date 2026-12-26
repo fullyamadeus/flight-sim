@@ -1,7 +1,8 @@
 import { AmbientLight, CustomToneMapping, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, ShaderChunk, Vector3, WebGLRenderer } from 'three';
 import { renderSize, type GraphicsPreset } from '../Graphics';
 import { FloatingOrigin } from '../core/FloatingOrigin';
-import { Atmosphere, clearDay } from '../world/Atmosphere';
+import { TIMES, type TimeLook, type TimeOfDay } from '../data/timeOfDay';
+import { Atmosphere } from '../world/Atmosphere';
 import { Landscape, type FileUrl } from '../world/Landscape';
 import type { Terrain } from '../world/Terrain';
 import { AIRFIELD_ELEVATION } from '../world/heightfield';
@@ -10,6 +11,7 @@ import { MIG29A } from '../data/aircraft';
 import { AirfieldCollision } from '../sim/AirfieldCollision';
 import type { CrewState } from '../sim/standCrew';
 import { Airfield, type AircraftPoints } from './airfield/Airfield';
+import { applyLights } from './lights';
 import { SunShadow } from './SunShadow';
 
 /**
@@ -23,8 +25,6 @@ ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.re
 /** Shaders work in linear light, the slider in what the eye sees. */
 const EXPOSURE_GAMMA = 2.2;
 
-/** Direction to the sun: south-west, about 40° above the horizon. */
-export const SUN = new Vector3(-0.45, 0.64, 0.62).normalize();
 /** Where the airfield's own frame sits in the world. */
 const AIRFIELD_AT = new Vector3(MAP.airfield.position[0], AIRFIELD_ELEVATION, MAP.airfield.position[1]);
 /** What the chase camera stays out of: buildings, and whole shelters, the open ones too. */
@@ -58,9 +58,14 @@ export class World {
   height = 0;
   /** Medium and High only. */
   readonly sunShadow: SunShadow | null;
+  private readonly sun = new DirectionalLight();
+  private readonly fill = new HemisphereLight();
+  private readonly ambient = new AmbientLight();
+  /** The time of day shown. */
+  look: TimeLook = TIMES.day;
   readonly origin = new FloatingOrigin(2000);
   readonly atmosphere: Atmosphere;
-  private landscape!: Landscape;
+  private landscape: Landscape | null = null;
   private airfield: Airfield | null = null;
   /** What the ground crew has done; the airfield shows it. */
   readonly crew: CrewState = { chocksIn: false, groundPower: false, ladder: false };
@@ -78,14 +83,29 @@ export class World {
     const view = preset.landscape.viewDistance_m;
     this.camera.far = view * 1.15;
     this.camera.updateProjectionMatrix();
-    this.atmosphere = new Atmosphere(clearDay(SUN), view);
+    this.atmosphere = new Atmosphere(this.look, view, preset.lights.stars);
     this.scene.fog = this.atmosphere.fog;
-    // Sun and sky/ground fill.
-    const sun = new DirectionalLight(0xfff4e6, 2.4);
-    sun.position.copy(SUN);
-    this.scene.add(sun, sun.target, new HemisphereLight(0xbfd2e6, 0x4a4a3c, 0.9), new AmbientLight(0xffffff, 0.15));
-    this.sunShadow = preset.shadows ? new SunShadow(sun, preset.shadows, this.renderer) : null;
-    this.scene.add(this.atmosphere.sky);
+    this.scene.add(this.sun, this.sun.target, this.fill, this.ambient);
+    this.sunShadow = preset.shadows ? new SunShadow(this.sun, preset.shadows, this.renderer) : null;
+    this.scene.add(this.atmosphere.sky, this.atmosphere.stars);
+    this.setTime('day');
+  }
+
+  /** Changes the light at once. Only values change, never the number of lights or shadows: nothing is compiled. */
+  setTime(time: TimeOfDay): void {
+    const t = (this.look = TIMES[time]);
+    applyLights(t, this.sun, this.fill, this.ambient);
+    this.sun.position.copy(t.toLight);
+    this.sunShadow?.setStrength(t.light.shadow);
+    this.atmosphere.set(t);
+    this.stillShadows(this.still);
+  }
+
+  private still = false;
+  /** `on`: the shadow map is drawn on demand, not every frame (menu). Never where the time has no shadows. */
+  stillShadows(on: boolean): void {
+    this.still = on;
+    this.renderer.shadowMap.autoUpdate = !on && this.look.light.shadow > 0;
   }
 
   /** Is this world point inside a building or shelter? Masts and vehicles do not count: they hide little. */
@@ -102,7 +122,7 @@ export class World {
   }
 
   get terrain(): Terrain {
-    return this.landscape.terrain;
+    return this.landscape!.terrain;
   }
 
   /** Loads the map at the quality of the preset. The heights must be loaded before. */
@@ -145,8 +165,8 @@ export class World {
       this.origin.toLocal(AIRFIELD_AT, this.airfield.group.position);
       this.airfield.update(this.fieldCamera.subVectors(cameraWorld, AIRFIELD_AT), this.crew);
     }
-    this.atmosphere.update(cameraWorld.y, this.camera.position);
-    this.landscape.update(cameraWorld, this.origin, time, jump);
+    this.atmosphere.update(cameraWorld.y, this.camera.position, this.height);
+    this.landscape!.update(cameraWorld, this.origin, time, jump);
   }
 
   gpuName(): string {

@@ -1,5 +1,4 @@
 import type { World } from '../render/World';
-import { SUN } from '../render/World';
 import type { AircraftModel } from '../render/AircraftModel';
 import { exteriorRest } from '../sim/Exterior';
 import type { PoseSnapshot, Simulation } from '../sim/Simulation';
@@ -18,5 +17,5 @@ export function drawAircraft(world: World, model: AircraftModel, sim: Simulation
     const ground = sim.ground.surface(under.x, under.z).height;
     model.updateShadow(pose, ground, pose.position.y + sim.data.gear.left[1] - ground, world.origin);
   }
-  world.sunShadow?.update(model.group.position, SUN);
+  world.sunShadow?.update(model.group.position, world.look.toLight);
 }

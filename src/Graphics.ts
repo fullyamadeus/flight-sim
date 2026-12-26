@@ -12,7 +12,9 @@ export interface TerrainQuality {
   /** A terrain square is split while it is closer than this many times its size. */
   splitFactor: number;
   /** Two layers of moving waves instead of one; sun glitter on the sea. */
-  waves: boolean; glitter: boolean; anisotropy: number;
+  waves: boolean; glitter: boolean;
+  /** Glitter of a low sun and of the moon as well, where `glitter` is off. */
+  lowSunGlint: boolean; anisotropy: number;
 }
 export interface ScatterQuality { treeCell_m: number; treeRadius_m: number; treesPerCell: number; houseRadius_m: number; housesPerCell: number }
 export interface LandscapeQuality { viewDistance_m: number; roadRadius_m: number; terrain: Omit<TerrainQuality, 'anisotropy'>; scatter: ScatterQuality }
@@ -22,6 +24,8 @@ export interface GraphicsPreset {
   shadows: ShadowQuality | null;
   airfield: AirfieldQuality;
   landscape: LandscapeQuality;
+  /** Stars in the sky; lights of towns and villages on the whole map. */
+  lights: { stars: number; townLights: number };
   budget: { triangles: number; drawCalls: number; airfieldTriangles: number; airfieldDrawCalls: number; landscapeTriangles: number; landscapeDrawCalls: number };
 }
 export const PRESET_NAMES: readonly PresetName[] = ['low', 'medium', 'high'];

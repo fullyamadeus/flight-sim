@@ -31,7 +31,8 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
 | M4.4 Baltic map | Done; accepted by the user |
 | M4.4b Main menu | Done; accepted by the user |
-| M4.5 Weather and time of day | Next, before M5; not started |
+| M4.5a Time of day and lights | Next; not started |
+| M4.5b Weather | After M4.5a, before M5; not started |
 | M5 to M7 | Not started |
 
 Nothing is open for the user.
@@ -239,7 +240,7 @@ Known limits of M3
 Goal: the MiG-29A looks and sounds right, at a realistic Damgarten, on a real
 Baltic map.
 
-Eight steps in priority order. Each is its own prompt, and ends with passing
+Nine steps in priority order. Each is its own prompt, and ends with passing
 tests, a play check by the user, fps on the target laptop in the log, and a
 commit. All existing flight and cold-start tests must keep passing.
 
@@ -726,7 +727,7 @@ Known limits
 - On High a few trees stand at the foot of the chalk cliffs, at the water's edge.
 - Single long frames in the cockpit, known from M4.3, are still there.
 
-M4.4b follows directly, then M4.5, both before M5.
+M4.4b follows directly, then M4.5a and M4.5b, all before M5.
 
 ### M4.4b — Main menu ☑
 
@@ -855,29 +856,79 @@ Known limits
 - After resuming, some browsers refuse to capture the mouse for about a second; a click
   in the view does it.
 
-### M4.5 — Extras: weather and time of day ☐
+### M4.5 — Extras: time of day and weather ☐
 
-Done after M4.4b and before M5 (user's decision). Clouds and rain are the
-largest risk to the frame rate on Low, so they get their own tests. Sky and haze
-come from `Atmosphere`; town positions for the night lights are in the land cover.
-If time is short, build night, cloud and rain first.
+Done after M4.4b and before M5 (user's decision), in two steps with a prompt each:
+M4.5a is mostly drawing; M4.5b carries the fps risk and changes the physics. "M4.5"
+elsewhere in this plan means both. Sky and haze come from `Atmosphere`; town positions
+for the night lights are in the land cover. The choice holds for the whole flight and
+the whole map.
 
-- Switches on the time and weather choices of the Sandbox screen (M4.4b). The aircraft
-  view behind the menu shows the choice at once.
-- Four times of day: dawn, day, dusk, night. Night: runway, city and aircraft lights as cheap emissive
-  sprites; cockpit lighting (inert in M3); landing light.
-- Presets: clear, scattered cloud, overcast, rain, storm. Wind, gusts,
-  turbulence, visibility, lightning, rain sound.
-- Rain on the canopy, wet runway with longer braking distance.
-- Each weather effect has its own quality on Low, Medium and High (M4.3 presets);
-  reflections on Medium and above.
-- First-run detection of the best preset. Warn if hardware acceleration is off.
+### M4.5a — Time of day and lights ☐
+
+This section is the specification.
+
+Time of day
+- Switches on dawn, day, dusk and night in the Sandbox (M4.4b). The aircraft view
+  behind the menu shows the choice at once.
+- Day stays exactly as it is today.
+- Dawn: sun just above the eastern horizon. Dusk: sun just set, lights on. Night:
+  stars and a moon bright enough to make out coast, horizon and runway surroundings.
+
+Lights
+- Airfield: the fixtures of M4.3 are lit at dawn, dusk and night. Light pools on the
+  apron, some lit windows.
+- Towns and villages: lights from the land cover, visible from far away.
+- Aircraft: position lights, landing and taxi light, both working from the cockpit.
+- Cockpit: panel glow and flood lamps with their knobs, fed by the electrical system.
+  A cold start at night must be possible: with the power off, the first switches can
+  still be found.
+
+Finding the airfield
+- The cockpit's direction needle and distance readout lead to Damgarten, from the M4.3
+  beacon data. No tuning and no glide path. Needed because ground control only comes in
+  M5 and the radios are inert.
+
+Other
+- A warning if the browser runs without hardware acceleration.
 
 Acceptance
-- Tests: wet stopping distance longer than dry; crosswind landing possible; calm
+- Tests: a scripted flight gives identical results at all four times of day; Day on
+  every preset gives the same picture as before; lights follow their switches and the
+  electrical supply; needle and distance agree with the true position.
+- Budgets of every preset are kept. At least 24 fps on Low at night.
+- The user makes a cold start at night, flies away, finds the airfield by the needle and
+  lands, and accepts the look of all four times.
+
+### M4.5b — Weather ☐
+
+Specified in detail after M4.5a, with its fps figures. Agreed with the user:
+
+| | Wind, gusts | Cloud base to top | Visibility | Character |
+|---|---|---|---|---|
+| Clear | none | none | as today | flies exactly as today |
+| Scattered cloud | 4 m/s | 1,500-2,500 m | 30 km | easy |
+| Overcast | 5 m/s | 800-3,000 m | 12 km | easy, needs instruments in cloud |
+| Rain | 8, 10 m/s | 500-5,000 m | 5 km | moderate crosswind, landable with practice |
+| Storm | 14, 20 m/s | 300-9,000 m | 2 km | really difficult |
+
+All figures ESTIMATED. The wind blows about 40° off runway 07, always with a headwind
+part, because the menu has no start on runway 25.
+
+- Clouds have a top: the player climbs through them into clear sky.
+- Under cloud the night is nearly black; the moon helps only when it is clear.
+- Turbulence, lightning and thunder, rain sound, rain on the canopy, wet runway with
+  longer braking distance.
+- Each effect has its own quality on Low, Medium and High; reflections on Medium and
+  above.
+- One picture of each of the 20 combinations of time and weather, for the user to judge
+  before the final work on fps.
+
+Acceptance
+- Tests: wet stopping distance longer than dry; crosswind landing possible; clear
   weather gives the same flight results as before.
-- The user lands at night in rain with at least 24 fps on Low.
-- The user has run High on a stronger PC and recorded the result in the log.
+- The user lands at night in rain with at least 24 fps on Low. High may fall below 24 in
+  bad weather on the target laptop; the user then plays on Medium or Low.
 
 ### Playing on another PC
 
@@ -960,6 +1011,8 @@ Acceptance
 - Visual, sound and flight-feel fixes from play notes.
 - Loading time and download size kept small for café use.
 - Benchmark on every preset; credits, sources and controls documented.
+- High tested on a stronger PC, with the result in the log; first-run detection of the
+  best preset. (Both moved here from M4.5.)
 
 ---
 
@@ -1050,6 +1103,11 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-26 | Aircraft page in English, blueprint labels in Russian | User's choice; the Russian is decoration only. |
 | 2026-12-26 | Blueprint drawn from our own exterior model | Matches the aircraft in the game; no licence question. |
 | 2026-12-26 | Close-ups in the menu may cost more than the chase view | User's choice: closeness and full resolution matter more than equal cost in the menu. |
+| 2026-12-26 | M4.5 split into M4.5a (time of day, lights) and M4.5b (weather) | User agreed: faults are easier to place, and weather is specified with the night's fps figures known. |
+| 2026-12-26 | Direction needle and distance to Damgarten, without tuning | User agreed: without ground control and radios the airfield could not be found at night or in cloud. |
+| 2026-12-26 | High may fall below 24 fps in bad weather on the target laptop | User agreed: High is not cut back for a laptop it is not meant for. |
+| 2026-12-26 | Clear is calm, rain is landable with practice, storm is really difficult | User agreed; clear weather also keeps earlier flight results comparable. |
+| 2026-12-26 | Test on a stronger PC and first-run detection moved from M4.5 to M7 | User agreed: neither is needed for the weather, and the first would keep M4.5 open. |
 
 ## Log
 
@@ -1157,3 +1215,4 @@ Start only after M7, one at a time, each with its own plan.
   tests and the build pass. The menu appears about 0.5 s sooner than the old game did.
   Close-ups in the menu cost more than the chase view. Not yet played by the user.
 - 2026-12-26 — M4.4b tested in play and accepted by the user; M4.4 is complete. M4.5 is next.
+- 2026-12-26 — M4.5 discussed with the user and split into M4.5a and M4.5b.

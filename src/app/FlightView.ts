@@ -9,7 +9,7 @@ import { CockpitModel, EYE } from '../render/cockpit/CockpitModel';
 import type { Spot } from '../render/cockpit/spots';
 import { Hud, HudData } from '../render/Hud';
 import type { AircraftModel } from '../render/AircraftModel';
-import { SUN, type World } from '../render/World';
+import type { World } from '../render/World';
 import type { Settings } from '../settings';
 import type { PoseSnapshot } from '../sim/Simulation';
 import type { Listener } from '../sim/Sound';
@@ -109,6 +109,13 @@ export class FlightView {
     this.info = false;
     this.restarted();
     this.active = true;
+  }
+
+  /** The time of day of the world was changed. */
+  setTime(): void {
+    const { world, cockpit } = this.parts;
+    cockpit.setTime(world.look);
+    this.hud.level = world.look.hud;
   }
 
   /** The flight began again: nothing said or shown before counts. The camera mode stays. */
@@ -335,7 +342,7 @@ export class FlightView {
     world.camera.quaternion.copy(rig.orientation);
     if (inCockpit) {
       model.show(false);
-      world.sunShadow?.update(world.camera.position, SUN);
+      world.sunShadow?.update(world.camera.position, world.look.toLight);
     } else drawAircraft(world, model, sim, pose, alpha);
 
     const r = world.renderer;
@@ -348,7 +355,7 @@ export class FlightView {
       cam.updateProjectionMatrix();
       cam.quaternion.copy(rig.head);
       cam.updateMatrixWorld();
-      this.sunBody.copy(SUN).applyQuaternion(this.inv.copy(pose.orientation).invert());
+      this.sunBody.copy(world.look.toLight).applyQuaternion(this.inv.copy(pose.orientation).invert());
       cockpit.update(sim, this.sunBody, now / 1000, dt);
       r.autoClear = false;
       r.clearDepth();

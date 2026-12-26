@@ -3,6 +3,7 @@ import { FlightSession, SIM_DT } from '../src/app/FlightSession';
 import { CHOICES, DEFAULT_OPTIONS, choose, loadOptions, optionsFromAddress, saveOptions, type FlightOptions, type OptionGroup } from '../src/app/sandbox';
 import { MIG29A } from '../src/data/aircraft';
 import { MAP } from '../src/data/map';
+import type { TimeOfDay } from '../src/data/timeOfDay';
 import { Instruments } from '../src/render/cockpit/instruments';
 import { Simulation, type StartKind } from '../src/sim/Simulation';
 import { PageStack } from '../src/ui/menu/PageStack';
@@ -27,13 +28,36 @@ describe('starts from the menu', () => {
     expect(rounded(snapshot(s.sim))).toEqual(before[start].after10s);
   });
 
-  it('does not depend on time of day and weather yet', () => {
+  it('does not depend on the weather yet', () => {
     const [a, b] = [session(), session()];
     a.begin(options('runway'));
-    b.begin({ start: 'runway', time: 'night', weather: 'storm' });
+    b.begin({ start: 'runway', time: 'day', weather: 'storm' });
     fly(a, 2);
     fly(b, 2);
     expect(snapshot(b.sim)).toEqual(snapshot(a.sim));
+  });
+
+  it('a scripted flight gives identical results at all four times of day, with the same switch positions', () => {
+    const run = (time: TimeOfDay) => {
+      const s = session();
+      s.begin({ ...options('runway'), time });
+      const { sw } = s.sim.aircraft.sys;
+      for (const [id, v] of Object.entries({ instLights: 0.5, floodLights: 0.2, panelLights: 0.5, navLights: 1, landLights: 2 })) sw.pos[id] = v;
+      s.sim.aircraft.sys.events.clear();
+      s.keyboard.keyDown('KeyR');
+      fly(s, 3);
+      s.keyboard.keyUp('KeyR');
+      fly(s, 14);
+      s.keyboard.keyDown('KeyS');
+      fly(s, 3);
+      s.keyboard.keyUp('KeyS');
+      s.keyboard.keyDown('KeyD');
+      fly(s, 5);
+      return snapshot(s.sim);
+    };
+    const day = run('day');
+    expect(Number(day['time'])).toBeCloseTo(25, 5);
+    for (const t of ['dawn', 'dusk', 'night'] as const) expect(run(t), t).toEqual(day);
   });
 });
 
@@ -109,10 +133,10 @@ describe('back to the menu', () => {
 describe('sandbox choices', () => {
   const store = (o: Record<string, string> = {}) => ({ getItem: (k: string) => o[k] ?? null, setItem: (k: string, v: string) => void (o[k] = v) });
 
-  it('only day and clear can be chosen for now, and every start', () => {
+  it('every start and time of day can be chosen, and only clear weather for now', () => {
     const open = (g: OptionGroup) => CHOICES[g].filter((c) => c.available).map((c) => c.id);
     expect(open('start')).toEqual(STARTS);
-    expect(open('time')).toEqual(['day']);
+    expect(open('time')).toEqual(['dawn', 'day', 'dusk', 'night']);
     expect(open('weather')).toEqual(['clear']);
     expect(CHOICES.time).toHaveLength(4);
     expect(CHOICES.weather).toHaveLength(5);
@@ -131,7 +155,8 @@ describe('sandbox choices', () => {
     const s = store();
     saveOptions(options('airborne'), s);
     expect(loadOptions(s)).toEqual(options('airborne'));
-    expect(loadOptions(store({ 'mig29.start': 'orbit', 'mig29.time': 'night', 'mig29.weather': '' }))).toEqual(DEFAULT_OPTIONS);
+    expect(loadOptions(store({ 'mig29.start': 'orbit', 'mig29.time': 'noon', 'mig29.weather': 'storm' }))).toEqual(DEFAULT_OPTIONS);
+    expect(loadOptions(store({ 'mig29.time': 'night' })).time).toBe('night');
     expect(loadOptions({ getItem: () => { throw new Error('blocked'); } })).toEqual(DEFAULT_OPTIONS);
     // The key of the old menu.
     expect(loadOptions(store({ 'mig29.start': 'runway' })).start).toBe('runway');
@@ -141,6 +166,8 @@ describe('sandbox choices', () => {
     expect(optionsFromAddress('?start=runway')).toEqual(options('runway'));
     expect(optionsFromAddress('?start=moon')).toBeNull();
     expect(optionsFromAddress('')).toBeNull();
+    expect(optionsFromAddress('?start=runway&time=dusk')).toEqual({ ...options('runway'), time: 'dusk' });
+    expect(optionsFromAddress('?start=runway&time=noon')).toEqual(options('runway'));
   });
 });
 

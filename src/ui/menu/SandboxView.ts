@@ -3,8 +3,8 @@ import { button, element } from './MenuShell';
 
 const TITLES: Record<OptionGroup, string> = { start: 'Start', time: 'Time of day', weather: 'Weather' };
 
-/** The Sandbox screen: one choice in each of three groups, and Fly. */
-export function sandboxView(initial: FlightOptions, onFly: (o: FlightOptions) => void): HTMLElement {
+/** The Sandbox screen: one choice in each of three groups, and Fly. `onChange`: a choice was made, but not yet flown. */
+export function sandboxView(initial: FlightOptions, onFly: (o: FlightOptions) => void, onChange: (o: FlightOptions) => void = () => {}): HTMLElement {
   let options = initial;
   const root = element('div', 'sandbox');
   root.dataset.entries = '';
@@ -18,6 +18,7 @@ export function sandboxView(initial: FlightOptions, onFly: (o: FlightOptions) =>
         () => {
           options = choose(options, group, c.id);
           show();
+          onChange(options);
         },
         { hint: c.available ? c.hint : UNAVAILABLE_HINT, disabled: !c.available },
       );

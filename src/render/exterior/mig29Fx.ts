@@ -50,6 +50,7 @@ export class Afterburner extends Mesh<BufferGeometry, ShaderMaterial> {
 
 /** Cross-shaped brake chute with lines (two draw calls). Shape and size ESTIMATED. */
 export class DragChute extends Group {
+  private readonly lines = new LineBasicMaterial({ color: 0x55534c });
   constructor() {
     super();
     const N = 6, W = 0.75, L = 2.35, R = 2.6, D = 7;            // arm half width, half length, dome radius, line length
@@ -66,9 +67,11 @@ export class DragChute extends Group {
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals();
     this.add(new Mesh(g, new MeshLambertMaterial({ color: 0xc9c4b2, side: DoubleSide })));
     const lg = new BufferGeometry(); lg.setAttribute('position', new BufferAttribute(new Float32Array(lines), 3));
-    this.add(new LineSegments(lg, new LineBasicMaterial({ color: 0x55534c })));
+    this.add(new LineSegments(lg, this.lines));
     this.position.fromArray(CHUTE_POINT as unknown as number[]); this.visible = false;
   }
+  /** The lines have no shading of their own: 1 = daylight. */
+  setLight(k: number): void { this.lines.color.setHex(0x55534c).multiplyScalar(k); }
   /** open 0..1; time in s gives a slight sway. */
   set(open: number, time: number): void {
     this.visible = open > 0.01;

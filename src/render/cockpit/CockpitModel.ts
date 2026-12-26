@@ -1,12 +1,14 @@
 import {
   AmbientLight, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SpotLight, Vector3,
-  type Box3, type Object3D, type Texture, type WebGLRenderer,
+  type Box3, type MeshBasicMaterial, type Object3D, type Texture, type WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import glbUrl from '../../../data/aircraft/mig29a-cockpit/mig29a-cockpit.glb?url';
 import rigJson from '../../../data/aircraft/mig29a-cockpit/cockpit-rig.json';
 import { COCKPIT, type ControlDef } from '../../data/cockpit';
 import type { Simulation } from '../../sim/Simulation';
+import { TIMES, type TimeLook } from '../../data/timeOfDay';
+import { applyLights } from '../lights';
 import { CockpitDisplays } from './displays';
 import { Instruments, litLamps } from './instruments';
 import { Occluder, Picker } from './Picker';
@@ -74,7 +76,11 @@ export class CockpitModel {
   readonly picker: Picker;
   /** HUD glass, for clipping the symbology: top left, top right, bottom right, bottom left. */
   readonly hudCorners = [[-0.092, 1.134, -3.848], [0.092, 1.134, -3.848], [0.092, 0.946, -4.049], [-0.092, 0.946, -4.049]].map((p) => new Vector3(...p));
-  private readonly sun = new DirectionalLight(0xfff4e6, 2.4);
+  private readonly sun = new DirectionalLight();
+  private readonly fill = new HemisphereLight();
+  private readonly ambient = new AmbientLight();
+  private readonly lampMaterials: MeshBasicMaterial[] = [];
+  private look: TimeLook = TIMES.day;
   private readonly flood: SpotLight[];
   private floodOn = false;
   private readonly instruments = new Instruments();
@@ -92,7 +98,8 @@ export class CockpitModel {
     this.camera = new PerspectiveCamera(fov, aspect, 0.03, 10);
     this.camera.position.copy(EYE);
     // The same light as outside; the shading of the corners is in the vertex colours.
-    this.scene.add(this.camera, root, this.sun, this.sun.target, new HemisphereLight(0xbfd2e6, 0x4a4a3c, 0.9), new AmbientLight(0xffffff, 0.15));
+    this.scene.add(this.camera, root, this.sun, this.sun.target, this.fill, this.ambient);
+    applyLights(this.look, this.sun, this.fill, this.ambient);
 
     let panel: MeshStandardMaterial | null = null;
     root.traverse((o) => {
@@ -101,6 +108,7 @@ export class CockpitModel {
       if (m.name === 'ext1') m.map = skins.get('fuselage') ?? null;
       if (m.name === 'ext2') m.map = skins.get('wings') ?? null;
       if (m.name === 'panel') panel = m;
+      if (m.name === 'lamp') this.lampMaterials.push(m as unknown as MeshBasicMaterial);
       if (m.map) m.map.anisotropy = ANISOTROPY;
     });
     this.panel = panel as MeshStandardMaterial | null;
@@ -111,7 +119,10 @@ export class CockpitModel {
     this.spots = new Spots(this.rig, COCKPIT_RIG, lamps);
     this.picker = new Picker(this.spots, new Occluder(root, EYE));
     this.displays = displays ? new CockpitDisplays(lamps) : null;
-    if (this.displays) this.scene.add(this.displays.group);
+    if (this.displays) {
+      this.scene.add(this.displays.group);
+      this.lampMaterials.push(this.displays.glowMaterial);
+    }
 
     this.movers = COCKPIT.controls.flatMap((def) => {
       const channel = channelOf(def);
@@ -134,6 +145,14 @@ export class CockpitModel {
   /** Draws once, so that shaders and textures are ready before the first real frame. */
   warmUp(renderer: WebGLRenderer): void {
     renderer.render(this.scene, this.camera);
+  }
+
+  /** The light of the time of day. Values only, so nothing is compiled. */
+  setTime(t: TimeLook): void {
+    this.look = t;
+    applyLights(t, this.sun, this.fill, this.ambient);
+    this.ambient.intensity += t.cockpitFill;
+    for (const m of this.lampMaterials) m.color.setScalar(t.warningLamps);
   }
 
   get stickVisible(): boolean {
