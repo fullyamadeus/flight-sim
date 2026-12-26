@@ -6,7 +6,7 @@
  */
 import { Keyboard } from '../../src/input/Keyboard';
 import { PilotInput, neutralFrame } from '../../src/input/PilotInput';
-import { CHECKLIST, Checklist, actionValue, holds, type ProbeRoot, type StepAction, type StepDef } from '../../src/sim/Checklist';
+import { CHECKLIST, Checklist, actionValue, holds, type ChecklistData, type ProbeRoot, type StepAction, type StepDef } from '../../src/sim/Checklist';
 import { Simulation } from '../../src/sim/Simulation';
 import { MIG29A } from '../../src/data/aircraft';
 import { MAP } from '../../src/data/map';
@@ -25,11 +25,12 @@ export class ProcedurePilot {
   readonly input = new PilotInput(this.kb);
   readonly frame = neutralFrame();
   readonly sim: Simulation;
-  readonly list = new Checklist();
+  readonly list: Checklist;
   /** Sampled every step for test assertions. */
   onStep: ((p: ProcedurePilot) => void) | null = null;
 
-  constructor(start: 'cold' | 'apron' | 'runway' = 'cold') {
+  constructor(start: 'cold' | 'apron' | 'runway' = 'cold', steps: ChecklistData = CHECKLIST) {
+    this.list = new Checklist(steps);
     this.sim = new Simulation(MIG29A, MAP, heightAt, start);
   }
 
@@ -118,7 +119,7 @@ export class ProcedurePilot {
   /** Runs every step of the given phases in order; stops at the first step that does not complete. */
   runPhases(phases: readonly string[]): StepResult[] {
     const out: StepResult[] = [];
-    for (const s of CHECKLIST.steps) {
+    for (const s of this.list.data.steps) {
       if (!phases.includes(s.phase)) continue;
       const r = this.doStep(s);
       out.push(r);

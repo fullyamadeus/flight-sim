@@ -144,6 +144,7 @@ export class Aircraft {
     if (c.chute) sw.tap('chute');
     if (c.canopy) sw.set('canopy', sw.get('canopy') === 2 ? 0 : 2);
     if (c.lights) sw.set('landLights', (sw.get('landLights') + 1) % 3);
+    if (c.navLights) sw.set('navLights', sw.on('navLights') ? 0 : 1);
   }
 
   /** Stick-to-stabilator gearing 0..1 (stands in for the ARU): falls with q, compensated for Mach. */

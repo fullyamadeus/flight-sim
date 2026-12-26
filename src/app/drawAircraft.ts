@@ -2,6 +2,7 @@ import type { World } from '../render/World';
 import type { AircraftModel } from '../render/AircraftModel';
 import { exteriorRest } from '../sim/Exterior';
 import type { PoseSnapshot, Simulation } from '../sim/Simulation';
+import { outsideLights } from '../sim/lights';
 
 const state = exteriorRest();
 
@@ -11,6 +12,9 @@ export function drawAircraft(world: World, model: AircraftModel, sim: Simulation
   model.group.quaternion.copy(pose.orientation);
   model.show(true);
   model.setFlood(world.floodAt(pose.position), world.camera.quaternion);
+  const l = outsideLights(sim.aircraft, sim.time), { exterior } = world;
+  exterior.setBeam(l, model.group.position, pose.orientation);
+  exterior.setLamps(l, model.group.position, pose.orientation, world.camera, world.atmosphere.fog.density, world.height, world.look.lamps > 0 ? 1 : 0.5);
   model.update(sim.exterior.interpolate(alpha, state), sim.time);
   if (world.sunShadow) model.shadow.visible = false;
   else {

@@ -1,0 +1,14 @@
+{
+  "_about": "What dusk and night add to a flight. 'starts': switch positions of the three starts with running engines, as a pilot would have them (ESTIMATED); a cold start has everything off. 'steps': extra checklist steps, each placed after the step named in 'after'. The order is ESTIMATED from general practice; the Russian text is our own wording, not checked by a Russian speaker.",
+  "starts": {
+    "apron": { "instLights": 0.7, "floodLights": 0.3, "panelLights": 0.5, "navLights": 1, "landLights": 0 },
+    "runway": { "instLights": 0.7, "floodLights": 0.3, "panelLights": 0.5, "navLights": 1, "landLights": 2 },
+    "airborne": { "instLights": 0.7, "floodLights": 0.3, "panelLights": 0.5, "navLights": 1, "landLights": 0 }
+  },
+  "steps": [
+    { "after": "volts", "id": "nightInstLights", "phase": "prep", "ref": "ESTIMATED", "control": "instLights", "ru": "Ночь: ПОДСВ. ПРИБ. — отрегулировать", "en": "Night: INSTRUMENT LIGHTS up until the gauges can be read", "do": [{ "set": ["instLights", 0.5] }], "done": [["sw.instLights", ">=", 0.2]] },
+    { "after": "sysPower", "id": "nightFlood", "phase": "prep", "ref": "ESTIMATED", "control": "floodLights", "ru": "Ночь: ЗАЛИВ. СВЕТ — отрегулировать", "en": "Night: FLOOD LIGHTS up a little for the side panels", "do": [{ "set": ["floodLights", 0.2] }], "done": [["sw.floodLights", ">=", 0.1]] },
+    { "after": "radio", "id": "nightNavLights", "phase": "prep", "ref": "ESTIMATED", "control": "navLights", "ru": "Ночь: АНО — ВКЛ до запуска (N)", "en": "Night: NAV LIGHTS ON before the engines start (N)", "do": [{ "set": ["navLights", 1] }], "done": [["sw.navLights", ">=", 1]] },
+    { "after": "navLights", "id": "nightLandLights", "phase": "afterStart", "ref": "ESTIMATED", "control": "landLights", "ru": "Ночь: ФАРЫ — ПОСАД., проверить; затем РУЛЁЖ. (L)", "en": "Night: LANDING LIGHTS to LANDING, look at the beam, then back to TAXI (L)", "do": [{ "set": ["landLights", 2] }, { "wait": 1 }, { "set": ["landLights", 1] }], "done": [["event", "landLights=2"], ["sw.landLights", "==", 1]] }
+  ]
+}

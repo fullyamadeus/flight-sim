@@ -3,8 +3,10 @@ import raw from '../../data/time-of-day.json';
 
 export type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
 
-/** One time of day as the drawing uses it. The simulation does not read it. */
+/** One time of day as the drawing uses it. The simulation itself does not read it. */
 export interface TimeLook {
+  /** Flights begin with the lights on and the checklist asks for them. The only value here that matters to a flight's start. */
+  dark: boolean;
   /** Unit vector to the sun; at night to the moon. Below the horizon at dusk. */
   toSun: Vector3;
   /** Unit vector to where the directional light comes from: the sun, the moon, at dusk the bright part of the sky. */
@@ -36,6 +38,7 @@ export interface TimeLook {
 }
 
 interface RawTime {
+  dark: boolean;
   sun: { direction?: number[]; elevation_deg?: number; azimuth_deg?: number };
   light: { color: string; intensity: number; shadow: number; elevation_deg?: number };
   hemisphere: { sky: string; ground: string; intensity: number };
@@ -56,6 +59,7 @@ function look(t: RawTime): TimeLook {
   const toSun = direction ? new Vector3().fromArray(direction).normalize() : skyDirection(elevation_deg, azimuth_deg);
   const c = (s: string): Color => new Color(s);
   return {
+    dark: t.dark,
     toSun,
     toLight: t.light.elevation_deg === undefined ? toSun.clone() : skyDirection(t.light.elevation_deg, azimuth_deg),
     light: { ...t.light, color: c(t.light.color) },

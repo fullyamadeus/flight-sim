@@ -20,7 +20,8 @@ ${row('Space', 'Wheel brakes (hold)')}
 ${row('X', 'Brake chute: release; press again to jettison')}
 ${row('End', 'Throttle idle latch: STOP ↔ IDLE (only with the lever at idle)')}
 ${row('O', 'Canopy handle: open → closed → closed and locked')}
-${row('L', 'Landing / taxi lights: off → taxi → landing')}
+${row('L', 'Landing / taxi lights: off → taxi → landing. They sit on the gear legs: dark with the gear up')}
+${row('N', 'Position lights on / off (red left, green right, white tail)')}
 <tr><th colspan="2">Cockpit</th></tr>
 ${row('Mouse', 'Look around. The dot in the centre is the pointer: names and clicks act on the control under it')}
 ${row('Left click', 'Next position, or press a button (held while the mouse button is down)')}

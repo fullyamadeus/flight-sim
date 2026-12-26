@@ -33,6 +33,8 @@ export interface ControlFrame {
   canopy: boolean;
   /** Landing lights: off → taxi → landing → off. */
   lights: boolean;
+  /** Position lights: off → on → off. */
+  navLights: boolean;
 }
 
 export function neutralFrame(): ControlFrame {
@@ -54,6 +56,7 @@ export function neutralFrame(): ControlFrame {
     idleLatch: false,
     canopy: false,
     lights: false,
+    navLights: false,
   };
 }
 
@@ -167,6 +170,7 @@ export class PilotInput {
     out.idleLatch = kb.takePressed('idleLatch');
     out.canopy = kb.takePressed('canopy');
     out.lights = kb.takePressed('lights');
+    out.navLights = kb.takePressed('navLights');
     // Edges for held-type controls are not needed.
     kb.takePressed('brakes');
     kb.takePressed('trimNoseDown');

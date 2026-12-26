@@ -4,7 +4,8 @@ import { FixedStepLoop } from '../core/FixedStepLoop';
 import { ControlClicker } from '../input/ControlClicker';
 import { Keyboard } from '../input/Keyboard';
 import { PilotInput, neutralFrame } from '../input/PilotInput';
-import { Checklist, type ProbeRoot } from '../sim/Checklist';
+import { CHECKLIST, Checklist, NIGHT_CHECKLIST, NIGHT_SWITCHES, type ProbeRoot } from '../sim/Checklist';
+import { TIMES } from '../data/timeOfDay';
 import type { Simulation, StartKind } from '../sim/Simulation';
 import { Sound } from '../sim/Sound';
 import { DEFAULT_OPTIONS, type FlightOptions } from './sandbox';
@@ -47,7 +48,7 @@ export class FlightSession {
   /** Fly. */
   begin(options: FlightOptions): void {
     this.options = { ...options };
-    this.reset(options.start);
+    this.reset(options.start, TIMES[options.time].dark);
     this.flying = true;
   }
 
@@ -80,12 +81,14 @@ export class FlightSession {
     return { sw: aircraft.sys.sw.pos, sys: aircraft.sys, ac: aircraft, sim: this.sim };
   }
 
-  private reset(kind: StartKind): void {
+  /** `dark`: dusk or night; the lights are set as a pilot would have them, and the checklist asks for them. */
+  private reset(kind: StartKind, dark = false): void {
     this.clicker.release();
     this.sim.start(kind);
+    if (dark) Object.assign(this.sim.aircraft.sys.sw.pos, NIGHT_SWITCHES[kind]);
     this.sound.reset(this.sim);
     this.sim.aircraft.sys.sw.onMove = (id, back) => this.onMove(id, back);
-    this.checklist.reset();
+    this.checklist.reset(dark ? NIGHT_CHECKLIST : CHECKLIST);
     const at = CHECKLIST_START[kind];
     if (at === 'takeoff' || at === 'landing') this.checklist.jumpTo(at);
     else if (at) this.checklist.jumpToStep(at);

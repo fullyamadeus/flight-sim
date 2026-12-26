@@ -47,6 +47,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   const session = new FlightSession(new Simulation(MIG29A, MAP, heightAt, 'cold'));
   const { sim } = session;
   const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield(), world.loadLandscape()]);
+  model.group.add(world.exterior.lamps.points);
   world.scene.add(model.group, model.shadow);
 
   // The parked aircraft, as the menu shows it, and what the camera keeps away from.

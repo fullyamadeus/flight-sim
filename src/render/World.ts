@@ -12,6 +12,7 @@ import { AirfieldCollision } from '../sim/AirfieldCollision';
 import type { CrewState } from '../sim/standCrew';
 import { Airfield, type AircraftPoints } from './airfield/Airfield';
 import { applyLights } from './lights';
+import { ExteriorLights } from './exteriorLights';
 import { SunShadow } from './SunShadow';
 
 /**
@@ -61,6 +62,8 @@ export class World {
   private readonly sun = new DirectionalLight();
   private readonly fill = new HemisphereLight();
   private readonly ambient = new AmbientLight();
+  /** Lamps of the aircraft, and the landing light: the only light source besides the sky, always in the scene. */
+  readonly exterior = new ExteriorLights();
   /** The time of day shown. */
   look: TimeLook = TIMES.day;
   readonly origin = new FloatingOrigin(2000);
@@ -85,7 +88,7 @@ export class World {
     this.camera.updateProjectionMatrix();
     this.atmosphere = new Atmosphere(this.look, view, preset.lights.stars);
     this.scene.fog = this.atmosphere.fog;
-    this.scene.add(this.sun, this.sun.target, this.fill, this.ambient);
+    this.scene.add(this.sun, this.sun.target, this.fill, this.ambient, this.exterior.beam, this.exterior.beam.target);
     this.sunShadow = preset.shadows ? new SunShadow(this.sun, preset.shadows, this.renderer) : null;
     this.scene.add(this.atmosphere.sky, this.atmosphere.stars);
     this.setTime('day');
@@ -180,7 +183,7 @@ export class World {
 
   /** Everything that only some times of day show, drawn once with `draw`: its shaders are then ready. */
   warmUp(draw: () => void): void {
-    const all = [this.atmosphere.stars, this.landscape!.towns.points, ...(this.airfield ? [this.airfield.light.lamps.points] : [])];
+    const all = [this.atmosphere.stars, this.exterior.lamps.points, this.landscape!.towns.points, ...(this.airfield ? [this.airfield.light.lamps.points] : [])];
     const seen = all.map((o) => o.visible);
     for (const o of all) o.visible = true;
     draw();

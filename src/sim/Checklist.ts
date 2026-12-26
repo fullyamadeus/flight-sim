@@ -1,4 +1,5 @@
 import raw from '../../data/procedures/mig29a-checklist.json';
+import night from '../../data/procedures/mig29a-night.json';
 import type { Bilingual } from '../data/cockpit';
 
 export type Condition = [string, string, unknown];
@@ -29,6 +30,20 @@ export interface ChecklistData {
 }
 
 export const CHECKLIST = raw as unknown as ChecklistData;
+
+/** The same list with the steps for the lights, for dusk and night. */
+export const NIGHT_CHECKLIST: ChecklistData = (() => {
+  const steps = [...CHECKLIST.steps];
+  for (const { after, ...step } of night.steps as unknown as (StepDef & { after: string })[]) {
+    const i = steps.findIndex((s) => s.id === after);
+    if (i < 0) throw new Error(`night step '${step.id}': no step '${after}'`);
+    steps.splice(i + 1, 0, step);
+  }
+  return { ...CHECKLIST, steps };
+})();
+
+/** Switch positions at dusk and night, by kind of start. A cold start has none: everything is off. */
+export const NIGHT_SWITCHES: Partial<Record<string, Record<string, number>>> = night.starts;
 
 /** What checklist paths are read from. */
 export interface ProbeRoot {
@@ -88,15 +103,17 @@ export function holds(root: ProbeRoot, c: Condition): boolean {
  */
 export class Checklist {
   index = 0;
-  readonly state: ('todo' | 'done' | 'skipped')[];
+  state: ('todo' | 'done' | 'skipped')[];
 
-  constructor(readonly data: ChecklistData = CHECKLIST) {
+  constructor(public data: ChecklistData = CHECKLIST) {
     this.state = data.steps.map(() => 'todo');
   }
 
-  reset(): void {
+  /** Starts again, with another list if given. */
+  reset(data: ChecklistData = this.data): void {
+    this.data = data;
     this.index = 0;
-    this.state.fill('todo');
+    this.state = data.steps.map(() => 'todo');
   }
 
   get current(): StepDef | null {

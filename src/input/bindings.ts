@@ -20,7 +20,8 @@ export type FlightAction =
   | 'trimNoseUp'
   | 'idleLatch'
   | 'canopy'
-  | 'lights';
+  | 'lights'
+  | 'navLights';
 
 export type AppAction =
   | 'camera'
@@ -69,6 +70,7 @@ export const DEFAULT_BINDINGS: Record<string, Action> = {
   End: 'idleLatch',
   KeyO: 'canopy',
   KeyL: 'lights',
+  KeyN: 'navLights',
   KeyK: 'kneeboard',
   Backslash: 'crew',
   KeyI: 'info',

@@ -14,6 +14,8 @@ export interface Lamp {
   /** Shines this way only (x, z of a unit vector); behind it shows `back`, or is dark. */
   axis?: readonly [number, number];
   back?: THREE.Color;
+  /** Cosine of half the angle it shines over; 0 = the half circle. */
+  sector?: number;
 }
 
 export interface LampStyle {
@@ -63,7 +65,7 @@ export class Lamps {
       p.set(l.at, i * 3);
       l.color.toArray(c, i * 3);
       (l.axis ? (l.back ?? dark) : l.color).toArray(b, i * 3);
-      k.set([l.strength, l.size, 0], i * 3);
+      k.set([l.strength, l.size, -(l.sector ?? 0)], i * 3);
       a.set(l.axis ?? [0, 0], i * 2);
     });
     const g = new THREE.BufferGeometry();

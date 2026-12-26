@@ -14,6 +14,7 @@ import type { Settings } from '../settings';
 import type { PoseSnapshot } from '../sim/Simulation';
 import type { Listener } from '../sim/Sound';
 import { standCrew } from '../sim/standCrew';
+import { outsideLights } from '../sim/lights';
 import { DEG } from '../sim/units';
 import { CockpitUI } from '../ui/CockpitUI';
 import { heightAt } from '../world/heightfield';
@@ -77,6 +78,7 @@ export class FlightView {
   private readonly inv = new Quaternion();
   private readonly toCamera = new Vector3();
   private readonly nose = new Vector3();
+  private readonly local = new Vector3();
   private readonly clip: { x: number; y: number }[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }));
 
   constructor(private readonly parts: FlightViewParts) {
@@ -342,6 +344,8 @@ export class FlightView {
     world.camera.quaternion.copy(rig.orientation);
     if (inCockpit) {
       model.show(false);
+      world.exterior.setBeam(outsideLights(sim.aircraft, sim.time), world.origin.toLocal(pose.position, this.local), pose.orientation);
+      cockpit.setSpill(world.floodAt(pose.position).k);
       world.sunShadow?.update(world.camera.position, world.look.toLight);
     } else drawAircraft(world, model, sim, pose, alpha);
 

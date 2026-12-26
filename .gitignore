@@ -1,5 +1,6 @@
 node_modules/
 dist/
+__pycache__/
 .directory
 # Third-party copyrighted manual: local reference only, not redistributable
 docs/*.pdf

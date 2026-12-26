@@ -7,6 +7,7 @@ import glbUrl from '../../../data/aircraft/mig29a-cockpit/mig29a-cockpit.glb?url
 import rigJson from '../../../data/aircraft/mig29a-cockpit/cockpit-rig.json';
 import { COCKPIT, type ControlDef } from '../../data/cockpit';
 import type { Simulation } from '../../sim/Simulation';
+import { cockpitLights } from '../../sim/lights';
 import { TIMES, type TimeLook } from '../../data/timeOfDay';
 import { applyLights } from '../lights';
 import { CockpitDisplays } from './displays';
@@ -25,6 +26,8 @@ const FLOOD: [[number, number, number], [number, number, number]][] = [
   [[0, 0.95, -3.45], [0, 0.6, -4]],
 ];
 const FLOOD_FULL = 0.35;
+/** Light of the stand's flood lights in the cockpit (ESTIMATED). */
+const SPILL = new Color(0xffdcaa).multiplyScalar(0.13);
 /** Glow of the panels with the instrument lighting at full (ESTIMATED). */
 const GLOW = new Color(0.3, 0.26, 0.2);
 
@@ -144,15 +147,26 @@ export class CockpitModel {
 
   /** Draws once, so that shaders and textures are ready before the first real frame. */
   warmUp(renderer: WebGLRenderer): void {
-    renderer.render(this.scene, this.camera);
+    // With the flood lamps and without: each number of lights has its own shaders, and both are kept.
+    for (const level of [1, 0]) {
+      this.setFlood(level);
+      renderer.render(this.scene, this.camera);
+    }
   }
 
   /** The light of the time of day. Values only, so nothing is compiled. */
   setTime(t: TimeLook): void {
     this.look = t;
     applyLights(t, this.sun, this.fill, this.ambient);
-    this.ambient.intensity += t.cockpitFill;
-    for (const m of this.lampMaterials) m.color.setScalar(t.warningLamps);
+    this.setSpill(0);
+  }
+
+  /** Light that falls in from the flood lights of the stand, 0 .. 1, on top of the least light of the time of day. */
+  setSpill(k: number): void {
+    const { ambient, cockpitFill } = this.look;
+    this.ambient.color.copy(ambient.color).multiplyScalar(ambient.intensity + cockpitFill);
+    this.ambient.color.r += SPILL.r * k; this.ambient.color.g += SPILL.g * k; this.ambient.color.b += SPILL.b * k;
+    this.ambient.intensity = 1;
   }
 
   get stickVisible(): boolean {
@@ -185,8 +199,10 @@ export class CockpitModel {
     const lit = litLamps(sim, t, this.rig.lampNames);
     for (const n of this.rig.lampNames) this.rig.lamp(n, lit.rig.has(n));
     this.displays?.update(lit.own, sys.dc && sys.aekran.state !== 'off' ? (sys.aekran.display()?.ru ?? '') : null);
-    this.panel?.emissive.copy(GLOW).multiplyScalar(sys.dc ? sys.sw.get('instLights') : 0);
-    this.setFlood(sys.avionics ? sys.sw.get('floodLights') : 0);
+    const light = cockpitLights(sim.aircraft);
+    this.panel?.emissive.copy(GLOW).multiplyScalar(light.panel);
+    this.setFlood(light.flood);
+    for (const m of this.lampMaterials) m.color.setScalar(this.look.warningLamps * light.lamps);
     this.rig.update();
     if (sys.canopy.lost) this.hideCanopy();
   }
