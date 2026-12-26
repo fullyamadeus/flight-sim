@@ -30,11 +30,11 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.2b Cockpit revamp | Done; accepted by the user |
 | M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
 | M4.4 Baltic map | Done; accepted by the user |
-| M4.4b Main menu | Next; not started |
+| M4.4b Main menu | Built 2026-12-26, awaiting acceptance |
 | M4.5 Weather and time of day | After M4.4b, before M5; not started |
 | M5 to M7 | Not started |
 
-Nothing is open for the user.
+Open for the user: play and accept M4.4b.
 
 One milestone at a time. Each ends with passing tests, a play check by the user
 on the target laptop, and a commit.
@@ -728,7 +728,7 @@ Known limits
 
 M4.4b follows directly, then M4.5, both before M5.
 
-### M4.4b — Main menu ☐
+### M4.4b — Main menu ◐
 
 Numbered 4b so that M4.5 keeps its name. Built before the weather, so that M4.5 only
 has to switch on choices that are already there. This section is the specification.
@@ -791,6 +791,68 @@ Acceptance
 - The menu view costs no more than the chase view at the stand, on every preset.
 - The user looks round the aircraft, starts a flight, changes volume and mouse
   sensitivity in flight, returns to the menu, and accepts the look.
+
+Status: built 2026-12-26, awaiting the user's acceptance.
+
+As built
+- `src/app/GameApp.ts` runs menu and flights; `src/app/FlightView.ts` draws and controls
+  a flight; `src/app/FlightSession.ts` holds everything that belongs to one flight, needs
+  no browser page and is what the reset tests use.
+- Choices of the Sandbox: `data/sandbox.json` and `src/app/sandbox.ts`. Start, time and
+  weather go to `FlightSession.begin` as one object. M4.5 sets `available` and reads it.
+- Settings: one list in `src/settings.ts` with the menus each appears in. Old storage keys
+  kept; new is `mig29.brightness`.
+- Menu camera: `src/render/MenuCamera.ts`. It keeps clear of the aircraft with a distance
+  field of the posed model (`ClearanceField.ts`), of shelter, vehicles and crew with
+  boxes (`standScene.ts`). Its near plane is 0.25 to 1 m, always less than the distance
+  to the aircraft.
+- Brightness is an exposure in the materials' own shaders, no full-screen pass.
+- In the menu the shadow map is drawn on demand (at most 4 times a second, while the
+  camera moves), as nothing else there moves.
+- Technical file: `data/aircraft/mig29a-file.json`, `src/data/aircraftFile.ts`. Blueprint:
+  `tools/mig29a/build_blueprint.py` (SVG, 111 KB). Photographs: `tools/mig29a/photos.py`
+  (105-150 KB each).
+- `?start=cold|apron|runway|airborne` begins a flight without the menu.
+- Left over from one flight to the next in the old code, now reset: the ground crew's
+  clock, counters that swallowed a repeated subtitle, the last attitude on dead gyros, a
+  jettisoned canopy that stayed away, sound loops that never stopped.
+
+Results: i3-N305, headless Chromium. Low at 1280 × 720, Medium and High at 1920 × 1080.
+Median time to draw one frame, views measured in turn in one session; "close" is the
+dearest of 7 directions at the closest zoom.
+
+| | Low | Medium | High |
+|---|---|---|---|
+| Chase view at the stand, before M4.4b | 7.1 ms, 133k, 99 | 7.9 ms, 265k, 145 | 13.2 ms, 477k, 202 |
+| Chase view at the stand, now | 7.2 ms, 133k, 99 | 8.1 ms, 265k, 145 | 12.7 ms, 478k, 202 |
+| Menu, opening view | 7.8 ms, 133k, 100 | 8.1 ms, 184k, 118 | 11.1 ms, 348k, 163 |
+| Menu, close (other session; chase then 5.5 / 6.8 / 12.6) | 10.8 ms | 12.3 ms | 19.8 ms |
+
+- The smaller near plane adds no flicker (12 close views compared with a near plane of 1 m).
+- Brightness 100 %: every pixel equal to drawing without it, on all presets; about 0.1 ms.
+- Production build, median of 4: old game until the flight appeared 2.0 / 2.1 / 2.1 s;
+  menu now after 1.5 / 1.6 / 1.7 s. Fly pressed at once: 0.7 s, 2.2 / 2.3 / 2.4 s in
+  all. Fly after loading: under 0.1 s.
+- Six rounds of menu, crash, menu, cold start: from the second on 245 geometries, 25
+  textures, 25 shader programs, no sound playing in the menu.
+- Model against published size: length +0.3 %, span +0.9 %, height -0.8 %.
+
+Deviations from the specification
+- Close to the aircraft the menu costs more than the chase view, up to about 1.5 to 2
+  times: the aircraft's surface then fills the picture. The opening view costs the same
+  on Medium, less on High, 0.6 ms more on Low.
+- The file shows the game's empty mass, 11,740 kg with pilot, oil, ammunition and pylons,
+  not the 11,000 kg of Wikipedia.
+- The landing photograph is a roll along the runway at landing speed with the chute out,
+  not the end of a flown approach.
+
+Known limits
+- Where the browser cannot hand over the Esc key in fullscreen (only Chrome and Edge
+  can), the first Esc may leave fullscreen. Not tried in a visible browser window.
+- Anything else that takes the mouse away, such as Alt-Tab, also opens the pause menu.
+- Volume sliders in the main menu are silent: no aircraft sound runs there.
+- After resuming, some browsers refuse to capture the mouse for about a second; a click
+  in the view does it.
 
 ### M4.5 — Extras: weather and time of day ☐
 
@@ -1089,3 +1151,6 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-26 — M4.2b checked and accepted by the user. fps in the user's own browser:
   about 32 on High, higher on Low (no figure given); acceptable to the user.
 - 2026-12-26 — M4.4b (main menu) planned with the user and placed before M4.5.
+- 2026-12-26 — M4.4b built: menu, Sandbox, pause menu, settings, technical file. 310
+  tests and the build pass. The menu appears about 0.5 s sooner than the old game did.
+  Close-ups in the menu cost more than the chase view. Not yet played by the user.

@@ -1,6 +1,7 @@
 # Credits
 
 Third-party code and assets, with licences. Only free licences are allowed.
+The same credits are in the game: main menu → Credits.
 
 ## Libraries (npm, bundled)
 
@@ -62,8 +63,6 @@ Third-party code and assets, with licences. Only free licences are allowed.
 - The F-16 project does not say where each recording came from: settle this, or
   replace them, before any public release.
 
-The same credits are in the game: Esc → Credits.
-
 ### Damgarten airfield — several licences
 
 - Files: `data/airfields/damgarten/` (model, textures, layout, tree list),
@@ -98,6 +97,19 @@ The same credits are in the game: Esc → Credits.
 | Textures, buildings, code | Made for this project | — | — |
 
 - CC BY 4.0: <https://creativecommons.org/licenses/by/4.0/>.
+
+### Technical file — fonts, blueprint, photographs
+
+| Part | Author, source | Licence | Changes |
+|---|---|---|---|
+| Courier Prime (regular, bold) | © 2015 The Courier Prime Project Authors, <https://github.com/quoteunquoteapps/CourierPrime> | SIL Open Font License 1.1, `data/fonts/CourierPrime-OFL.txt` | None |
+| PT Serif (regular, bold) | © 2010 ParaType Ltd., <https://www.paratype.com> | SIL Open Font License 1.1, `data/fonts/PTSerif-OFL.txt` | None |
+| PT Sans Narrow | © 2010 ParaType Ltd. | SIL Open Font License 1.1, `data/fonts/PTSansNarrow-OFL.txt` | Font not included; the letters of the blueprint are drawn from it |
+| Blueprint `blueprint.svg` | Drawn from the exterior model above by `tools/mig29a/build_blueprint.py` | GPL-3.0 or later, as the model | — |
+| Photographs `*.jpg` | Taken in the game by `tools/mig29a/photos.py`; they show the models, airfield and map credited above | As those parts | — |
+
+- Files: `data/fonts/`, `data/aircraft/mig29a-file/`.
+- Figures: Wikipedia, "Mikoyan MiG-29", and the sources named on the sheet.
 
 The sky is generated in code.
 

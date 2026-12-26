@@ -16,23 +16,29 @@ npm run build && npm run preview   # optimised build, use this for benchmarking
 
 ## Playing
 
-The game opens cold and dark on the stand at Damgarten, in front of an open
-shelter. Press **K** for the kneeboard
-checklist (Russian or English; amber corners mark the next control), **H** for the
-controls screen, **Esc** for the menu: cold start, quick start on the stand
-with the engines running, runway 07, airborne, graphics, benchmark, credits. **C** switches
-between the cockpit and the chase view. Metric units throughout.
+The game opens in the main menu, with the aircraft on its stand at Damgarten.
+Drag turns the view, the wheel zooms, a right drag moves along the aircraft.
+**Start → Sandbox** chooses the start (cold start, engines running, runway 07,
+airborne); **Fly** begins. Other times of day, weather and missions come later.
+**Settings** holds graphics, brightness, sound, mouse, controls and the
+benchmark; **Aircraft** the technical file; **Credits** the sources.
 
-Click in the view to look around with the mouse. The dot at the screen centre
-is the pointer: put it on a control for its Russian and English name. Left
-click moves a switch to its next position or presses a button (held while the
-mouse button is down), right click moves it back; knobs turn up and down the
-same way and keep turning while held (Shift: ×10). The wheel zooms (**Z** zoom,
-**Y** centre). **J** hides the stick, which covers part of the panel. **U**, a middle click or **Esc** releases the cursor for the
-kneeboard and menus. With the mouse as stick (**M**), hold **T** to look
-around. Mouse sensitivity is in the menu.
-Sound starts with the first click or key press; volumes and the pilot's
-breathing are in the menu.
+A cold start begins cold and dark, in front of an open shelter. Press **K** for
+the kneeboard checklist (Russian or English; amber corners mark the next
+control), **H** for the controls screen. **C** switches between the cockpit and
+the chase view. Metric units throughout.
+
+**Esc** pauses the flight: resume, restart, settings (volume, brightness, mouse)
+and the way back to the main menu.
+
+The mouse looks around. The dot at the screen centre is the pointer: put it on a
+control for its Russian and English name. Left click moves a switch to its next
+position or presses a button (held while the mouse button is down), right click
+moves it back; knobs turn up and down the same way and keep turning while held
+(Shift: ×10). The wheel zooms (**Z** zoom, **Y** centre). **J** hides the stick,
+which covers part of the panel. **U** or a middle click releases the cursor for
+the kneeboard and the crew menu without pausing; a click in the view takes it
+back. With the mouse as stick (**M**), hold **T** to look around.
 **\\** opens the ground crew menu (ground power, chocks), **End** is the
 throttle idle latch, **I** shows the status overlay.
 
@@ -42,10 +48,15 @@ on the device after the page loads so the browser exposes it.
 
 ## Graphics
 
-**Esc → Graphics** chooses Low (1280×720, the default), Medium (up to 1080p,
+**Main menu → Settings → Graphics** chooses Low (1280×720, the default), Medium (up to 1080p,
 shadows, more detail) or High (window size, antialiasing, best models). The
 choice is stored in the browser and a change reloads the game. Presets change
 drawing only, never the flight. Their values are in `data/graphics-presets.json`.
+
+## Addresses
+
+`?start=cold`, `?start=apron`, `?start=runway` and `?start=airborne` begin a
+flight without the menu; `?bench` opens the benchmark.
 
 ## Data and tests
 
@@ -57,7 +68,7 @@ switches.
 
 ## Performance benchmark (M1)
 
-Open `?bench` (or **Esc → Performance benchmark**). The page flies a scripted
+Open `?bench` (or **main menu → Settings → Performance benchmark**). The page flies a scripted
 240 s route on the Low preset (`?bench=medium` and `?bench=high` measure the
 others). From M4.3 on the route passes over Damgarten. The overlay shows fps, frame time,
 draw calls and triangles against the budget (red = over). At the end a
