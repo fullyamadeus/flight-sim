@@ -29,11 +29,11 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.0 Fixes, M4.1 Exterior model, M4.2 Sound | Done |
 | M4.2b Cockpit revamp | Built; play check open |
 | M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
-| M4.4 Baltic map | Design finished; integration next |
+| M4.4 Baltic map | Built; play check open |
 | M4.5 Weather and time of day | After M4.4 and before M5 |
 | M5 to M7 | Not started |
 
-Open for the user: the play check of M4.2b, and an fps figure from the user's own
+Open for the user: the play checks of M4.2b and M4.4, and an fps figure from the user's own
 browser.
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -592,7 +592,7 @@ Known limits
   with vsync the worst was 67 ms. Cause not found.
 - No start on runway 25 in the menu.
 
-### M4.4 — Baltic map ☐
+### M4.4 — Baltic map ◐
 
 Design is finished; this step is integration only. The specification is
 `docs/m4.4-map/README.md`, with the expected look in `preview.jpg` beside it.
@@ -622,6 +622,106 @@ Acceptance
   round the airfield and no terrain through it, airspace of known points.
 - The user flies from Damgarten to Rügen and back by landmarks and accepts the look.
 - 30 fps target on Low away from the airfield, 24+ near it.
+
+Status: built 2026-12-26; the user's play check is open.
+
+As built
+- Files in `data/maps/baltic/`; `map.json` there replaces `placeholder.json`. The
+  scripts that made them are in `tools/map/`.
+- `loadHeights` runs before the `Simulation` is created, in the game and the
+  benchmark; `World.loadLandscape` runs with the other loading. `Sky.ts` and the
+  placeholder landscape are gone.
+- Airspace: the zones are part of the map data, `AirspaceWatch` is part of
+  `Simulation`, so every start resets it. The message stands with the subtitles, in
+  Russian and English, for 8 s; a crash removes it.
+- All tests run on the real heights (`tests/realHeights.ts`). New tests: the 8
+  supplied ones, detail with a full terrain cache, runway and approaches clear of
+  trees, airspace message in flight. The benchmark route must keep 50 m.
+- Credits in `CREDITS.md` and on the credits screen.
+
+Results: i3-N305, headless Chromium, development-mode build. Low at 1280 × 720, Medium
+and High at 1920 × 1080. "Before" is the build before M4.4, measured in the same session.
+
+Low, time to draw one frame of the scene without the cockpit, the graphics chip
+included (three runs each): the largest loss is 1.5 ms, at 5,000 m, so the reductions
+listed in the README were not needed.
+
+| View | Before | M4.4 |
+|---|---|---|
+| Stand | 3.0-3.6 ms | 2.9-3.2 ms |
+| Runway 07 | 3.1-4.0 ms | 2.8-3.3 ms |
+| Low over the field | 3.8-4.5 ms | 2.7-3.5 ms |
+| 5,000 m | 3.4-3.9 ms | 3.8-5.0 ms |
+| 1,000 m, looking down | 3.3-4.0 ms | 3.6-4.3 ms |
+
+Whole game: fps with vsync (60 at most), highest triangles and draw calls, before → M4.4.
+Runway 07 was not measured with vsync.
+
+| View, cockpit | Low | Medium | High |
+|---|---|---|---|
+| Stand | 60 → 60, 180k → 171k, 111 → 103 | 60 → 60, 234k → 277k, 135 → 148 | 41 → 41, 328k → 493k, 145 → 207 |
+| Runway 07 | 168k → 168k, 100 → 105 | 213k → 254k, 118 → 141 | 259k → 420k, 136 → 213 |
+| Low over | 60 → 60, 176k → 167k, 109 → 105 | 60 → 60, 219k → 258k, 130 → 152 | 41 → 39, 256k → 418k, 136 → 210 |
+| 5,000 m | 60 → 60, 127k → 136k, 65 → 67 | 60 → 52, 141k → 218k, 67 → 90 | 46 → 29, 164k → 498k, 67 → 133 |
+
+- All within the budgets. With vsync the worst frame was 23 ms on Low, 22 on Medium,
+  43 on High. High is not meant for this laptop.
+- Route Damgarten, Rügen, Bornholm and back, 360 km, scripted camera without cockpit.
+  It moved 20 m per frame on Low and 40 m on Medium and High, two to four times the
+  real speed at 30 fps, so loading was harder than in play. Most of the longest frames
+  fall on pauses of the measuring script. Loading itself costs little on Low and Medium;
+  on High single frames take up to 29 ms of processor time. Memory stays level at
+  135-170 MB and the terrain cache at its limit of 700 squares.
+
+| | Low | Medium | High |
+|---|---|---|---|
+| 300 m, mean / worst | 3.8 / 17.5 ms | 7.0 / 38.8 ms | 14.6 / 64 ms |
+| 5,000 m, mean / worst | 5.1 / 27.1 ms | 8.6 / 43.2 ms | 17.1 / 63.6 ms |
+| Processor only, mean / worst | 0.3 / 6.7 ms | 0.7 / 8.1 ms | 2.2 / 28.7 ms |
+
+- Pictures of all requested views on all presets agree with `preview.jpg`. Counted in
+  pixels: practically no flicker on coasts from 1,000 to 10,000 m (at most 0.002 %); terrain over the level field at most
+  28 of 5.5 million, all from 10 km or more; no tree or house within 150 m of the runway
+  line up to 4.5 km out.
+- Loading takes about 0.6 s longer.
+
+Scripted circuit, before → M4.4. No limit was changed.
+
+| | Before | M4.4 |
+|---|---|---|
+| Lift-off | 275.6 km/h | 276.0 km/h |
+| Ground roll | 510 m | 502 m |
+| Touchdown | 272.4 km/h, 2.02 m/s | 270.9 km/h, 1.97 m/s |
+| Touchdown point past the threshold | 319 m | 242 m |
+| Roll-out | 741 m | 719 m |
+
+- Take-off changes because the air at 7 m is denser than at 120 m: over flat ground
+  at 7 m the scripted flight gives the same take-off.
+- The landing changes mostly because the scripted pilot flies by height above the
+  ground, and the ground under the circuit is now real: over flat ground the
+  touchdown point moves by 1 m only.
+- The benchmark route is unchanged; its lowest point is 50.5 m above the ground. Its
+  numbers are not comparable with earlier ones.
+
+Deviations from the specification
+- `Terrain.ts`: the cache threw out squares that were still needed, because the
+  squares above those drawn did not count as used. With a full cache on High the
+  detail fell from 337 squares to 5 for several frames. One line and a test.
+- `map.test.ts`: one check collects its largest step before it is asserted; with an
+  assertion for every metre it took over 5 s under load. The limit is the same.
+- The test that keeps presets out of the simulation now lets the six drawing files in
+  `src/world/` name the preset types, and forbids the simulation to use those files.
+- `AirspaceWatch` is stepped inside `Simulation`, not by the app, so that tests cover it.
+
+Known limits
+- Water is solid ground for the physics: an aircraft with its gear down can roll on
+  the sea. It was so before, but there was no sea. To be decided.
+- Houses and churches appear at the edge of their circle without fading in (trees
+  grow in); most visible on Low, at 1.8 km.
+- On Low and Medium single light pixels can show between a sea and a land square:
+  71 pixels in 210 pictures without antialiasing, none on High.
+- On High a few trees stand at the foot of the chalk cliffs, at the water's edge.
+- Single long frames in the cockpit, known from M4.3, are still there.
 
 M4.5 follows directly, before M5.
 
@@ -900,3 +1000,10 @@ Start only after M7, one at a time, each with its own plan.
   the new layout (27 → 19 µs per physics step), terrain showed through the paving in
   high distant views, the chase camera sat inside the shelter. Not yet played by the
   user; fps in the user's own browser still to be recorded.
+- 2026-12-26 — M4.4 built in four commits: heights, landscape, airspace message,
+  credits. 275 tests and the build pass. Low against the build before: up to 1.5 ms per
+  frame slower at 5,000 m, not slower at the airfield, 60 fps with vsync in every view
+  measured. At most 171k triangles and 105 draw calls on Low, 277k and 152 on Medium, 498k
+  and 213 on High. Fixed while building: the terrain lost its detail for several frames
+  when its cache was full. Not yet played by the user; fps in the user's own browser
+  still to be recorded.
