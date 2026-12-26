@@ -9,6 +9,8 @@ import { warningTone } from './warningTone';
 export const KNOB_CLICKS = 14;
 /** The game starts without sound if loading takes longer, s; the sound joins in when it is ready. */
 const LOAD_PATIENCE = 8;
+/** After a volume was changed the paused mix is heard for this long, ms. */
+const PREVIEW = 1000;
 
 /** Lets every click through except knob clicks that follow each other too closely. */
 export class ClickLimiter {
@@ -31,8 +33,9 @@ export class GameAudio {
   private readonly player: AircraftAudio | null;
   private readonly limiter = new ClickLimiter();
   private paused = false;
+  private previewUntil = 0;
 
-  constructor(settings: SoundSettings) {
+  constructor(settings: Readonly<SoundSettings>) {
     let player: AircraftAudio | null = null;
     try {
       player = new AircraftAudio(new AudioContext(), SOUNDS);
@@ -43,9 +46,10 @@ export class GameAudio {
     this.apply(settings);
   }
 
-  /** Resolves when the sounds are ready, or when the game should no longer wait for them. Never rejects. */
-  async load(): Promise<void> {
-    const loaded = this.player?.load(fetchSound).catch((e: unknown) => console.warn('No sound', e));
+  /** Resolves when the sounds are ready, or when the game should no longer wait for them. Never rejects. `progress`: 0..1. */
+  async load(progress: (part: number) => void = () => {}): Promise<void> {
+    let files = 0;
+    const loaded = this.player?.load(fetchSound, () => progress(++files / Object.keys(SOUNDS).length)).catch((e: unknown) => console.warn('No sound', e));
     await Promise.race([loaded, new Promise((r) => setTimeout(r, LOAD_PATIENCE * 1000))]);
   }
 
@@ -54,8 +58,33 @@ export class GameAudio {
     this.player?.unlock();
   }
 
-  apply(s: SoundSettings): void {
+  apply(s: Readonly<SoundSettings>): void {
     for (const k of VOLUMES) this.player?.setVolume(k, s[k]);
+  }
+
+  /** The first frame of a flight. */
+  start(): void {
+    this.player?.start();
+  }
+
+  /** Back to the menu: every loop and every sound still playing stops. */
+  stop(): void {
+    this.previewUntil = 0;
+    this.player?.stop();
+  }
+
+  /** How many sounds play now, silent loops included. */
+  get playing(): number {
+    return this.player?.playing ?? 0;
+  }
+
+  /** A sound setting changed: in a paused flight its sound, which stands still, is heard for a moment. */
+  preview(now = performance.now()): void {
+    this.previewUntil = now + PREVIEW;
+  }
+
+  previewing(now = performance.now()): boolean {
+    return now < this.previewUntil;
   }
 
   setPaused(p: boolean): void {

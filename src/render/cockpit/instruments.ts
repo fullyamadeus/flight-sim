@@ -43,7 +43,10 @@ export class Instruments {
     const ac = sim.aircraft;
     const sys = ac.sys;
     const sw = sys.sw;
-    if (sim.time < this.lastTime || sys !== this.lastSys) this.gMax = 1; // a new flight
+    if (sim.time < this.lastTime || sys !== this.lastSys) {
+      this.gMax = 1; // a new flight
+      this.pitch = this.bank = this.heading = 0;
+    }
     this.lastTime = sim.time;
     this.lastSys = sys;
     const { acBus, dc } = sys;

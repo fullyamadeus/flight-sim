@@ -125,8 +125,9 @@ export class CockpitModel {
     });
   }
 
-  static async load(skins: ReadonlyMap<string, Texture>, fov: number, aspect: number): Promise<CockpitModel> {
-    const gltf = await new GLTFLoader().loadAsync(glbUrl);
+  static async load(skins: ReadonlyMap<string, Texture>, fov: number, aspect: number, progress: (part: number) => void = () => {}): Promise<CockpitModel> {
+    const gltf = await new GLTFLoader().loadAsync(glbUrl, (e) => progress(e.lengthComputable ? e.loaded / e.total : 0));
+    progress(1);
     return new CockpitModel(gltf.scene, skins, fov, aspect);
   }
 
@@ -155,7 +156,10 @@ export class CockpitModel {
     const sys = sim.aircraft.sys;
     this.sun.position.copy(sunBody).multiplyScalar(5);
     this.instruments.update(sim, (ch, v) => this.rig.set(ch, v));
-    if (this.lastSys.of !== sys) for (const m of this.movers) m.now = NaN; // another aircraft: no movement from the last one
+    if (this.lastSys.of !== sys) {
+      for (const m of this.movers) m.now = NaN; // another aircraft: no movement from the last one
+      this.rig.refresh(); // and its canopy is back
+    }
     this.lastSys.of = sys;
     this.moveControls(sys.sw, dt);
 

@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest';
+import { FlightSession, SIM_DT } from '../src/app/FlightSession';
+import { CHOICES, DEFAULT_OPTIONS, choose, loadOptions, optionsFromAddress, saveOptions, type FlightOptions, type OptionGroup } from '../src/app/sandbox';
+import { MIG29A } from '../src/data/aircraft';
+import { MAP } from '../src/data/map';
+import { Instruments } from '../src/render/cockpit/instruments';
+import { Simulation, type StartKind } from '../src/sim/Simulation';
+import { PageStack } from '../src/ui/menu/PageStack';
+import { heightAt } from '../src/world/heightfield';
+import before from './fixtures/starts-before-m4.4b.json';
+import { rounded, snapshot } from './snapshot';
+
+const STARTS: StartKind[] = ['cold', 'apron', 'runway', 'airborne'];
+const session = () => new FlightSession(new Simulation(MIG29A, MAP, heightAt, 'cold'));
+const options = (start: StartKind): FlightOptions => ({ ...DEFAULT_OPTIONS, start });
+const fly = (s: FlightSession, seconds: number, until: () => boolean = () => false) => {
+  for (let i = 0; i < seconds / SIM_DT && !until(); i++) s.step(SIM_DT);
+};
+
+describe('starts from the menu', () => {
+  // The fixture was written by the code before the menu existed (commit 99fc530).
+  it.each(STARTS)('%s gives the same state as before M4.4b, at once and after 10 s', (start) => {
+    const s = session();
+    s.begin(options(start));
+    expect(rounded(snapshot(s.sim))).toEqual(before[start].start);
+    fly(s, 10);
+    expect(rounded(snapshot(s.sim))).toEqual(before[start].after10s);
+  });
+
+  it('does not depend on time of day and weather yet', () => {
+    const [a, b] = [session(), session()];
+    a.begin(options('runway'));
+    b.begin({ start: 'runway', time: 'night', weather: 'storm' });
+    fly(a, 2);
+    fly(b, 2);
+    expect(snapshot(b.sim)).toEqual(snapshot(a.sim));
+  });
+});
+
+/** A flight that leaves as much behind as possible, ended by a crash. */
+function wreck(s: FlightSession): void {
+  s.begin(options('cold'));
+  s.sim.crew.request('powerOn', s.sim.aircraft);
+  fly(s, 12);
+  s.begin(options('airborne'));
+  const { keyboard: kb, input } = s;
+  const { sys } = s.sim.aircraft;
+  for (const id of ['canopy', 'floodLights', 'hsiCourse', 'altSet']) sys.sw.step(id, 1);
+  s.clicker.press(sys.sw.def('lampTest'), 1);
+  input.mouse.enabled = true;
+  input.moveMouse(0.4, 0.3);
+  for (const k of ['KeyR', 'BracketRight', 'KeyE', 'KeyX', 'KeyV', 'KeyG']) kb.keyDown(k);
+  s.checklist.skip();
+  fly(s, 3);
+  kb.keyDown('KeyW');
+  s.advance(0.013);
+  fly(s, 120, () => s.sim.aircraft.crashed !== null);
+  s.checklist.update(s.root());
+  kb.keyDown('KeyO');
+  s.paused = true;
+  expect(s.sim.aircraft.crashed).not.toBeNull();
+}
+
+describe('back to the menu', () => {
+  it('after a crash, a cold start is a fresh cold start, and so are its next 10 s', () => {
+    const used = session();
+    wreck(used);
+    used.leave();
+    expect(used.flying).toBe(false);
+    used.input.mouse.enabled = false; // a setting, not a part of the flight
+    used.begin(options('cold'));
+    const fresh = session();
+    fresh.begin(options('cold'));
+    expect(snapshot(used)).toEqual(snapshot(fresh));
+    for (const s of [used, fresh]) {
+      s.sim.crew.request('powerOn', s.sim.aircraft);
+      fly(s, 10);
+    }
+    expect(snapshot(used)).toEqual(snapshot(fresh));
+  });
+
+  it('shows the parked aircraft again, and restart repeats the same start', () => {
+    const used = session();
+    wreck(used);
+    used.restart();
+    expect(used.sim.startKind).toBe('airborne');
+    expect(rounded(snapshot(used.sim))).toEqual(before.airborne.start);
+    used.leave();
+    expect(snapshot(used.sim)).toEqual(snapshot(session().sim));
+  });
+
+  it('a new aircraft does not show the attitude of the last one on its dead gyros', () => {
+    const s = session();
+    const read = (i: Instruments) => {
+      const out: Record<string, number> = {};
+      i.update(s.sim, (k, v) => (out[k] = v));
+      return out;
+    };
+    const used = new Instruments();
+    s.begin(options('airborne'));
+    s.keyboard.keyDown('KeyD');
+    fly(s, 1);
+    expect(Math.abs(read(used)['KPP/roll-indicated-deg'])).toBeGreaterThan(5);
+    s.leave();
+    expect(read(used)).toEqual(read(new Instruments()));
+  });
+});
+
+describe('sandbox choices', () => {
+  const store = (o: Record<string, string> = {}) => ({ getItem: (k: string) => o[k] ?? null, setItem: (k: string, v: string) => void (o[k] = v) });
+
+  it('only day and clear can be chosen for now, and every start', () => {
+    const open = (g: OptionGroup) => CHOICES[g].filter((c) => c.available).map((c) => c.id);
+    expect(open('start')).toEqual(STARTS);
+    expect(open('time')).toEqual(['day']);
+    expect(open('weather')).toEqual(['clear']);
+    expect(CHOICES.time).toHaveLength(4);
+    expect(CHOICES.weather).toHaveLength(5);
+  });
+
+  it('refuses greyed-out and unknown choices', () => {
+    for (const g of ['start', 'time', 'weather'] as const) {
+      for (const c of [...CHOICES[g], { id: 'nonsense', available: false }]) {
+        const o = choose({ ...DEFAULT_OPTIONS }, g, c.id);
+        expect(o[g], c.id).toBe(c.available ? c.id : DEFAULT_OPTIONS[g]);
+      }
+    }
+  });
+
+  it('remembers the last choice, and replaces a stored one that is invalid or not available', () => {
+    const s = store();
+    saveOptions(options('airborne'), s);
+    expect(loadOptions(s)).toEqual(options('airborne'));
+    expect(loadOptions(store({ 'mig29.start': 'orbit', 'mig29.time': 'night', 'mig29.weather': '' }))).toEqual(DEFAULT_OPTIONS);
+    expect(loadOptions({ getItem: () => { throw new Error('blocked'); } })).toEqual(DEFAULT_OPTIONS);
+    // The key of the old menu.
+    expect(loadOptions(store({ 'mig29.start': 'runway' })).start).toBe('runway');
+  });
+
+  it('starts a flight from the address only for a known start', () => {
+    expect(optionsFromAddress('?start=runway')).toEqual(options('runway'));
+    expect(optionsFromAddress('?start=moon')).toBeNull();
+    expect(optionsFromAddress('')).toBeNull();
+  });
+});
+
+describe('page stack', () => {
+  it('goes back one page at a time and stops at the first', () => {
+    const p = new PageStack<'a' | 'b' | 'c'>();
+    p.reset('a', 'b');
+    p.push('c');
+    p.push('c');
+    expect([p.current, p.back(), p.current, p.back(), p.current, p.back(), p.current]).toEqual(['c', true, 'b', true, 'a', false, 'a']);
+  });
+});

@@ -12,4 +12,8 @@ export function warningTone(ctx: BaseAudioContext, bus: AudioNode, at = ctx.curr
   o.connect(g).connect(bus);
   o.start(at);
   o.stop(at + 0.4);
+  o.onended = () => {
+    o.disconnect();
+    g.disconnect();
+  };
 }

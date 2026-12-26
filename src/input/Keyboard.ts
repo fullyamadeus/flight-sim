@@ -15,6 +15,8 @@ export class Keyboard {
   private readonly appDown = new Set<AppAction>();
   /** Shift held with the last key event (coarse knob steps). */
   shift = false;
+  /** False while a menu is open: its keys belong to the menu, and nothing pressed there reaches the flight. */
+  enabled = true;
   onAppAction: (a: AppAction) => void = () => {};
 
   constructor(private readonly bindings: Record<string, Action> = DEFAULT_BINDINGS) {}
@@ -69,6 +71,7 @@ export class Keyboard {
 
   attach(target: Window): () => void {
     const kd = (e: KeyboardEvent): void => {
+      if (!this.enabled) return;
       this.shift = e.shiftKey;
       if (this.keyDown(e.code, e.repeat, e.ctrlKey || e.metaKey)) e.preventDefault();
     };

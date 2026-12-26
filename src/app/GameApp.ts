@@ -1,0 +1,381 @@
+import { Vector3 } from 'three';
+import { preset } from '../Graphics';
+import { GameAudio } from '../audio/GameAudio';
+import { MIG29A } from '../data/aircraft';
+import { MIG29A_FILE } from '../data/aircraftFile';
+import { MAP } from '../data/map';
+import { AircraftModel } from '../render/AircraftModel';
+import { ClearanceField } from '../render/ClearanceField';
+import { MENU_CAMERA, MenuCamera } from '../render/MenuCamera';
+import { atAircraft, standBoxes } from '../render/standScene';
+import { CockpitModel } from '../render/cockpit/CockpitModel';
+import { mapFile, World } from '../render/World';
+import { Settings, type SettingAction } from '../settings';
+import { Simulation } from '../sim/Simulation';
+import { standCrew } from '../sim/standCrew';
+import { aircraftFileView } from '../ui/menu/AircraftFileView';
+import { CONTROLS_HTML } from '../ui/menu/controls';
+import { CREDITS_HTML } from '../ui/menu/credits';
+import { MenuShell, button, element } from '../ui/menu/MenuShell';
+import { sandboxView } from '../ui/menu/SandboxView';
+import { settingsView } from '../ui/menu/SettingsView';
+import { loadHeights } from '../world/Landscape';
+import { heightAt } from '../world/heightfield';
+import { FlightSession } from './FlightSession';
+import { FlightView, flightCamera } from './FlightView';
+import { drawAircraft } from './drawAircraft';
+import { UNAVAILABLE_HINT, loadOptions, optionsFromAddress, saveOptions, type FlightOptions } from './sandbox';
+
+type MainPage = 'main' | 'modes' | 'sandbox' | 'settings' | 'aircraft' | 'file' | 'credits' | 'controls' | 'loading';
+type PausePage = 'pause' | 'settings' | 'controls' | 'confirm';
+
+/** Set before the page reloads for another graphics preset: open Settings again. */
+const RETURN_KEY = 'mig29.returnToSettings';
+/** Radians the menu camera turns per pixel of drag, at a window 720 high. */
+const TURN_PER_PX = 0.006;
+/** Seconds between two drawings of the shadow map in the menu, while the camera moves. */
+const SHADOW_EVERY = 0.25;
+
+/** The game: main menu, flights, and back. */
+export async function runGame(parent: HTMLElement): Promise<void> {
+  const loading = parent.appendChild(element('p', 'load-note', 'Loading…'));
+  const settings = new Settings(localStorage);
+  const world = new World(parent, preset(settings.get('graphics')));
+  await loadHeights(mapFile); // the simulation starts on this ground
+  const session = new FlightSession(new Simulation(MIG29A, MAP, heightAt, 'cold'));
+  const { sim } = session;
+  const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield(), world.loadLandscape()]);
+  world.scene.add(model.group, model.shadow);
+
+  // The parked aircraft, as the menu shows it, and what the camera keeps away from.
+  const stand = sim.interpolate(1, { position: sim.prev.position.clone(), orientation: sim.prev.orientation.clone() });
+  drawAircraft(world, model, sim, stand, 1);
+  model.group.updateMatrixWorld(true);
+  const skin = new ClearanceField(model.group, atAircraft(MAP, stand));
+  const menuCamera = new MenuCamera(stand, (p) => skin.at(p), standBoxes(MAP), heightAt);
+  model.warmUp(world.renderer, world.scene, world.camera);
+
+  // ---------------------------------------------------------------------------
+  // Behind the menu: cockpit and sounds.
+
+  const audio = new GameAudio(settings.sound);
+  const rig = flightCamera();
+  const progress = { cockpit: 0, sounds: 0 };
+  let flight: FlightView | null = null;
+  const loadFlight = async (): Promise<FlightView> => {
+    const [cockpit] = await Promise.all([
+      CockpitModel.load(model.textures(), rig.fovCockpit, world.camera.aspect, (p) => (progress.cockpit = p)),
+      audio.load((p) => (progress.sounds = p)),
+    ]);
+    await world.renderer.compileAsync(cockpit.scene, cockpit.camera); // without holding up the menu
+    cockpit.warmUp(world.renderer);
+    const view = new FlightView({ parent, world, model, cockpit, rig, session, settings, audio });
+    view.menuOpen = () => pause.open;
+    view.onPauseMenu = () => openPause('pause');
+    view.onControls = () => openPause('controls');
+    flight = view;
+    if (import.meta.env.DEV) Object.assign(window, { cockpit, hud: view.hud });
+    return view;
+  };
+
+  // ---------------------------------------------------------------------------
+  // Settings.
+
+  const fps = parent.appendChild(element('div', 'fps'));
+  function applySetting(id?: string): void {
+    audio.apply(settings.sound);
+    world.setBrightness(settings.get('brightness'));
+    model.brightness = settings.get('brightness');
+    session.input.mouse.enabled = settings.get('mouseStick');
+    if (id === 'mouseStick') session.input.centreMouse();
+    fps.hidden = !settings.get('fpsCounter');
+    if (id && ['master', 'engines', 'cockpit', 'warnings', 'breathing'].includes(id)) audio.preview();
+    if (id === 'graphics') {
+      // Antialiasing can only be set when the page starts.
+      try {
+        sessionStorage.setItem(RETURN_KEY, '1');
+      } catch {
+        // then the game opens on the main screen
+      }
+      location.reload();
+    }
+  }
+  settings.onChange(applySetting);
+  applySetting();
+
+  function act(a: SettingAction, menu: { go(p: 'controls'): void }): void {
+    if (a === 'controls') menu.go('controls');
+    else if (a === 'benchmark') location.search = '?bench';
+    else void toggleFullscreen();
+  }
+
+  async function toggleFullscreen(): Promise<void> {
+    if (document.fullscreenElement) return document.exitFullscreen();
+    await document.documentElement.requestFullscreen().catch(() => {});
+    // Where the browser allows it (Chrome, Edge), Esc then opens the pause menu instead of leaving fullscreen.
+    const keyboard = (navigator as { keyboard?: { lock?: (keys: string[]) => Promise<void> } }).keyboard;
+    if (document.fullscreenElement) await keyboard?.lock?.(['Escape']).catch(() => {});
+  }
+
+  // ---------------------------------------------------------------------------
+  // Main menu.
+
+  const list = (...entries: HTMLElement[]): HTMLElement => {
+    const e = element('div', 'list');
+    e.dataset.entries = '';
+    e.append(...entries);
+    return e;
+  };
+  const front = element('div', 'front', '<h1>MiG-29A</h1><p>773rd Fighter Aviation Regiment · Damgarten · 1989–90</p>');
+  front.append(button('Start', () => main.go('modes'), { className: 'primary' }));
+  const bar = element('div', 'progress', '<p></p><div><i></i></div>');
+  const main: MenuShell<MainPage> = new MenuShell<MainPage>(parent, 'main-menu', {
+    main: { el: front },
+    modes: {
+      title: 'Menu',
+      el: list(
+        button('Sandbox', () => main.go('sandbox'), { hint: 'Free flight from Damgarten' }),
+        button('Missions', () => {}, { hint: UNAVAILABLE_HINT, disabled: true }),
+        button('Settings', () => main.go('settings')),
+        button('Aircraft', () => main.go('aircraft')),
+        button('Credits', () => main.go('credits')),
+      ),
+    },
+    sandbox: { title: 'Sandbox', el: sandboxView(loadOptions(localStorage), (o) => void fly(o)) },
+    settings: { title: 'Settings', el: settingsView('main', settings, (a) => act(a, main)) },
+    aircraft: { title: 'Aircraft', el: list(button(MIG29A_FILE.name, () => main.go('file'), { hint: MIG29A_FILE.summary })) },
+    file: { title: `${MIG29A_FILE.name} · ${MIG29A_FILE.title}`, el: aircraftFileView(MIG29A_FILE), covers: true },
+    credits: { title: 'Credits', el: element('div', 'text credits', CREDITS_HTML) },
+    controls: { title: 'Controls', el: element('div', 'text controls', CONTROLS_HTML) },
+    loading: { title: 'Sandbox', el: bar },
+  });
+
+  const shadowFrom = new Vector3(Infinity, 0, 0);
+  let shadowAge = 0;
+
+  let ready: Promise<FlightView>;
+  /** Counts the presses of Fly, so that one taken back while loading does not start a flight. */
+  let asked = 0;
+
+  async function fly(o: FlightOptions, store = true): Promise<void> {
+    if (store) saveOptions(o, localStorage);
+    const mine = ++asked;
+    if (!flight) {
+      main.go('loading');
+      await ready;
+      if (mine !== asked || main.current !== 'loading') return;
+    }
+    const view = flight!;
+    main.hide();
+    world.camera.clearViewOffset();
+    stillShadows(false);
+    session.begin(o);
+    session.input.mouse.enabled = settings.get('mouseStick');
+    view.open();
+    audio.start();
+    parent.dataset.mode = 'flight';
+    view.capture();
+  }
+
+  /** In the menu the shadow map is drawn on demand, not every frame. */
+  function stillShadows(on: boolean): void {
+    world.renderer.shadowMap.autoUpdate = !on;
+    shadowFrom.setX(Infinity);
+    shadowAge = Infinity;
+  }
+
+  function toMainMenu(...pages: MainPage[]): void {
+    flight?.close();
+    pause.hide();
+    session.leave();
+    audio.setPaused(true);
+    audio.stop();
+    menuCamera.reset();
+    stillShadows(true);
+    parent.dataset.mode = 'menu';
+    main.show(...pages);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Pause menu.
+
+  let pausedAt = 0;
+  const pause: MenuShell<PausePage> = new MenuShell<PausePage>(
+    parent,
+    'pause-menu',
+    {
+      pause: {
+        el: list(
+          element('h2', '', 'Paused'),
+          button('Resume', () => resume()),
+          button('Restart', () => {
+            session.restart();
+            flight!.restarted();
+            resume();
+          }, { hint: 'The same start again' }),
+          button('Settings', () => pause.go('settings')),
+          button('Main menu', () => pause.go('confirm')),
+        ),
+      },
+      settings: { title: 'Settings', el: settingsView('pause', settings, (a) => act(a, pause)) },
+      controls: { title: 'Controls', el: element('div', 'text controls', CONTROLS_HTML) },
+      confirm: {
+        title: 'Main menu',
+        el: list(
+          element('p', '', 'End this flight and return to the main menu?'),
+          button('End flight', () => toMainMenu('main')),
+          button('Cancel', () => pause.back()),
+        ),
+      },
+    },
+    () => resume(),
+  );
+
+  function openPause(page: PausePage): void {
+    if (!session.flying || pause.open) return;
+    pausedAt = performance.now();
+    session.clicker.release();
+    session.keyboard.releaseAll();
+    pause.show(page);
+    flight!.freeCursor();
+  }
+
+  function resume(): void {
+    pause.hide();
+    session.paused = false;
+    flight!.capture();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Keys and mouse. The menus come first; what they take does not reach the flight.
+
+  addEventListener('keydown', (e) => {
+    const menu = main.open ? main : pause;
+    session.keyboard.enabled = session.flying && !menu.open;
+    if (!menu.open) return;
+    // Some browsers send the Esc that released the mouse as a key as well: it must not close what it opened.
+    const echo = e.code === 'Escape' && menu === pause && performance.now() - pausedAt < 250;
+    const closesHelp = e.code === 'KeyH' && menu === pause && pause.current === 'controls' && !e.repeat;
+    if (closesHelp) pause.back();
+    if (echo || closesHelp || menu.key(e)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  });
+  session.keyboard.attach(window);
+  for (const type of ['mousedown', 'click', 'keydown']) addEventListener(type, () => audio.unlock(), true);
+  // No frames are drawn in a hidden tab; the next one turns the sound on again.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) audio.setPaused(true);
+  });
+
+  const canvas = world.renderer.domElement;
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  let drag = -1;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!main.open || (e.button !== 0 && e.button !== 2)) return;
+    drag = e.button;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  for (const type of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(type, () => (drag = -1));
+  canvas.addEventListener('pointermove', (e) => {
+    if (!main.open || drag < 0) return;
+    const k = TURN_PER_PX * (720 / innerHeight);
+    if (drag === 0) menuCamera.turn(-e.movementX * k, e.movementY * k);
+    else menuCamera.drag(e.movementX / innerHeight, e.movementY / innerHeight);
+  });
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (!main.open) return;
+      e.preventDefault();
+      menuCamera.zoom((e.deltaMode === 0 ? e.deltaY : e.deltaY * 33) / 100);
+    },
+    { passive: false },
+  );
+  addEventListener('resize', () => void world.resize());
+
+  // ---------------------------------------------------------------------------
+  // Frames.
+
+  /** The parked aircraft behind the menu. The simulation is not stepped. */
+  let aside = 0;
+  function menuFrame(dt: number): void {
+    if (main.current === 'loading') {
+      const part = 0.6 * progress.cockpit + 0.4 * progress.sounds;
+      bar.querySelector('p')!.textContent = `Loading cockpit and sounds: ${Math.round(part * 100)} %`;
+      bar.querySelector('i')!.style.width = `${part * 100}%`;
+    }
+    if (main.covers) return;
+    menuCamera.update(dt);
+    standCrew(sim, world.crew);
+    world.camera.fov = MENU_CAMERA.fov;
+    world.camera.near = menuCamera.near;
+    // Beside a page the aircraft stands in the middle of what is left of the picture.
+    aside += (main.panelWidth / innerWidth - aside) * (1 - Math.exp(-dt / 0.12));
+    const { width, height } = world;
+    world.camera.setViewOffset(width, height, (-aside / 2) * width, 0, width, height); // also updates the projection
+    world.place(menuCamera.world, 0);
+    world.camera.quaternion.copy(menuCamera.orientation);
+    drawAircraft(world, model, sim, stand, 1);
+    // Nothing moves here, so the shadow map stays valid. Only which trees are drawn in detail depends on the camera.
+    shadowAge += dt;
+    if (shadowAge > SHADOW_EVERY && !shadowFrom.equals(menuCamera.world)) {
+      shadowFrom.copy(menuCamera.world);
+      shadowAge = 0;
+      world.renderer.shadowMap.needsUpdate = true;
+    }
+    world.renderer.info.reset();
+    world.renderer.autoClear = true;
+    world.renderer.render(world.scene, world.camera);
+  }
+
+  let last = performance.now();
+  let frames = 0;
+  let since = last;
+  let perf = '';
+  function tick(now: number): void {
+    requestAnimationFrame(tick);
+    const dt = Math.max(0, Math.min(now - last, 250)) / 1000;
+    last = now;
+    if (session.flying) flight!.frame(now, dt, perf);
+    else menuFrame(dt);
+    frames++;
+    if (now - since > 500) {
+      const { calls, triangles } = world.renderer.info.render;
+      const rate = `${((frames * 1000) / (now - since)).toFixed(0)} fps`;
+      perf = `${rate} · ${calls} calls · ${(triangles / 1000).toFixed(0)}k tris`;
+      if (!fps.hidden) fps.textContent = rate;
+      frames = 0;
+      since = now;
+    }
+  }
+
+  // For the photograph script and debugging in the browser console.
+  if (import.meta.env.DEV) Object.assign(window, { world, model, sim, session, rig, audio, settings, menuCamera, main, pause });
+
+  let back = false;
+  try {
+    back = sessionStorage.getItem(RETURN_KEY) === '1';
+    sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    // storage is blocked
+  }
+  toMainMenu(...((back ? ['main', 'modes', 'settings'] : ['main']) as MainPage[]));
+  loading.remove();
+  requestAnimationFrame((t) => {
+    last = since = t;
+    tick(t);
+    performance.mark('menu');
+    // After the first picture, so that nothing here delays it.
+    setTimeout(() => {
+      ready = loadFlight();
+      ready.catch((e: unknown) => {
+        console.error(e);
+        bar.querySelector('p')!.textContent = `The flight could not be loaded: ${e instanceof Error ? e.message : String(e)}`;
+      });
+      const direct = optionsFromAddress(location.search);
+      if (direct) void fly(direct, false);
+    });
+  });
+}

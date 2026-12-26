@@ -1,4 +1,4 @@
-import { AmbientLight, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { AmbientLight, CustomToneMapping, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, ShaderChunk, Vector3, WebGLRenderer } from 'three';
 import { renderSize, type GraphicsPreset } from '../Graphics';
 import { FloatingOrigin } from '../core/FloatingOrigin';
 import { Atmosphere, clearDay } from '../world/Atmosphere';
@@ -11,6 +11,17 @@ import { AirfieldCollision } from '../sim/AirfieldCollision';
 import type { CrewState } from '../sim/standCrew';
 import { Airfield, type AircraftPoints } from './airfield/Airfield';
 import { SunShadow } from './SunShadow';
+
+/**
+ * Brightness: one multiplication at the end of every shader, no extra pass. three has a slot for an own tone mapping
+ * and gives it the exposure; unlike its linear one it must not clip, because the haze is mixed in afterwards.
+ */
+ShaderChunk.tonemapping_pars_fragment = ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { return color * toneMappingExposure; }',
+);
+/** Shaders work in linear light, the slider in what the eye sees. */
+const EXPOSURE_GAMMA = 2.2;
 
 /** Direction to the sun: south-west, about 40° above the horizon. */
 export const SUN = new Vector3(-0.45, 0.64, 0.62).normalize();
@@ -61,6 +72,7 @@ export class World {
     this.renderer.setPixelRatio(1);
     this.resize();
     this.renderer.info.autoReset = false;
+    this.renderer.toneMapping = CustomToneMapping;
     parent.append(this.renderer.domElement);
 
     const view = preset.landscape.viewDistance_m;
@@ -81,6 +93,13 @@ export class World {
     this.solidPoint[0].subVectors(p, AIRFIELD_AT);
     return this.solidPoint[0].y < 25 && BUILDINGS.hit(this.solidPoint) !== null;
   };
+
+  /** 1 = as made. Changes the 3D picture only. */
+  setBrightness(v: number): void {
+    const k = v ** EXPOSURE_GAMMA;
+    this.renderer.toneMappingExposure = k;
+    this.atmosphere.setExposure(k);
+  }
 
   get terrain(): Terrain {
     return this.landscape.terrain;

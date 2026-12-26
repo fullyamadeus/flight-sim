@@ -24,6 +24,7 @@ export const clearDay = (sunDirection: THREE.Vector3): AtmosphereState => ({
 export class Atmosphere {
   readonly fog: THREE.FogExp2;
   readonly sky: THREE.Mesh;
+  private exposure = 1;
   /** Shared by the terrain material. */
   readonly uniforms = {
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uHorizon: { value: new THREE.Color() }, uZenith: { value: new THREE.Color() }, uSunColor: { value: new THREE.Color() },
@@ -40,6 +41,7 @@ export class Atmosphere {
         float s=max(dot(d,uSunDir),0.),up=smoothstep(0.,.10,d.y);
         c+=uSunColor*up*(.10*pow(s,8.)+.22*pow(s,90.)+3.*smoothstep(.99994,.99998,s));
         gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,
     });
@@ -51,7 +53,12 @@ export class Atmosphere {
     this.state = s;
     this.uniforms.uSunDir.value.copy(s.sunDirection).normalize();
     this.uniforms.uHorizon.value.copy(s.horizon); this.uniforms.uZenith.value.copy(s.zenith); this.uniforms.uSunColor.value.copy(s.sun);
-    this.fog.color.copy(s.horizon);
+    this.fog.color.copy(s.horizon).multiplyScalar(this.exposure);
+  }
+  /** Brightness of the picture: three adds the haze after the exposure of the renderer, so its colour needs it too. */
+  setExposure(k: number): void {
+    this.exposure = k;
+    this.fog.color.copy(this.state.horizon).multiplyScalar(k);
   }
   /** Call once per frame with the camera's height above sea level and its render-space position. */
   update(height: number, camera: THREE.Vector3): void {

@@ -3,7 +3,7 @@ import { LOOPS, mixFor, type Group, type LoopId, type Shot, type SoundState } fr
 import type { ClickKind } from '../data/cockpit';
 
 type Meta = Record<string, { loop?: [number, number] }>;
-interface Voice { src: AudioBufferSourceNode; lp: BiquadFilterNode; gain: GainNode }
+interface Voice { src: AudioBufferSourceNode; lp: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode }
 export const SHOTS = ['light-off', 'ab-light', 'chute', 'touchdown', 'gear-unlock', 'gear-lock', 'canopy-lock', 'air-release', 'contactor', 'crash'];
 export const CLICKS: ClickKind[] = ['toggle', 'button', 'knob', 'guard', 'lever'];
 
@@ -15,7 +15,9 @@ export class AircraftAudio {
   private readonly buffers = new Map<string, { buf: AudioBuffer; start: number }>();
   private readonly voices = new Map<LoopId, Voice>();
   private last = new Map<ClickKind, number>();
-  private volume = 1; private paused = false; private ready = false;
+  private volume = 1; private paused = false; private ready = false; private running = false;
+  /** One-off sounds that are still playing. */
+  private readonly shots = new Set<{ src: AudioBufferSourceNode; end: () => void }>();
 
   constructor(readonly ctx: BaseAudioContext, private readonly meta: Meta) {
     const limiter = ctx.createDynamicsCompressor();
@@ -30,7 +32,7 @@ export class AircraftAudio {
   }
 
   /** fetchFile returns the MP3 bytes for a sound name. Failure of one file only silences that sound. */
-  async load(fetchFile: (name: string) => Promise<ArrayBuffer>): Promise<void> {
+  async load(fetchFile: (name: string) => Promise<ArrayBuffer>, onFile: () => void = () => {}): Promise<void> {
     await Promise.all(Object.keys(this.meta).map(async (name) => {
       try {
         const buf = await this.ctx.decodeAudioData(await fetchFile(name));
@@ -41,7 +43,25 @@ export class AircraftAudio {
         }
         this.buffers.set(name, { buf, start });
       } catch (e) { console.warn(`Sound ${name} not loaded`, e); }
+      onFile();
     }));
+    this.ready = true;
+    if (this.running) this.startLoops();
+  }
+
+  /** Sources that are playing now, loops and one-off sounds. */
+  get playing(): number { return this.voices.size + this.shots.size; }
+  /** A flight begins: starts the loops, silent until the next update. If the sounds are still loading, they start when they are there. */
+  start(): void { if (this.running) return; this.running = true; if (this.ready) this.startLoops(); }
+  /** The flight is over: stops everything that plays and takes it out of the audio graph. */
+  stop(): void {
+    this.running = false;
+    for (const s of [...this.shots]) { s.src.stop(); s.end(); }
+    for (const v of this.voices.values()) { v.src.stop(); for (const n of [v.src, v.lp, v.gain, v.pan]) n.disconnect(); }
+    this.voices.clear();
+  }
+
+  private startLoops(): void {
     for (const id of Object.keys(LOOPS) as LoopId[]) {
       const def = LOOPS[id], b = this.buffers.get(def.file), loop = this.meta[def.file]?.loop; if (!b || !loop) continue;
       const src = this.ctx.createBufferSource(), lp = this.ctx.createBiquadFilter(), gain = this.ctx.createGain(), pan = this.ctx.createStereoPanner();
@@ -49,9 +69,8 @@ export class AircraftAudio {
       src.connect(lp); lp.connect(gain); gain.connect(pan); pan.connect(def.side === 'out' ? this.outside[def.group].gain : this.buses[def.group]);
       // Left and right share a file: starting half a loop apart keeps them from sounding like one engine.
       src.start(0, loop[0] + (id.endsWith('R') ? 0.5 : 0) * (loop[1] - loop[0]));
-      this.voices.set(id, { src, lp, gain });
+      this.voices.set(id, { src, lp, gain, pan });
     }
-    this.ready = true;
   }
   /** Browsers keep audio suspended until a user gesture. Safe to call often. */
   unlock(): void { if (this.ctx instanceof AudioContext && this.ctx.state === 'suspended') void this.ctx.resume(); }
@@ -72,10 +91,12 @@ export class AircraftAudio {
     this.play(`${kind}-${v}`, this.buses.cockpit, 0.9 + Math.random() * 0.2, (back ? 0.92 : 1) * (0.98 + Math.random() * 0.04), pan * 0.6, at);
   }
   private play(name: string, bus: AudioNode, gain: number, rate: number, pan: number, at: number): void {
-    const b = this.buffers.get(name); if (!b || !this.ready || this.paused) return;
+    const b = this.buffers.get(name); if (!b || !this.running || this.paused) return;
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain(), p = this.ctx.createStereoPanner();
     src.buffer = b.buf; src.playbackRate.value = rate; g.gain.value = gain; p.pan.value = pan;
     src.connect(g); g.connect(p); p.connect(bus); src.start(at, b.start);
+    const shot = { src, end: () => { for (const n of [src, g, p]) n.disconnect(); this.shots.delete(shot); } };
+    this.shots.add(shot); src.onended = shot.end;
   }
   setVolume(which: Group | 'master', v: number): void { if (which === 'master') this.volume = v; else this.buses[which].gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); }
   setPaused(p: boolean): void { this.paused = p; this.master.gain.setTargetAtTime(p ? 0 : this.volume * 0.9, this.ctx.currentTime, 0.03); }

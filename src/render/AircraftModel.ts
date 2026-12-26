@@ -29,6 +29,8 @@ export class AircraftModel {
   private readonly shadowMaterial: Material;
   private readonly origin = new Vector3();
   private readonly fwd = new Vector3();
+  /** Brightness of the picture. The flames have a shader of their own, which does not know the renderer's. */
+  brightness = 1;
 
   /** `scene`: the loaded mig29a.glb, in the model frame. */
   constructor(scene: Object3D, shadowTexture: Texture) {
@@ -97,8 +99,8 @@ export class AircraftModel {
     Object.assign(this.rig.state, s);
     this.rig.update();
     if (s.canopyOn < 1) for (const b of this.canopyBones) b.matrix.makeScale(0, 0, 0); // separated in flight
-    this.flames[0].set(s.flameL, time);
-    this.flames[1].set(s.flameR, time);
+    this.flames[0].set(s.flameL, time, this.brightness);
+    this.flames[1].set(s.flameR, time, this.brightness);
     this.chute.set(s.chute, time);
   }
 

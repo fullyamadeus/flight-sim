@@ -182,6 +182,8 @@ export class PilotInput {
     this.keyStick.pitch = this.keyStick.roll = this.keyStick.yaw = 0;
     this.centreMouse();
     this.padPressed.clear();
+    this.pad = null; // read again before the next step
+    this.padTrigUp = this.padTrigDown = false;
     this.kb.releaseAll();
   }
 }

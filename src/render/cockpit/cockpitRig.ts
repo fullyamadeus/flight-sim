@@ -46,6 +46,8 @@ export class CockpitRig {
   }
   /** The control stick covers part of the panel; the player may hide it. */
   setStickVisible(on: boolean): void { this.stickHidden = !on; for (const i of this.byChannel.get('controls/flight/elevator') ?? []) this.dirty.add(i); }
+  /** Recomputes every joint with the next update, also those posed from outside. */
+  refresh(): void { this.data.joints.forEach((_, i) => this.dirty.add(i)); }
   /** Current matrix of a joint, for highlighting a control. */
   matrixOf(joint: number): Matrix4 { return this.bones[joint].matrix; }
   update(): void {

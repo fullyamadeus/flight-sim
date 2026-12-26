@@ -1,8 +1,8 @@
 import './style.css';
 import { runBenchmark } from './app/BenchmarkApp';
-import { runFlight } from './app/FlightApp';
+import { runGame } from './app/GameApp';
 
-// The game opens in free flight. The M1 benchmark is a separate entry (?bench, or the menu).
+// The game opens in the main menu. The M1 benchmark is a separate entry (?bench, or Settings).
 function fail(e: unknown): void {
   console.error(e);
   const p = document.createElement('p');
@@ -12,4 +12,4 @@ function fail(e: unknown): void {
 }
 
 if (new URLSearchParams(location.search).has('bench')) runBenchmark(document.body).catch(fail);
-else runFlight(document.body).catch(fail);
+else runGame(document.body).catch(fail);

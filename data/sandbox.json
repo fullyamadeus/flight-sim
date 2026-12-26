@@ -1,0 +1,24 @@
+{
+  "_about": "Choices of the Sandbox screen. The start options themselves are in the map file. An entry with \"available\": false is shown greyed out; M4.5 switches the times of day and the weather on.",
+  "unavailableHint": "Available later",
+  "default": { "start": "cold", "time": "day", "weather": "clear" },
+  "start": [
+    { "id": "cold", "label": "Cold start", "hint": "On the stand, cold and dark: the full procedure", "available": true },
+    { "id": "apron", "label": "Engines running", "hint": "On the stand, ready to taxi", "available": true },
+    { "id": "runway", "label": "Runway 07", "hint": "Lined up, flaps at take-off", "available": true },
+    { "id": "airborne", "label": "Airborne", "hint": "12 km out on the approach to runway 07", "available": true }
+  ],
+  "time": [
+    { "id": "dawn", "label": "Dawn", "available": false },
+    { "id": "day", "label": "Day", "available": true },
+    { "id": "dusk", "label": "Dusk", "available": false },
+    { "id": "night", "label": "Night", "available": false }
+  ],
+  "weather": [
+    { "id": "clear", "label": "Clear", "available": true },
+    { "id": "scattered", "label": "Scattered cloud", "available": false },
+    { "id": "overcast", "label": "Overcast", "available": false },
+    { "id": "rain", "label": "Rain", "available": false },
+    { "id": "storm", "label": "Storm", "available": false }
+  ]
+}

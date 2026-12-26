@@ -52,6 +52,15 @@ export class CameraRig {
     this.mode = this.mode === 'cockpit' ? 'chase' : 'cockpit';
   }
 
+  /** Cockpit, looking ahead at normal zoom. */
+  reset(): void {
+    this.mode = 'cockpit';
+    this.fovCockpit = this.fovTarget = this.fovNormal;
+    this.reach = 1;
+    this.centre();
+    this.snap();
+  }
+
   snap(): void {
     this.initialised = false;
   }

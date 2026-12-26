@@ -104,8 +104,14 @@ export class CockpitUI {
     this.crew.hidden = !this.crew.hidden;
   }
 
-  hideAll(): void {
-    this.tip.hidden = true;
+  /** A flight begins or ends: closes everything and forgets what was said. Language and highlighting stay. */
+  reset(): void {
+    for (const e of [this.tip, this.knee, this.crew, this.dot, this.stick, this.bar]) e.hidden = true;
+    this.kneeKey = '';
+    this.voiceSerial = 0;
+    this.crewTime = -1;
+    this.voiceUntil = this.crewUntil = 0;
+    this.voiceLine = this.crewLine = this.subs.innerHTML = '';
   }
 
   /**

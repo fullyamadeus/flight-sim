@@ -25,6 +25,8 @@ export class GroundCrew {
   reset(): void {
     this.pending = null;
     this.message = null;
+    this.anchor.set(0, 0, 0);
+    this.time = 0;
   }
 
   private say(key: keyof GroundCrewData['phrases']): void {

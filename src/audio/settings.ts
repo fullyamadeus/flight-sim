@@ -1,4 +1,4 @@
-/** Sound settings, kept in the browser like the mouse sensitivity. */
+/** Sound settings. src/settings.ts defines them for the menus and stores them. */
 export interface SoundSettings {
   master: number;
   engines: number;
@@ -9,7 +9,7 @@ export interface SoundSettings {
 
 export const VOLUMES = ['master', 'engines', 'cockpit', 'warnings'] as const;
 export const DEFAULT_SOUND: Readonly<SoundSettings> = { master: 0.8, engines: 1, cockpit: 1, warnings: 1, breathing: true };
-const KEY = 'mig29.sound';
+export const SOUND_KEY = 'mig29.sound';
 
 /** Settings from stored text; anything missing or unusable gets its default. */
 export function parseSound(text: string | null): SoundSettings {
@@ -26,6 +26,3 @@ export function parseSound(text: string | null): SoundSettings {
   }
   return out;
 }
-
-export const loadSound = (): SoundSettings => parseSound(localStorage.getItem(KEY));
-export const saveSound = (s: SoundSettings): void => localStorage.setItem(KEY, JSON.stringify(s));

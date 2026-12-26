@@ -1,0 +1,97 @@
+import type { ControlDef } from '../data/cockpit';
+import type { Shot } from '../audio/mix';
+import { FixedStepLoop } from '../core/FixedStepLoop';
+import { ControlClicker } from '../input/ControlClicker';
+import { Keyboard } from '../input/Keyboard';
+import { PilotInput, neutralFrame } from '../input/PilotInput';
+import { Checklist, type ProbeRoot } from '../sim/Checklist';
+import type { Simulation, StartKind } from '../sim/Simulation';
+import { Sound } from '../sim/Sound';
+import { DEFAULT_OPTIONS, type FlightOptions } from './sandbox';
+
+export const SIM_DT = 1 / 120; // s
+
+/** Where the kneeboard starts for each kind of start. */
+const CHECKLIST_START: Record<StartKind, string | null> = { cold: null, apron: 'chocksOut', runway: 'takeoff', airborne: 'landing' };
+
+/**
+ * One flight after another: the simulation and everything that belongs to a
+ * flight, from Fly to the return to the menu. Every start resets all of it,
+ * so a flight never knows what happened before. No DOM and no drawing.
+ *
+ * Between flights the simulation holds a cold start, which the menu shows and
+ * nobody steps.
+ */
+export class FlightSession {
+  readonly keyboard = new Keyboard();
+  readonly input = new PilotInput(this.keyboard);
+  readonly checklist = new Checklist();
+  readonly sound = new Sound();
+  readonly clicker = new ControlClicker(() => this.sim.aircraft.sys.sw);
+  options: FlightOptions = { ...DEFAULT_OPTIONS };
+  /** A flight is on; false while the main menu is open. */
+  flying = false;
+  /** Stopped with P. The pause menu stops the flight by itself. */
+  paused = false;
+  /** A one-off sound starts. */
+  onShot: (s: Shot) => void = () => {};
+  /** The pilot moved a control; `back`: switched off or turned down. */
+  onMove: (id: ControlDef['id'], back: boolean) => void = () => {};
+  private readonly frame = neutralFrame();
+  private readonly loop = new FixedStepLoop(SIM_DT, (dt) => this.step(dt));
+
+  constructor(readonly sim: Simulation) {
+    this.reset('cold');
+  }
+
+  /** Fly. */
+  begin(options: FlightOptions): void {
+    this.options = { ...options };
+    this.reset(options.start);
+    this.flying = true;
+  }
+
+  /** The same start again. */
+  restart(): void {
+    this.begin(this.options);
+  }
+
+  /** Back to the main menu: nothing of this flight stays. */
+  leave(): void {
+    this.reset('cold');
+    this.flying = false;
+  }
+
+  /** Runs the simulation for one drawn frame; returns how far to interpolate. */
+  advance(dt: number): number {
+    return this.loop.advance(dt).alpha;
+  }
+
+  /** One fixed step with the pilot's input as it is now. */
+  step(dt: number): void {
+    this.input.sample(dt, this.frame);
+    this.sim.step(dt, this.frame);
+    for (const s of this.sound.step(dt, this.sim)) this.onShot(s);
+  }
+
+  /** What the checklist reads. */
+  root(): ProbeRoot {
+    const { aircraft } = this.sim;
+    return { sw: aircraft.sys.sw.pos, sys: aircraft.sys, ac: aircraft, sim: this.sim };
+  }
+
+  private reset(kind: StartKind): void {
+    this.clicker.release();
+    this.sim.start(kind);
+    this.sound.reset(this.sim);
+    this.sim.aircraft.sys.sw.onMove = (id, back) => this.onMove(id, back);
+    this.checklist.reset();
+    const at = CHECKLIST_START[kind];
+    if (at === 'takeoff' || at === 'landing') this.checklist.jumpTo(at);
+    else if (at) this.checklist.jumpToStep(at);
+    this.input.reset();
+    Object.assign(this.frame, neutralFrame());
+    this.loop.reset();
+    this.paused = false;
+  }
+}
