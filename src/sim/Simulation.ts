@@ -12,6 +12,7 @@ import { GearGround } from './GroundModel';
 import { neutralFrame } from '../input/PilotInput';
 import { GroundCrew } from './GroundCrew';
 import { Obstacles } from './Obstacles';
+import { AirspaceWatch } from '../world/Airspace';
 
 /**
  * - cold: on the apron stand, cold and dark, chocks in: the full procedure
@@ -33,6 +34,8 @@ export class Simulation {
   ground!: GearGround;
   readonly crew: GroundCrew;
   readonly obstacles: Obstacles;
+  /** Says when the aircraft enters or leaves foreign airspace. It only informs. */
+  readonly airspace: AirspaceWatch;
   /** Visible positions of the moving parts, for the chase view. */
   readonly exterior = new Exterior(EXTERIOR);
   readonly prev: PoseSnapshot = { position: new Vector3(), orientation: new Quaternion() };
@@ -47,6 +50,7 @@ export class Simulation {
   ) {
     this.crew = new GroundCrew(map.groundCrew);
     this.obstacles = new Obstacles(map.airfield);
+    this.airspace = new AirspaceWatch(map.airspace);
     this.start(initial);
   }
 
@@ -103,6 +107,7 @@ export class Simulation {
     }
     a.updateAirData(0);
     this.time = 0;
+    this.airspace.reset(a.position.x, a.position.z);
     this.exterior.reset(a, this.ground);
     this.snapshot();
   }
@@ -157,6 +162,7 @@ export class Simulation {
     this.snapshot();
     const a = this.aircraft;
     if (a.crashed) {
+      this.airspace.message = null; // time stands still now, so it would stay beside the crash message
       a.velocity.set(0, 0, 0);
       a.rates.set(0, 0, 0);
       return;
@@ -169,6 +175,7 @@ export class Simulation {
     const idle = a.weightOnWheels && a.throttle.dry <= 0.01 && a.engines.every((e) => e.lit) && Math.hypot(a.velocity.x, a.velocity.z) < 0.5;
     this.idleTime = idle ? this.idleTime + dt : 0;
     this.time += dt;
+    this.airspace.step(this.time, a.position.x, a.position.z);
   }
 
   interpolate(alpha: number, out: PoseSnapshot): PoseSnapshot {

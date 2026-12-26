@@ -12,7 +12,7 @@ const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
  * DOM overlays of the cockpit: centre dot (the pointer) with a tooltip for
  * the control under it (Russian and English), bar shown with a free cursor,
  * kneeboard checklist (K), ground-crew menu (\) and subtitles for the voice
- * warnings and the ground crew. Plain HTML over the canvas.
+ * warnings, the ground crew and foreign airspace. Plain HTML over the canvas.
  */
 export class CockpitUI {
   readonly tip: HTMLDivElement;
@@ -179,7 +179,7 @@ export class CockpitUI {
   }
 
   /** Per frame: kneeboard, subtitles and the warning tone. */
-  update(sys: AircraftSystems, crewMsg: { text: Bilingual; time: number } | null, simTime: number, now: number): void {
+  update(sys: AircraftSystems, crewMsg: { text: Bilingual; time: number } | null, airspace: Bilingual | null, now: number): void {
     // Kneeboard (re-rendered only when something changes).
     if (!this.knee.hidden) {
       const key = `${this.list.index}|${this.list.state.join('')}|${this.lang}|${this.highlight}`;
@@ -201,8 +201,9 @@ export class CockpitUI {
       this.crewLine = `<span class="crew">${this.lang === 'ru' ? 'Техник' : 'Crew'}: ${esc(this.text(crewMsg.text))}</span>`;
       this.crewUntil = now + 4500;
     }
-    void simTime;
-    const lines = [now < this.voiceUntil ? this.voiceLine : '', now < this.crewUntil ? this.crewLine : ''].filter(Boolean);
+    // The simulation decides how long this one stays, in simulated time.
+    const zone = airspace ? `<span class="voice">${esc(airspace.ru)}</span><br><span class="en">${esc(airspace.en)}</span>` : '';
+    const lines = [now < this.voiceUntil ? this.voiceLine : '', zone, now < this.crewUntil ? this.crewLine : ''].filter(Boolean);
     const html = lines.join('<br>');
     if (this.subs.innerHTML !== html) this.subs.innerHTML = html;
   }

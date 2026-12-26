@@ -1,7 +1,9 @@
 import raw from '../../data/maps/baltic/map.json';
+import airspace from '../../data/maps/baltic/airspace.json';
 import type { Point2, Polygon } from '../core/polygon';
 import { AIRFIELD, type AirfieldLayout } from './airfield';
 import type { Bilingual } from './cockpit';
+import { Airspace, type ZoneData } from '../world/Airspace';
 
 export type FlapSetting = 'up' | 'takeoff' | 'landing';
 
@@ -35,6 +37,8 @@ export interface MapData {
     airborne: { label: string; alongTrack: number; heightAboveField: number; ias_kmh: number; heading_deg: number; flaps: FlapSetting };
   };
   groundCrew: GroundCrewData;
+  /** Whose airspace is where. */
+  airspace: Airspace;
 }
 
 /** Joins the map file and the airfield file: everything in world coordinates. */
@@ -59,6 +63,7 @@ function buildMap(a: AirfieldLayout): MapData {
       airborne: { ...s.airborne, flaps: s.airborne.flaps as FlapSetting, heading_deg },
     },
     groundCrew: raw.groundCrew,
+    airspace: new Airspace(airspace.zones as unknown as ZoneData[]),
   };
 }
 

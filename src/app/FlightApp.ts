@@ -438,7 +438,7 @@ export async function runFlight(parent: HTMLElement): Promise<void> {
     );
     if (hover?.kind === 'control' && hover !== next) bracket(hover, '#fff1d6', 1);
     if (next) bracket(next, '#ffb43a', 0.6 + 0.4 * Math.sin((now / 1000) * 2 * Math.PI)); // one pulse per second
-    ui.update(sys(), sim.crew.message, sim.time, now);
+    ui.update(sys(), sim.crew.message, sim.airspace.message, now);
   }
   requestAnimationFrame((t) => {
     last = t;
