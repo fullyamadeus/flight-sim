@@ -64,7 +64,7 @@ export class Instruments {
     set('UV-30-3/setting-mmhg-2', Math.floor(mmhg / 10) % 10);
     set('UV-30-3/setting-mmhg-3a', units);
     set('UMS/Mach', ac.mach);
-    set('UMS/TAS-kmh', ac.velocity.length() * 3.6);
+    set('UMS/TAS-kmh', ac.airVelocity(this.v).length() * 3.6);
     set('SVS/vertical-speed-mps', ac.velocity.y);
 
     // Angle of attack and load.

@@ -6,11 +6,14 @@ import { Keyboard } from '../input/Keyboard';
 import { PilotInput, neutralFrame } from '../input/PilotInput';
 import { CHECKLIST, Checklist, NIGHT_CHECKLIST, NIGHT_SWITCHES, type ProbeRoot } from '../sim/Checklist';
 import { TIMES } from '../data/timeOfDay';
+import { isGloomy } from '../data/weather';
 import type { Simulation, StartKind } from '../sim/Simulation';
 import { Sound } from '../sim/Sound';
 import { DEFAULT_OPTIONS, type FlightOptions } from './sandbox';
 
 export const SIM_DT = 1 / 120; // s
+
+const newSeed = (): number => Math.floor(Math.random() * 2 ** 32);
 
 /** Where the kneeboard starts for each kind of start. */
 const CHECKLIST_START: Record<StartKind, string | null> = { cold: null, apron: 'chocksOut', runway: 'takeoff', airborne: 'landing' };
@@ -42,13 +45,13 @@ export class FlightSession {
   private readonly loop = new FixedStepLoop(SIM_DT, (dt) => this.step(dt));
 
   constructor(readonly sim: Simulation) {
-    this.reset('cold');
+    this.reset({ ...DEFAULT_OPTIONS, start: 'cold' });
   }
 
-  /** Fly. */
-  begin(options: FlightOptions): void {
+  /** Fly. `seed`: of the gusts; a new one for each flight unless a test asks for the same. */
+  begin(options: FlightOptions, seed = newSeed()): void {
     this.options = { ...options };
-    this.reset(options.start, TIMES[options.time].dark);
+    this.reset(options, TIMES[options.time].dark || isGloomy(options.weather), seed);
     this.flying = true;
   }
 
@@ -59,7 +62,7 @@ export class FlightSession {
 
   /** Back to the main menu: nothing of this flight stays. */
   leave(): void {
-    this.reset('cold');
+    this.reset({ ...DEFAULT_OPTIONS, start: 'cold' });
     this.flying = false;
   }
 
@@ -81,10 +84,10 @@ export class FlightSession {
     return { sw: aircraft.sys.sw.pos, sys: aircraft.sys, ac: aircraft, sim: this.sim };
   }
 
-  /** `dark`: dusk or night; the lights are set as a pilot would have them, and the checklist asks for them. */
-  private reset(kind: StartKind, dark = false): void {
+  /** `dark`: dusk, night, rain or storm; the lights are set as a pilot would have them, and the checklist asks for them. */
+  private reset({ start: kind, weather }: FlightOptions, dark = false, seed = 1): void {
     this.clicker.release();
-    this.sim.start(kind);
+    this.sim.start(kind, weather, seed);
     if (dark) Object.assign(this.sim.aircraft.sys.sw.pos, NIGHT_SWITCHES[kind]);
     this.sound.reset(this.sim);
     this.sim.aircraft.sys.sw.onMove = (id, back) => this.onMove(id, back);

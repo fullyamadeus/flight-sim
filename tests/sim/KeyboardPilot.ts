@@ -177,11 +177,24 @@ export class KeyboardPilot {
 
   private speed(target: number, s: ReturnType<KeyboardPilot['state']>): void {
     // Lead the speed error with the speed trend, because the engines spool slowly.
-    const trend = (s.ias - this.lastIas) / DT;
+    const now = (s.ias - this.lastIas) / DT;
     this.lastIas = s.ias;
-    const e = target - s.ias - 3 * trend;
+    if (!this.a.weather.still) return this.speedInWind(target, s.ias, now);
+    const e = target - s.ias - 3 * now;
     this.hold('KeyR', e > 6);
     this.hold('KeyF', e < -6);
+  }
+
+  private trend = 0;
+  private meanIas = 0;
+  /** Gusts move the needle all the time: go by its mean, add some speed in reserve, and never tap into afterburner. */
+  private speedInWind(target: number, ias: number, now: number): void {
+    if (!this.meanIas) this.meanIas = ias;
+    this.meanIas += (ias - this.meanIas) * (DT / 0.8);
+    this.trend += (now - this.trend) * (DT / 1.5);
+    const e = target + 8 - this.meanIas - 3 * this.trend, t = this.a.throttle;
+    this.hold('KeyR', t.dry < 1 && e > (this.held.has('KeyR') ? 2 : 8));
+    this.hold('KeyF', e < (this.held.has('KeyF') ? -2 : -8) || t.state === 'afterburner');
   }
 
   // ---- the flight ----------------------------------------------------------

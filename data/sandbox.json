@@ -1,5 +1,5 @@
 {
-  "_about": "Choices of the Sandbox screen. The start options themselves are in the map file, the times of day in time-of-day.json. An entry with \"available\": false is shown greyed out; M4.5b switches the weather on.",
+  "_about": "Choices of the Sandbox screen. The start options themselves are in the map file, the times of day in time-of-day.json, the weathers in weather.json. An entry with \"available\": false is shown greyed out.",
   "unavailableHint": "Available later",
   "default": { "start": "cold", "time": "day", "weather": "clear" },
   "start": [
@@ -15,10 +15,10 @@
     { "id": "night", "label": "Night", "available": true }
   ],
   "weather": [
-    { "id": "clear", "label": "Clear", "available": true },
-    { "id": "scattered", "label": "Scattered cloud", "available": false },
-    { "id": "overcast", "label": "Overcast", "available": false },
-    { "id": "rain", "label": "Rain", "available": false },
-    { "id": "storm", "label": "Storm", "available": false }
+    { "id": "clear", "label": "Clear", "hint": "No wind", "available": true },
+    { "id": "scattered", "label": "Scattered cloud", "hint": "Single clouds at 1,500 m, light wind", "available": true },
+    { "id": "overcast", "label": "Overcast", "hint": "Closed layer from 800 to 3,000 m", "available": true },
+    { "id": "rain", "label": "Rain", "hint": "Low cloud, 5 km visibility, wet runway, crosswind", "available": true },
+    { "id": "storm", "label": "Storm", "hint": "Really difficult: gusts, 2 km visibility, lightning", "available": true }
   ]
 }

@@ -1,0 +1,59 @@
+{
+  "_about": "Everything that differs between the five weathers. 'sim' acts on the aircraft; 'look' and 'sound' only on what is drawn and heard, and no graphics preset changes any of it. All values are ESTIMATED unless 'source' says otherwise: wind, cloud heights and visibility from the table in docs/PLAN.md (M4.5b), agreed with the user; light by eye, compared with the clear sky of the same time. 'clear' has no wind and draws what was drawn before M4.5b.",
+  "air": {
+    "source": "ESTIMATED. The wind grows to the table value at 300 m by a power law with exponent 1/7, the usual textbook figure for open country; above that it grows evenly by a third up to 5,000 m.",
+    "off_runway_deg": 40,
+    "reference_m": 300,
+    "exponent": 0.143,
+    "lowest_m": 5,
+    "aloft": { "gain": 0.33, "at_m": 5000 },
+    "gust": { "length_m": 450, "note": "slow gusts: how far apart they are in the moving air" },
+    "turbulence": { "length_m": 110, "fastest_hz": 0.7, "vertical": 0.8, "verticalFull_m": 60, "note": "quick bumps; up and down they fade out towards the ground" },
+    "aboveCloud": { "share": 0.1, "over_m": 500 },
+    "groundAngle_deg": [32, 60]
+  },
+  "wet": { "brake": 0.6, "side": 0.7, "source": "ESTIMATED: tyre grip on wet concrete against dry, as asked for in M4.5b" },
+  "kinds": {
+    "clear": {
+      "sim": { "wind_mps": 0, "gust_mps": 0, "turbulence_mps": 0, "wet": false },
+      "cloud": null,
+      "look": { "light": 1, "grey": 0, "direct": 1, "visibility_m": 0, "lamps": 0, "rain": 0, "lightning": false, "hud": 1 },
+      "sound": { "rain": 0, "wind": 0, "thunder": 0 }
+    },
+    "scattered": {
+      "sim": { "wind_mps": 4, "gust_mps": 5, "turbulence_mps": 0.5, "wet": false },
+      "cloud": { "base_m": 1500, "top_m": 2500, "closed": false, "torn": 0, "dark": 0.62 },
+      "look": { "light": 0.95, "grey": 0.08, "direct": 0.95, "visibility_m": 30000, "lamps": 0, "rain": 0, "lightning": false, "hud": 1 },
+      "sound": { "rain": 0, "wind": 0.35, "thunder": 0 }
+    },
+    "overcast": {
+      "sim": { "wind_mps": 5, "gust_mps": 6.5, "turbulence_mps": 0.6, "wet": false },
+      "cloud": { "base_m": 800, "top_m": 3000, "closed": true, "torn": 0.35, "dark": 0.8 },
+      "look": { "light": 0.65, "grey": 0.75, "direct": 0, "visibility_m": 12000, "lamps": 0, "rain": 0, "lightning": false, "hud": 0.95 },
+      "sound": { "rain": 0, "wind": 0.45, "thunder": 0 }
+    },
+    "rain": {
+      "sim": { "wind_mps": 8, "gust_mps": 10, "turbulence_mps": 0.9, "wet": true },
+      "cloud": { "base_m": 500, "top_m": 5000, "closed": true, "torn": 0.6, "dark": 0.7 },
+      "look": { "light": 0.45, "grey": 0.85, "direct": 0, "visibility_m": 5000, "lamps": 1, "rain": 0.6, "lightning": false, "hud": 0.88 },
+      "sound": { "rain": 0.62, "wind": 0.6, "thunder": 0 }
+    },
+    "storm": {
+      "sim": { "wind_mps": 14, "gust_mps": 20, "turbulence_mps": 2.2, "wet": true },
+      "cloud": { "base_m": 300, "top_m": 9000, "closed": true, "torn": 1, "dark": 0.5 },
+      "look": { "light": 0.3, "grey": 0.92, "direct": 0, "visibility_m": 2000, "lamps": 1, "rain": 1, "lightning": true, "hud": 0.8 },
+      "sound": { "rain": 1, "wind": 1, "thunder": 1 }
+    }
+  },
+  "cloudAir": { "visibility_m": 75, "edge_m": 70, "note": "visibility inside a cloud, and over how many metres it closes in" },
+  "lightning": {
+    "source": "ESTIMATED. Speed of sound 340 m/s as asked for in M4.5b. 'apart_s' keeps any one second to at most three flashes, the usual limit for people sensitive to flicker (WCAG 2.x, success criterion 2.3.1).",
+    "every_s": [6, 24],
+    "strokes": [1, 3],
+    "apart_s": 0.36,
+    "decay_s": 0.13,
+    "bolt": 0.45,
+    "distance_m": { "bolt": [900, 3200], "cloud": [700, 11000] },
+    "soundSpeed_mps": 340
+  }
+}

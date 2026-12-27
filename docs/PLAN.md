@@ -21,7 +21,7 @@ southern Baltic, 1989-90. The mission itself is fictional.
 
 Legend: ☐ not started · ◐ in progress · ☑ done
 
-**Progress on 2026-12-26**
+**Progress on 2026-12-27**
 
 | Milestone | State |
 |---|---|
@@ -31,8 +31,8 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.3 Damgarten airfield and graphics presets | Done; accepted by the user |
 | M4.4 Baltic map | Done; accepted by the user |
 | M4.4b Main menu | Done; accepted by the user |
-| M4.5a Time of day and lights | Built 2026-12-27, awaiting the user's acceptance |
-| M4.5b Weather | After M4.5a, before M5; not started |
+| M4.5a Time of day and lights | Done; accepted by the user |
+| M4.5b Weather | Next, last step of M4; not started |
 | M5 to M7 | Not started |
 
 Nothing is open for the user.
@@ -856,7 +856,7 @@ Known limits
 - After resuming, some browsers refuse to capture the mouse for about a second; a click
   in the view does it.
 
-### M4.5 — Extras: time of day and weather ☐
+### M4.5 — Extras: time of day and weather ◐
 
 Done after M4.4b and before M5 (user's decision), in two steps with a prompt each:
 M4.5a is mostly drawing; M4.5b carries the fps risk and changes the physics. "M4.5"
@@ -864,7 +864,7 @@ elsewhere in this plan means both. Sky and haze come from `Atmosphere`; town pos
 for the night lights are in the land cover. The choice holds for the whole flight and
 the whole map.
 
-### M4.5a — Time of day and lights ◐
+### M4.5a — Time of day and lights ☑
 
 This section is the specification.
 
@@ -899,6 +899,10 @@ Acceptance
 - Budgets of every preset are kept. At least 24 fps on Low at night.
 - The user makes a cold start at night, flies away, finds the airfield by the needle and
   lands, and accepts the look of all four times.
+
+Status: built 2026-12-27 and accepted by the user in play the same day; about 30 fps on
+High at night in the user's own browser. The user would like the clear night a little
+brighter; done in M4.5b.
 
 As built (2026-12-27)
 - `data/time-of-day.json` holds every value of the four times, all ESTIMATED: dawn sun 4°
@@ -982,7 +986,8 @@ Known limits
 
 ### M4.5b — Weather ☐
 
-Specified in detail after M4.5a, with its fps figures. Agreed with the user:
+This section is the specification. The user's priority is immersion: above all the sound
+of rain on the canopy, then storm sound, and darker light in rain and storm.
 
 | | Wind, gusts | Cloud base to top | Visibility | Character |
 |---|---|---|---|---|
@@ -995,18 +1000,38 @@ Specified in detail after M4.5a, with its fps figures. Agreed with the user:
 All figures ESTIMATED. The wind blows about 40° off runway 07, always with a headwind
 part, because the menu has no start on runway 25.
 
-- Clouds have a top: the player climbs through them into clear sky.
-- Under cloud the night is nearly black; the moon helps only when it is clear.
-- Turbulence, lightning and thunder, rain sound, rain on the canopy, wet runway with
-  longer braking distance.
+Sound
+- Rain on the closed canopy, heard from the pilot's seat: single drops when parked,
+  dense drumming with speed. Open canopy and outside view sound different.
+- Wind in the storm, near and distant thunder, wheels on wet concrete.
+- A weather volume in both settings menus. Rain, wind and thunder are also heard softly
+  in the main menu when the chosen weather has them.
+
+Light
+- The clear night becomes a little brighter than in M4.5a. Clear day stays as it is.
+- Under overcast it is darker than under a clear sky, in rain darker still, in a storm
+  darkest, at all four times. At night under rain and storm only lights stand out, but
+  the player's own landing light still shows the runway.
+- In rain and storm the airfield and town lights are on by day too.
+
+Sky and rain
+- Clouds have a top: the player climbs through them into clear sky, with sun or moon.
+- Rain in the air, drops and streaks on the canopy, lightning, wet ground.
+- Beyond the visibility nothing of the landscape is drawn, which saves time for the rain.
 - Each effect has its own quality on Low, Medium and High; reflections on Medium and
   above.
-- One picture of each of the 20 combinations of time and weather, for the user to judge
-  before the final work on fps.
+- One picture of each of the 20 combinations of time and weather, and a sound sample, for
+  the user to judge before the final work on fps.
+
+Flight
+- Wind, gusts and turbulence act on the aircraft in the air and on the ground. Wet runway
+  with longer braking distance and less grip.
+- Weather is the same on every graphics preset.
 
 Acceptance
 - Tests: wet stopping distance longer than dry; crosswind landing possible; clear
   weather gives the same flight results as before.
+- The user accepts the sound of rain on the canopy by ear.
 - The user lands at night in rain with at least 24 fps on Low. High may fall below 24 in
   bad weather on the target laptop; the user then plays on Medium or Low.
 
@@ -1188,6 +1213,8 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-26 | High may fall below 24 fps in bad weather on the target laptop | User agreed: High is not cut back for a laptop it is not meant for. |
 | 2026-12-26 | Clear is calm, rain is landable with practice, storm is really difficult | User agreed; clear weather also keeps earlier flight results comparable. |
 | 2026-12-26 | Test on a stronger PC and first-run detection moved from M4.5 to M7 | User agreed: neither is needed for the weather, and the first would keep M4.5 open. |
+| 2026-12-27 | Clear night a little brighter; rain and storm darker at every time of day | User's wish after playing M4.5a. |
+| 2026-12-27 | Rain on the canopy is the most important part of the weather; weather gets its own volume | User's priority: immersion. |
 
 ## Log
 
@@ -1299,3 +1326,5 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-27 — M4.5a (time of day and lights) built: four times of day, airfield, town,
   aircraft and cockpit lights, needle and distance to Damgarten, message about missing
   hardware acceleration. 344 tests and the build pass. Not yet played by the user.
+- 2026-12-27 — M4.5a played and accepted by the user: about 30 fps on High at night in the
+  user's own browser. M4.5b (weather) specified.

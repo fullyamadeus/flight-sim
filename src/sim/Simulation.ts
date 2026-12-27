@@ -13,6 +13,8 @@ import { neutralFrame } from '../input/PilotInput';
 import { GroundCrew } from './GroundCrew';
 import { Obstacles } from './Obstacles';
 import { AirspaceWatch } from '../world/Airspace';
+import { AirMass } from './AirMass';
+import type { Weather } from '../data/weather';
 
 /**
  * - cold: on the apron stand, cold and dark, chocks in: the full procedure
@@ -41,6 +43,8 @@ export class Simulation {
   readonly prev: PoseSnapshot = { position: new Vector3(), orientation: new Quaternion() };
   time = 0;
   startKind: StartKind = 'runway';
+  private startWeather: Weather = 'clear';
+  private seed = 0;
 
   constructor(
     readonly data: AircraftData,
@@ -64,9 +68,13 @@ export class Simulation {
     return { threshold, dir, elevation };
   }
 
-  start(kind: StartKind): void {
+  /** `seed`: of gusts and turbulence; the same seed gives the same flight. */
+  start(kind: StartKind, weather: Weather = 'clear', seed = 1): void {
     this.startKind = kind;
+    this.startWeather = weather;
+    this.seed = weather === 'clear' ? 0 : seed;
     this.aircraft = new Aircraft(this.data);
+    const air = new AirMass(weather, this.map.runway.heading_deg, seed);
     this.ground = new GearGround(this.map, this.groundHeight);
     const a = this.aircraft;
     const { dir, elevation } = this.runwayFrame();
@@ -102,9 +110,14 @@ export class Simulation {
       a.gear.setDown(false);
       a.flaps.setImmediate(s.flaps);
       a.heightAboveGround = s.heightAboveField;
+      a.weather = air;
+      air.settle(a.heightAboveGround);
       this.ground.airTime = Infinity; // already in flight
       trimLevel(a, tasFromCas(s.ias_kmh * KMH, atmosphere(a.position.y)));
     }
+    // The struts have settled in still air; now the wind blows.
+    a.weather = air;
+    air.settle(a.heightAboveGround);
     a.sys.sw.pos['hsiCourse'] = a.sys.runwayHeadingDeg; // the course arrow starts along runway 07
     a.updateAirData(0);
     this.time = 0;
@@ -150,7 +163,7 @@ export class Simulation {
   }
 
   reset(): void {
-    this.start(this.startKind);
+    this.start(this.startKind, this.startWeather, this.seed);
   }
 
   private snapshot(): void {
@@ -168,6 +181,7 @@ export class Simulation {
       a.rates.set(0, 0, 0);
       return;
     }
+    a.weather.step(dt, a.position.y, a.heightAboveGround, a.tas);
     a.step(dt, c, this.ground);
     // What stands still hits nothing.
     if (!a.crashed && a.velocity.lengthSq() > 0.01) a.crashed = this.obstacles.crash(a.position, a.orientation);

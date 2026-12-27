@@ -70,6 +70,7 @@ export function trimLevel(ac: Aircraft, tas: number): TrimResult {
   const pitch = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), alpha);
   ac.orientation.copy(yaw).multiply(pitch);
   ac.velocity.set(Math.sin(hdg), 0, -Math.cos(hdg)).multiplyScalar(tas);
+  if (!ac.weather.still) ac.velocity.add(ac.weather.velocity); // the same airspeed; the wind carries the aircraft along
   ac.rates.set(0, 0, 0);
   ac.trim = de;
   ac.surface.de = de;

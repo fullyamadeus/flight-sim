@@ -23,6 +23,9 @@ export const TOUCHDOWN = {
   rearmHeight: 15,
 } as const;
 
+/** A braked or chocked wheel slower than `speed` stands still: spring and damping of the tyre against the ground (ESTIMATED). */
+const HOLD = { speed: 0.05, stiffness: 1.5e6, damping: 6e4, fromFriction: 0.15 } as const;
+
 /** The sea and the lagoons are at exactly this height in the elevation data, and next to no land is. Lakes lie higher and count as land. */
 const SEA_LEVEL = 0; // m
 const WATER_CRASH = 'Crashed into the water';
@@ -62,6 +65,8 @@ export class GearGround implements GroundModel {
   tailScrape = false;
   onPaved = true;
   private readonly paved: Areas;
+  /** Where each standing wheel holds on to the ground, world x and z; null while it rolls or slides. */
+  private readonly hold: ([number, number] | null)[] = [null, null, null];
 
   private readonly p = new Vector3();
   private readonly r = new Vector3();
@@ -129,6 +134,7 @@ export class GearGround implements GroundModel {
         this.load[i] = 0;
         this.compression[i] = 0;
         this.inContact[i] = false;
+        this.hold[i] = null;
         continue;
       }
       if (surf.height <= SEA_LEVEL) {
@@ -189,16 +195,22 @@ export class GearGround implements GroundModel {
       const vLong = this.vc.dot(this.fwd);
       const vLat = this.vc.dot(this.right);
       const roll = surf.paved ? g.rollingFriction : g.grassFriction;
-      let mu = roll + g.brakeFriction * ac.brake * (surf.paved ? 1 : 0.6);
+      const { grip } = ac.weather;
+      const sideGrip = g.lateralFriction * grip.side;
+      let mu = roll + g.brakeFriction * grip.brake * ac.brake * (surf.paved ? 1 : 0.6);
       // Chocks (at every wheel) hold the aircraft until the thrust overcomes them.
       if (ac.sys.ext.chocks) mu = Math.max(mu, this.map.groundCrew.chockFriction);
       let fl = -mu * n * clamp(vLong / 0.1, -1, 1);
-      let fs = -g.lateralFriction * n * clamp(vLat / 0.25, -1, 1);
-      const lim = Math.max(g.lateralFriction, mu) * n;
+      let fs = -sideGrip * n * clamp(vLat / 0.25, -1, 1);
+      const lim = Math.max(sideGrip, mu) * n;
       const mag = Math.hypot(fl, fs);
       if (mag > lim) {
         fl *= lim / mag;
         fs *= lim / mag;
+      }
+      if (!ac.weather.still) {
+        const held = this.stand(i, n, mu > HOLD.fromFriction, lim, vLong, vLat);
+        if (held) [fl, fs] = held;
       }
       const fw = this.vc.set(0, n, 0).addScaledVector(this.fwd, fl).addScaledVector(this.right, fs);
       force.add(fw);
@@ -242,6 +254,25 @@ export class GearGround implements GroundModel {
     }
 
     if (ac.nz > ULTIMATE_G) ac.crashed = `Structural failure at ${ac.nz.toFixed(1)} g`;
+  }
+
+  /**
+   * A tyre that stands still holds its place like a stiff spring. The friction above needs some speed to push
+   * back, so a parked aircraft would creep downwind. Returns the forces along and across the wheel, or null
+   * while it rolls or slides. Asked for in wind only: in still air nothing pushes.
+   */
+  private stand(i: number, n: number, braked: boolean, limit: number, vLong: number, vLat: number): [number, number] | null {
+    if (!braked || n <= 0 || Math.hypot(vLong, vLat) > HOLD.speed) {
+      this.hold[i] = null;
+      return null;
+    }
+    const at = (this.hold[i] ??= [this.p.x, this.p.z]);
+    const dx = this.p.x - at[0], dz = this.p.z - at[1];
+    const fl = -HOLD.stiffness * (dx * this.fwd.x + dz * this.fwd.z) - HOLD.damping * vLong;
+    const fs = -HOLD.stiffness * (dx * this.right.x + dz * this.right.z) - HOLD.damping * vLat;
+    if (Math.hypot(fl, fs) <= limit) return [fl, fs];
+    this.hold[i] = null; // breaks away
+    return null;
   }
 
   get wheelNames(): readonly string[] {

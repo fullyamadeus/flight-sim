@@ -4,6 +4,7 @@ import { CHOICES, DEFAULT_OPTIONS, choose, loadOptions, optionsFromAddress, save
 import { MIG29A } from '../src/data/aircraft';
 import { MAP } from '../src/data/map';
 import type { TimeOfDay } from '../src/data/timeOfDay';
+import type { Weather } from '../src/data/weather';
 import { Instruments } from '../src/render/cockpit/instruments';
 import { Simulation, type StartKind } from '../src/sim/Simulation';
 import { PageStack } from '../src/ui/menu/PageStack';
@@ -18,6 +19,10 @@ const fly = (s: FlightSession, seconds: number, until: () => boolean = () => fal
   for (let i = 0; i < seconds / SIM_DT && !until(); i++) s.step(SIM_DT);
 };
 
+/** State that did not exist when the fixture was written: the air mass and the tyres that hold on in wind (M4.5b). All of it rests in clear weather. */
+const NEW = ['weather', 'flowShare', 'hold', 'startWeather', 'seed'];
+const old = (sim: Simulation) => rounded(snapshot(sim, NEW));
+
 /** The one thing changed on purpose since the fixture, in M4.5a: the course arrow starts along runway 07 instead of at 0. */
 const course = { 'aircraft.sys.sw.pos.hsiCourse': String(MAP.runway.heading_deg) };
 
@@ -26,18 +31,40 @@ describe('starts from the menu', () => {
   it.each(STARTS)('%s gives the same state as before M4.4b, at once and after 10 s', (start) => {
     const s = session();
     s.begin(options(start));
-    expect(rounded(snapshot(s.sim))).toEqual({ ...before[start].start, ...course });
+    expect(old(s.sim)).toEqual({ ...before[start].start, ...course });
     fly(s, 10);
-    expect(rounded(snapshot(s.sim))).toEqual({ ...before[start].after10s, ...course });
+    expect(old(s.sim)).toEqual({ ...before[start].after10s, ...course });
   });
 
-  it('does not depend on the weather yet', () => {
-    const [a, b] = [session(), session()];
-    a.begin(options('runway'));
-    b.begin({ start: 'runway', time: 'day', weather: 'storm' });
-    fly(a, 2);
-    fly(b, 2);
-    expect(snapshot(b.sim)).toEqual(snapshot(a.sim));
+  it('depends on the weather and its seed: the same seed gives the same flight, each new flight gets another', () => {
+    const run = (weather: Weather, seed?: number) => {
+      const s = session();
+      s.begin({ ...options('airborne'), weather }, seed);
+      fly(s, 5);
+      return snapshot(s.sim);
+    };
+    expect(run('clear', 1)).toEqual(run('clear', 2));
+    expect(run('storm', 7)).toEqual(run('storm', 7));
+    expect(run('storm', 7)).not.toEqual(run('storm', 8));
+    expect(run('storm')).not.toEqual(run('storm'));
+    expect(run('storm', 7)['aircraft.position.x']).not.toEqual(run('clear')['aircraft.position.x']);
+  });
+
+  it('begins with lights on in rain and storm by day, except cold and dark', () => {
+    for (const weather of ['clear', 'scattered', 'overcast', 'rain', 'storm'] as const) for (const start of STARTS) {
+      const s = session();
+      s.begin({ ...options(start), weather });
+      const lit = (weather === 'rain' || weather === 'storm') && start !== 'cold';
+      expect(s.sim.aircraft.sys.sw.get('floodLights') === 0.3, `${weather} ${start}`).toBe(lit);
+    }
+  });
+
+  it('is dry and still again after a flight in the storm', () => {
+    const s = session();
+    s.begin({ ...options('airborne'), weather: 'storm' });
+    fly(s, 3);
+    s.leave();
+    expect(snapshot(s.sim)).toEqual(snapshot(session().sim));
   });
 
   it('a scripted flight gives identical results at all four times of day, with the same switch positions', () => {
@@ -111,7 +138,7 @@ describe('back to the menu', () => {
     wreck(used);
     used.restart();
     expect(used.sim.startKind).toBe('airborne');
-    expect(rounded(snapshot(used.sim))).toEqual({ ...before.airborne.start, ...course });
+    expect(old(used.sim)).toEqual({ ...before.airborne.start, ...course });
     used.leave();
     expect(snapshot(used.sim)).toEqual(snapshot(session().sim));
   });
@@ -136,11 +163,11 @@ describe('back to the menu', () => {
 describe('sandbox choices', () => {
   const store = (o: Record<string, string> = {}) => ({ getItem: (k: string) => o[k] ?? null, setItem: (k: string, v: string) => void (o[k] = v) });
 
-  it('every start and time of day can be chosen, and only clear weather for now', () => {
+  it('every start, time of day and weather can be chosen', () => {
     const open = (g: OptionGroup) => CHOICES[g].filter((c) => c.available).map((c) => c.id);
     expect(open('start')).toEqual(STARTS);
     expect(open('time')).toEqual(['dawn', 'day', 'dusk', 'night']);
-    expect(open('weather')).toEqual(['clear']);
+    expect(open('weather')).toEqual(['clear', 'scattered', 'overcast', 'rain', 'storm']);
     expect(CHOICES.time).toHaveLength(4);
     expect(CHOICES.weather).toHaveLength(5);
   });
@@ -158,7 +185,8 @@ describe('sandbox choices', () => {
     const s = store();
     saveOptions(options('airborne'), s);
     expect(loadOptions(s)).toEqual(options('airborne'));
-    expect(loadOptions(store({ 'mig29.start': 'orbit', 'mig29.time': 'noon', 'mig29.weather': 'storm' }))).toEqual(DEFAULT_OPTIONS);
+    expect(loadOptions(store({ 'mig29.start': 'orbit', 'mig29.time': 'noon', 'mig29.weather': 'fog' }))).toEqual(DEFAULT_OPTIONS);
+    expect(loadOptions(store({ 'mig29.weather': 'storm' })).weather).toBe('storm');
     expect(loadOptions(store({ 'mig29.time': 'night' })).time).toBe('night');
     expect(loadOptions({ getItem: () => { throw new Error('blocked'); } })).toEqual(DEFAULT_OPTIONS);
     // The key of the old menu.
@@ -171,6 +199,8 @@ describe('sandbox choices', () => {
     expect(optionsFromAddress('')).toBeNull();
     expect(optionsFromAddress('?start=runway&time=dusk')).toEqual({ ...options('runway'), time: 'dusk' });
     expect(optionsFromAddress('?start=runway&time=noon')).toEqual(options('runway'));
+    expect(optionsFromAddress('?start=runway&weather=rain')).toEqual({ ...options('runway'), weather: 'rain' });
+    expect(optionsFromAddress('?start=runway&weather=fog')).toEqual(options('runway'));
   });
 });
 

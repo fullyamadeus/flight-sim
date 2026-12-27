@@ -8,6 +8,8 @@ import { AeroOutput, computeAero, emptyAero, AeroInput } from './aero';
 import { AirState, atmosphere, casFromTas } from './atmosphere';
 import { KT, DEG, G0 } from './units';
 import { approach, clamp, lerp1 } from './table';
+import { AirMass } from './AirMass';
+import { AIR } from '../data/weather';
 
 /** Ground interaction, supplied by the simulation (step 3: gear, brakes, crash detection). */
 export interface GroundModel {
@@ -41,6 +43,11 @@ export class Aircraft {
   readonly chute: DragChute;
   /** Electrical, hydraulic, start, avionics and warning systems, and the cockpit switches. */
   readonly sys: AircraftSystems;
+
+  /** The air around it: wind, gusts, wet ground. Still in clear weather. */
+  weather = new AirMass();
+  /** Parked or taxiing with the wind from the side or behind: what is left of the airflow over nose and wings, 0 .. 1. */
+  private flowShare = 1;
 
   fuel: number;
   /** Pitch trim, stabilator radians (negative = trailing edge up = nose up). */
@@ -234,11 +241,17 @@ export class Aircraft {
   // -------------------------------------------------------------------------
   // Air data.
 
+  /** Velocity through the air, world frame. Without wind the same as over the ground. */
+  airVelocity(out: Vector3): Vector3 {
+    out.copy(this.velocity);
+    return this.weather.still ? out : out.sub(this.weather.velocity);
+  }
+
   updateAirData(dt: number): void {
     atmosphere(this.position.y, this.air);
-    // Air-relative velocity in body axes (no wind in M2).
+    // Air-relative velocity in body axes.
     this.qInv.copy(this.orientation).invert();
-    const vb = this.tmp.copy(this.velocity).applyQuaternion(this.qInv);
+    const vb = this.airVelocity(this.tmp).applyQuaternion(this.qInv);
     const u = -vb.z;
     const v = vb.x;
     const w = -vb.y;
@@ -254,9 +267,27 @@ export class Aircraft {
       this.alpha = 0;
       this.beta = 0;
     }
+    if (!this.weather.still) this.groundWind(u, V);
     const ad = dt > 0 ? (this.alpha - this.prevAlpha) / dt : 0;
     this.alphaDot += (clamp(ad, -3, 3) - this.alphaDot) * Math.min(1, dt / 0.05);
     this.prevAlpha = this.alpha;
+  }
+
+  /**
+   * On the ground the wind may come from the side or behind, where neither the coefficients nor the pitot tube
+   * are meant to work: beyond the angles in the data both fade out, and the angles stay small.
+   */
+  private groundWind(u: number, V: number): void {
+    this.flowShare = 1;
+    if (!this.weightOnWheels || V < 1e-3) return;
+    const [full, none] = AIR.groundAngle_deg;
+    const x = clamp((Math.cos(none * DEG) - u / V) / (Math.cos(none * DEG) - Math.cos(full * DEG)), 0, 1);
+    this.flowShare = x * x * (3 - 2 * x);
+    this.ias *= this.flowShare;
+    if (this.flowShare < 1) {
+      this.alpha = clamp(this.alpha, -full * DEG, full * DEG) * this.flowShare;
+      this.beta = clamp(this.beta, -full * DEG, full * DEG);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -298,6 +329,7 @@ export class Aircraft {
     ai.airbrake = this.airbrake.position;
     ai.heightAboveGround = this.heightAboveGround + 1.2; // wing above the wheels
     const A = computeAero(this.data, ai, this.aero);
+    if (this.flowShare < 1) for (const k of ['X', 'Y', 'Z', 'L', 'M', 'N'] as const) A[k] *= this.flowShare;
 
     // Body-frame force (three.js axes) from aero axes, plus thrust along the nose.
     const fb = this.tmp.set(A.Y, -A.Z, -(A.X + this.thrust));
@@ -307,7 +339,7 @@ export class Aircraft {
     // Brake chute: drag along the air velocity, applied behind the tail.
     if (this.chute.inflation > 0 && this.tas > 1) {
       const drag = this.qbar * this.data.aero.chuteCdA * this.chute.inflation;
-      const dir = this.tmp2.copy(this.velocity).normalize();
+      const dir = this.airVelocity(this.tmp2).normalize();
       fw.addScaledVector(dir, -drag);
       // Moment of that force about the CG (attachment 8.5 m aft, 0.3 m up).
       this.addWorldForceMoment(this.tmp2.copy(dir).multiplyScalar(-drag), 0, 0.3, 8.5, m);
@@ -315,7 +347,7 @@ export class Aircraft {
 
     // A lost canopy adds drag.
     if (this.sys.canopy.lost && this.tas > 1) {
-      fw.addScaledVector(this.tmp2.copy(this.velocity).normalize(), -this.qbar * this.data.geometry.wingArea * this.data.canopy.lostDeltaCd);
+      fw.addScaledVector(this.airVelocity(this.tmp2).normalize(), -this.qbar * this.data.geometry.wingArea * this.data.canopy.lostDeltaCd);
     }
 
     if (ground) ground.apply(this, dt, fw, m);
