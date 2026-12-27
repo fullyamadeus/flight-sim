@@ -12,6 +12,9 @@ import { CockpitModel } from '../render/cockpit/CockpitModel';
 import { mapFile, World } from '../render/World';
 import { Settings, type SettingAction } from '../settings';
 import { Simulation } from '../sim/Simulation';
+import { AirMass } from '../sim/AirMass';
+import type { Weather } from '../data/weather';
+import { menuWeatherSound } from './weatherSound';
 import { standCrew } from '../sim/standCrew';
 import { aircraftFileView } from '../ui/menu/AircraftFileView';
 import { CONTROLS_HTML } from '../ui/menu/controls';
@@ -71,6 +74,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
       CockpitModel.load(model.textures(), rig.fovCockpit, world.camera.aspect, (p) => (progress.cockpit = p)),
       audio.load((p) => (progress.sounds = p)),
     ]);
+    cockpit.addRain(world.preset.weather.canopy);
     await world.renderer.compileAsync(cockpit.scene, cockpit.camera); // without holding up the menu
     cockpit.warmUp(world.renderer);
     const view = new FlightView({ parent, world, model, cockpit, rig, session, settings, audio });
@@ -78,7 +82,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     view.onPauseMenu = () => openPause('pause');
     view.onControls = () => openPause('controls');
     flight = view;
-    if (import.meta.env.DEV) Object.assign(window, { cockpit, hud: view.hud });
+    if (import.meta.env.DEV) Object.assign(window, { cockpit, hud: view.hud, flightView: view });
     return view;
   };
 
@@ -93,7 +97,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     session.input.mouse.enabled = settings.get('mouseStick');
     if (id === 'mouseStick') session.input.centreMouse();
     fps.hidden = !settings.get('fpsCounter');
-    if (id && ['master', 'engines', 'cockpit', 'warnings', 'breathing'].includes(id)) audio.preview();
+    if (id && ['master', 'engines', 'cockpit', 'warnings', 'weather', 'breathing'].includes(id)) audio.preview();
     if (id === 'graphics') {
       // Antialiasing can only be set when the page starts.
       try {
@@ -165,7 +169,19 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   function choice(o: FlightOptions): void {
     chosen = o;
     saveOptions(o, localStorage);
+    showWeather(o.weather);
     showTime(o.time);
+  }
+
+  /** The wind behind the menu, for clouds, rain and sound. */
+  let menuAir = new AirMass();
+  let shown: Weather | null = null;
+  function showWeather(w: Weather, again = false): void {
+    if (w === shown && !again) return;
+    shown = w;
+    world.setWeather(w);
+    menuAir = new AirMass(w, MAP.runway.heading_deg, Math.random() * 2 ** 32);
+    menuAir.settle(8);
   }
 
   function showTime(t: FlightOptions['time']): void {
@@ -192,6 +208,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     main.hide();
     world.camera.clearViewOffset();
     stillShadows(false);
+    showWeather(o.weather, true);
     showTime(o.time);
     session.begin(o);
     session.input.mouse.enabled = settings.get('mouseStick');
@@ -212,10 +229,11 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     flight?.close();
     pause.hide();
     session.leave();
-    audio.setPaused(true);
-    audio.stop();
+    audio.setPaused(false);
+    audio.menu();
     menuCamera.reset();
     stillShadows(true);
+    showWeather(chosen.weather, true);
     showTime(chosen.time);
     parent.dataset.mode = 'menu';
     main.show(...pages);
@@ -331,7 +349,10 @@ export async function runGame(parent: HTMLElement): Promise<void> {
       bar.querySelector('p')!.textContent = `Loading cockpit and sounds: ${Math.round(part * 100)} %`;
       bar.querySelector('i')!.style.width = `${part * 100}%`;
     }
-    if (main.covers) return;
+    // Weather is heard on every page of the menu.
+    audio.setPaused(document.hidden);
+    menuAir.step(Math.min(dt, 0.1), stand.position.y, 8, 0);
+    if (main.covers) return audio.updateWeather(menuWeatherSound(world.weather, menuAir, 20));
     menuCamera.update(dt);
     standCrew(sim, world.crew);
     world.camera.fov = MENU_CAMERA.fov;
@@ -340,7 +361,11 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     aside += (main.panelWidth / innerWidth - aside) * (1 - Math.exp(-dt / 0.12));
     const { width, height } = world;
     world.camera.setViewOffset(width, height, (-aside / 2) * width, 0, width, height); // also updates the projection
-    world.place(menuCamera.world, 0);
+    world.place(menuCamera.world, 0, { dt, wind: menuAir.velocity, clear: 0.8 });
+    if (world.weather.weather !== 'clear') model.setTime(world.look);
+    const heard = menuWeatherSound(world.weather, menuAir, menuCamera.world.distanceTo(stand.position));
+    audio.updateWeather(heard);
+    for (const t of world.weather.heard) audio.thunder(t.distance, 0, heard);
     world.camera.quaternion.copy(menuCamera.orientation);
     drawAircraft(world, model, sim, stand, 1);
     // Nothing moves here, so the shadow map stays valid. Only which trees are drawn in detail depends on the camera.
@@ -377,7 +402,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   }
 
   // For the photograph script and debugging in the browser console.
-  if (import.meta.env.DEV) Object.assign(window, { world, model, sim, session, rig, audio, settings, menuCamera, main, pause, __time: showTime });
+  if (import.meta.env.DEV) Object.assign(window, { world, model, sim, session, rig, audio, settings, menuCamera, main, pause, __time: showTime, __weather: (w: Weather, seed?: number) => { showWeather(w, true); if (seed !== undefined) world.setWeather(w, seed); showTime(world.time); } });
 
   let back = false;
   try {

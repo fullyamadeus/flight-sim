@@ -19,8 +19,8 @@ npm run build && npm run preview   # optimised build, use this for benchmarking
 The game opens in the main menu, with the aircraft on its stand at Damgarten.
 Drag turns the view, the wheel zooms, a right drag moves along the aircraft.
 **Start → Sandbox** chooses the start (cold start, engines running, runway 07,
-airborne) and the time of day (dawn, day, dusk, night); **Fly** begins. Weather and
-missions come later.
+airborne) and the time of day (dawn, day, dusk, night) and the weather (clear, scattered cloud,
+overcast, rain, storm); **Fly** begins. Missions come later.
 **Settings** holds graphics, brightness, sound, mouse, controls and the
 benchmark; **Aircraft** the technical file; **Credits** the sources.
 
@@ -61,7 +61,7 @@ drawing only, never the flight. Their values are in `data/graphics-presets.json`
 ## Addresses
 
 `?start=cold`, `?start=apron`, `?start=runway` and `?start=airborne` begin a
-flight without the menu, with `&time=dawn`, `dusk` or `night` at another time of day; `?bench` opens the benchmark.
+flight without the menu, with `&time=dawn`, `dusk` or `night` at another time of day and `&weather=scattered`, `overcast`, `rain` or `storm`; `?bench` opens the benchmark.
 
 ## Data and tests
 

@@ -1,6 +1,8 @@
 import type { ClickKind } from '../data/cockpit';
 import { AircraftAudio } from './AircraftAudio';
-import { SOUNDS, fetchSound } from './files';
+import { WeatherAudio } from './WeatherAudio';
+import { SOUNDS, WEATHER_SOUNDS, fetchSound, fetchWeatherSound } from './files';
+import type { WeatherSoundState } from './weatherMix';
 import type { Shot, SoundState } from './mix';
 import { VOLUMES, type SoundSettings } from './settings';
 import { warningTone } from './warningTone';
@@ -11,6 +13,8 @@ export const KNOB_CLICKS = 14;
 const LOAD_PATIENCE = 8;
 /** After a volume was changed the paused mix is heard for this long, ms. */
 const PREVIEW = 1000;
+/** Loudness of the weather behind the main menu, against a flight. */
+const MENU_LEVEL = 0.4;
 
 /** Lets every click through except knob clicks that follow each other too closely. */
 export class ClickLimiter {
@@ -26,11 +30,12 @@ export class ClickLimiter {
 }
 
 /**
- * The game's one audio context and the aircraft's sounds. Sound is never
+ * The game's one audio context, the aircraft's sounds and those of the weather. Sound is never
  * needed to play: if the browser has none, every call here does nothing.
  */
 export class GameAudio {
-  private readonly player: AircraftAudio | null;
+  readonly player: AircraftAudio | null;
+  readonly weather: WeatherAudio | null;
   private readonly limiter = new ClickLimiter();
   private paused = false;
   private previewUntil = 0;
@@ -43,13 +48,15 @@ export class GameAudio {
       console.warn('No sound', e);
     }
     this.player = player;
+    this.weather = player && new WeatherAudio(player.ctx, player.output, WEATHER_SOUNDS);
     this.apply(settings);
   }
 
   /** Resolves when the sounds are ready, or when the game should no longer wait for them. Never rejects. `progress`: 0..1. */
   async load(progress: (part: number) => void = () => {}): Promise<void> {
     let files = 0;
-    const loaded = this.player?.load(fetchSound, () => progress(++files / Object.keys(SOUNDS).length)).catch((e: unknown) => console.warn('No sound', e));
+    const all = Object.keys(SOUNDS).length + Object.keys(WEATHER_SOUNDS).length, one = (): void => progress(++files / all);
+    const loaded = Promise.all([this.player?.load(fetchSound, one), this.weather?.load(fetchWeatherSound, one)]).catch((e: unknown) => console.warn('No sound', e));
     await Promise.race([loaded, new Promise((r) => setTimeout(r, LOAD_PATIENCE * 1000))]);
   }
 
@@ -59,21 +66,29 @@ export class GameAudio {
   }
 
   apply(s: Readonly<SoundSettings>): void {
-    for (const k of VOLUMES) this.player?.setVolume(k, s[k]);
+    for (const k of VOLUMES) {
+      if (k !== 'weather') this.player?.setVolume(k, s[k]);
+      if (k === 'weather' || k === 'master') this.weather?.setVolume(k, s[k]);
+    }
   }
 
   /** The first frame of a flight. */
   start(): void {
+    if (this.weather) this.weather.level = 1;
+    this.weather?.start();
     this.player?.start();
   }
 
-  /** Back to the menu: every loop and every sound still playing stops. */
-  stop(): void {
+  /** Back to the menu: every sound of the aircraft stops, and only the weather goes on, softly. */
+  menu(): void {
     this.previewUntil = 0;
     this.player?.stop();
+    this.weather?.stop(); // no thunder of the last flight
+    if (this.weather) this.weather.level = MENU_LEVEL;
+    this.weather?.start();
   }
 
-  /** How many sounds play now, silent loops included. */
+  /** How many sounds of the aircraft play now, silent loops included. */
   get playing(): number {
     return this.player?.playing ?? 0;
   }
@@ -91,11 +106,21 @@ export class GameAudio {
     if (p === this.paused) return;
     this.paused = p;
     this.player?.setPaused(p);
+    this.weather?.setPaused(p);
   }
 
   /** Once per rendered frame. */
   update(s: SoundState): void {
     this.player?.update(s);
+  }
+
+  /** Once per rendered frame, in a flight and in the menu. */
+  updateWeather(s: WeatherSoundState): void {
+    this.weather?.update(s);
+  }
+
+  thunder(distance: number, above: number, s: WeatherSoundState): void {
+    this.weather?.thunder(distance, above, s);
   }
 
   shot(s: Shot): void {
@@ -107,6 +132,8 @@ export class GameAudio {
   }
 
   warning(): void {
-    if (this.player?.ctx.state === 'running') warningTone(this.player.ctx, this.player.buses.warnings);
+    if (this.player?.ctx.state !== 'running') return;
+    warningTone(this.player.ctx, this.player.buses.warnings);
+    this.weather?.giveWay();
   }
 }

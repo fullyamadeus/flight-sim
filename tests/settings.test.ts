@@ -6,7 +6,7 @@ const memory = (o: Record<string, string> = {}) => ({ data: o, getItem: (k: stri
 describe('settings', () => {
   it('shows each where the plan says', () => {
     const ids = (m: 'main' | 'pause') => settingsFor(m).map((s) => s.id).sort();
-    const both = ['brightness', 'master', 'engines', 'cockpit', 'warnings', 'breathing', 'mouseSensitivity', 'mouseStick', 'controls'];
+    const both = ['brightness', 'master', 'engines', 'cockpit', 'warnings', 'weather', 'breathing', 'mouseSensitivity', 'mouseStick', 'controls'];
     expect(ids('pause')).toEqual([...both].sort());
     expect(ids('main')).toEqual([...both, 'graphics', 'fullscreen', 'fpsCounter', 'benchmark'].sort());
     expect(ids('pause')).not.toContain('graphics');
@@ -23,7 +23,7 @@ describe('settings', () => {
     const s = new Settings(m);
     const told: SettingId[] = [];
     s.onChange((id) => told.push(id));
-    const values = { graphics: 'medium', brightness: 1.15, master: 0.4, engines: 0.2, cockpit: 0.6, warnings: 0.7, breathing: false, mouseSensitivity: 2.2, mouseStick: true, fpsCounter: true } as const;
+    const values = { graphics: 'medium', brightness: 1.15, master: 0.4, engines: 0.2, cockpit: 0.6, warnings: 0.7, weather: 0.45, breathing: false, mouseSensitivity: 2.2, mouseStick: true, fpsCounter: true } as const;
     for (const [id, v] of Object.entries(values)) s.set(id as SettingId, v);
     expect(told.sort()).toEqual(Object.keys(values).sort());
     const again = new Settings(m);

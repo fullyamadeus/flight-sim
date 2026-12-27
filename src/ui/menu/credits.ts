@@ -2,6 +2,7 @@ import licenceUrl from '../../../data/aircraft/mig29a-exterior/LICENSE-GPL-3.0.t
 import cockpitLicenceUrl from '../../../data/aircraft/mig29a-cockpit/LICENSE-GPL-3.0.txt?url';
 import soundMig29Url from '../../../data/aircraft/mig29a-sound/GPL-3.0-mig29.txt?url';
 import soundF16Url from '../../../data/aircraft/mig29a-sound/GPL-2.0-f16.txt?url';
+import weatherSoundUrl from '../../../data/weather-sound/GPL-2.0-flightgear.txt?url';
 import courierLicenceUrl from '../../../data/fonts/CourierPrime-OFL.txt?url';
 import ptSerifLicenceUrl from '../../../data/fonts/PTSerif-OFL.txt?url';
 import ptSansLicenceUrl from '../../../data/fonts/PTSansNarrow-OFL.txt?url';
@@ -28,6 +29,11 @@ S. Salov and contributors. Licence: GNU GPL, version 3 or later (${link(soundMig
 ${link('https://github.com/NikolaiVChr/f16', 'github.com/NikolaiVChr/f16')}, commit 7c320fd, E. Hofman, J Maverick 16 (sound) and contributors.
 Licence: GNU GPL (${link(soundF16Url, 'version 2 text supplied')}; no version stated for the sounds).</p>
 <p>Changed 2026-12-25: trimmed, levelled, looped, converted to MP3. All other sounds are synthesised. No warranty.</p>
+<h3>Weather sound</h3>
+<p>Recordings from Wikimedia Commons: ${link('https://commons.wikimedia.org/wiki/File:Regen_in_de_tent_-_SoundCloud_-_luc_de_bruijn.ogg', 'Regen in de tent')} by luc de bruijn, ${link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0')}; ${link('https://commons.wikimedia.org/wiki/File:Rhumphries_-_rbh-thunder-storm.ogg', 'rbh thunder storm')} by RHumphries, ${link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0')}; ${link('https://commons.wikimedia.org/wiki/File:Thunder.ogg', 'Thunder')} by Bidgee, ${link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0')}; ${link('https://commons.wikimedia.org/wiki/File:Distant_storm_in_the_city_(5).flac', 'Distant storm in the city (5)')} by Matucha, ${link('https://creativecommons.org/licenses/by/3.0/', 'CC BY 3.0')}; ${link('https://commons.wikimedia.org/wiki/File:Storm_thunderbolts.ogg', 'Storm, Thunderbolts')} by stephan (PDSounds.org), recorded by “Jc” Guan, public domain.</p>
+<p>Fast rain on the canopy, part of the open rain, and wind: FlightGear base package, ${link('https://gitlab.com/flightgear/fgdata', 'gitlab.com/flightgear/fgdata')}, commit 9f50a03,
+FlightGear contributors. Licence: GNU GPL, version 2 (${link(weatherSoundUrl, 'full text')}).</p>
+<p>Changed 2026-12-27: cut, filtered, levelled, looped, resonance added, converted to MP3. The hiss of wet wheels is synthesised. No warranty. Clouds, rain and lightning were made for this project.</p>
 <h3>Damgarten airfield</h3>
 <p>Layout: © OpenStreetMap contributors (${link('https://www.openstreetmap.org/copyright', 'openstreetmap.org/copyright')}),
 ${link('https://opendatacommons.org/licenses/odbl/1-0/', 'ODbL 1.0')}; selected, simplified, runway extended. Runway and beacon data: mil-airfields.de.</p>

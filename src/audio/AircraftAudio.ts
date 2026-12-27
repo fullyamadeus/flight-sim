@@ -10,6 +10,8 @@ export const CLICKS: ClickKind[] = ['toggle', 'button', 'knob', 'guard', 'lever'
 export class AircraftAudio {
   /** Connect the M5 radio and voice warnings to buses.voice and buses.warnings. */
   readonly buses: Record<Group, GainNode>;
+  /** What comes last: weather joins here, beside the aircraft's own sounds. */
+  readonly output: AudioNode;
   private readonly master: GainNode;
   private readonly outside = {} as Record<Group, { gain: GainNode; lp: BiquadFilterNode }>;
   private readonly buffers = new Map<string, { buf: AudioBuffer; start: number }>();
@@ -22,7 +24,7 @@ export class AircraftAudio {
   constructor(readonly ctx: BaseAudioContext, private readonly meta: Meta) {
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -9; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.004; limiter.release.value = 0.18;
-    this.master = ctx.createGain(); this.master.connect(limiter); limiter.connect(ctx.destination);
+    this.master = ctx.createGain(); this.master.connect(limiter); limiter.connect(ctx.destination); this.output = limiter;
     const bus = (v: number) => { const g = ctx.createGain(); g.gain.value = v; g.connect(this.master); return g; };
     this.buses = { engines: bus(1), cockpit: bus(1), warnings: bus(1), voice: bus(1) };
     for (const g of ['engines', 'cockpit'] as const) {                 // canopy filter, one per group so volume settings stay separate

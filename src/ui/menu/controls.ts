@@ -73,6 +73,10 @@ mark the next control. Put the centre dot on any control for its Russian and Eng
 <h2>Dusk and night</h2>
 <p><b>L</b> switches taxi and landing light, <b>N</b> the position lights. Three knobs set the light in the cockpit: INSTRUMENT LIGHTS, FLOOD LIGHTS and LAMP BRIGHTNESS.
 A cold start in the dark begins with everything off; the checklist (<b>K</b>) then has extra steps for the lights.</p>
+<h2>Weather</h2>
+<p>The wind comes from the right of runway 07, about 40° off its direction, stronger with height. On approach point the nose a few degrees into the wind and let the aircraft
+drift along the centre line; just before touchdown straighten it with <b>Q</b> / <b>E</b>. On a wet runway braking takes about half as far again: use the chute (<b>X</b>).
+In cloud fly by the instruments: horizon, speed, height and vertical speed. In rain and storm the airfield lights are on by day too. A storm is meant to be really difficult.</p>
 <h2>First flight</h2>
 <ol>
 <li>From the start “Runway 07” you are lined up with the engines at idle and flaps at take-off. Hold <b>Space</b>, hold <b>R</b> until 100 %, then release Space.</li>

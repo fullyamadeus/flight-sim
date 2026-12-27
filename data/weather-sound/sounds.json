@@ -1,0 +1,74 @@
+{
+ "drops": {
+  "slot": 0.15,
+  "count": 24
+ },
+ "canopy-soft-1": {
+  "loop": [
+   0.15,
+   23.63984
+  ]
+ },
+ "canopy-soft-2": {
+  "loop": [
+   0.15,
+   17.44261
+  ]
+ },
+ "canopy-hard-1": {
+  "loop": [
+   0.15,
+   20.0539
+  ]
+ },
+ "canopy-hard-2": {
+  "loop": [
+   0.15,
+   15.75
+  ]
+ },
+ "canopy-rush": {
+  "loop": [
+   0.15,
+   4.49934
+  ]
+ },
+ "rain-open-1": {
+  "loop": [
+   0.15,
+   26.85
+  ]
+ },
+ "rain-open-2": {
+  "loop": [
+   0.15,
+   6.59324
+  ]
+ },
+ "rain-skin": {
+  "loop": [
+   0.15,
+   21.25
+  ]
+ },
+ "storm-wind": {
+  "loop": [
+   0.15,
+   7.86243
+  ]
+ },
+ "wet-roll": {
+  "loop": [
+   0.15,
+   9.45
+  ]
+ },
+ "thunder-near-1": {},
+ "thunder-near-2": {},
+ "thunder-near-3": {},
+ "thunder-near-4": {},
+ "thunder-far-1": {},
+ "thunder-far-2": {},
+ "thunder-far-3": {},
+ "thunder-far-4": {}
+}

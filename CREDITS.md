@@ -63,6 +63,31 @@ The same credits are in the game: main menu → Credits.
 - The F-16 project does not say where each recording came from: settle this, or
   replace them, before any public release.
 
+### Weather sound — recordings, CC BY 3.0, public domain and GPL-2.0
+
+- Files: `data/weather-sound/` (19 sounds, loop points, licence text), built by
+  `tools/weather/build_sounds.py`. Licences read on each source page on 2026-12-27.
+- From Wikimedia Commons:
+  - [Regen in de tent](https://commons.wikimedia.org/wiki/File:Regen_in_de_tent_-_SoundCloud_-_luc_de_bruijn.ogg) by luc de bruijn, CC BY 3.0: rain on a tent: single drops, patter and drumming on the canopy, rain on the skin, spray of the wheels.
+  - [rbh thunder storm](https://commons.wikimedia.org/wiki/File:Rhumphries_-_rbh-thunder-storm.ogg) by RHumphries, CC BY 3.0: open rain, one near and one distant thunder.
+  - [Thunder](https://commons.wikimedia.org/wiki/File:Thunder.ogg) by Bidgee, CC BY 3.0: near thunder.
+  - [Distant storm in the city (5)](https://commons.wikimedia.org/wiki/File:Distant_storm_in_the_city_(5).flac) by Matucha, CC BY 3.0: distant thunder.
+  - [Storm, Thunderbolts](https://commons.wikimedia.org/wiki/File:Storm_thunderbolts.ogg) by stephan (PDSounds.org), recorded by “Jc” Guan, public domain: near thunder.
+- CC BY 3.0: <https://creativecommons.org/licenses/by/3.0/>.
+- FlightGear base package, <https://gitlab.com/flightgear/fgdata>, commit 9f50a03,
+  FlightGear contributors, GNU GPL version 2 (`GPL-2.0-flightgear.txt`):
+  `rain-windshield.wav` (`canopy-rush`), `rain.wav` (`rain-open-2`), `wind1.wav`
+  (`storm-wind`). The package does not say who recorded each of them.
+- Changed 2026-12-27: cut, filtered, levelled, looped, resonance of acrylic glass
+  and of sheet metal added, converted to MP3; 24 single drops cut out. The hiss of
+  `wet-roll` is synthesised.
+
+### Weather pictures
+
+- `data/weather-textures/cloud-atlas.webp`: made for this project by
+  `tools/weather/build_clouds.py`; no source picture. Rain, drops on the canopy,
+  cloud layers and lightning are drawn by shaders written for this project.
+
 ### Damgarten airfield — several licences
 
 - Files: `data/airfields/damgarten/` (model, textures, layout, tree list),

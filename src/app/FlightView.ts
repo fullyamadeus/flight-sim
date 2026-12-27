@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from 'three';
+import { Color, Quaternion, Vector3 } from 'three';
 import { EXTERIOR } from '../data/exterior';
 import type { GameAudio } from '../audio/GameAudio';
 import { COCKPIT } from '../data/cockpit';
@@ -16,11 +16,14 @@ import type { Listener } from '../sim/Sound';
 import { standCrew } from '../sim/standCrew';
 import { outsideLights } from '../sim/lights';
 import { DEG } from '../sim/units';
+import { WEATHERS } from '../data/weather';
 import { CockpitUI } from '../ui/CockpitUI';
 import { heightAt } from '../world/heightfield';
 import type { FlightSession } from './FlightSession';
 import { drawAircraft } from './drawAircraft';
 import { hudFromSim } from './hudData';
+import { weatherSound } from './weatherSound';
+import { smoothstep } from '../weather/look';
 
 const LOOK_RATE = 1.6; // rad/s with the arrow keys
 const LOOK_PER_PX = 0.002; // rad per pixel of mouse movement, at normal zoom and sensitivity 1
@@ -79,6 +82,7 @@ export class FlightView {
   private readonly toCamera = new Vector3();
   private readonly nose = new Vector3();
   private readonly local = new Vector3();
+  private readonly drops = { sky: new Color(), ground: new Color(), lamp: 0, flash: 0 };
   private readonly clip: { x: number; y: number }[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }));
 
   constructor(private readonly parts: FlightViewParts) {
@@ -125,6 +129,7 @@ export class FlightView {
     const { rig } = this.parts;
     rig.snap();
     rig.centre();
+    this.parts.cockpit.rain?.settle(WEATHERS[this.parts.session.options.weather].look.rain * (this.parts.session.options.start === 'airborne' ? 0.4 : 1));
     this.hover = null;
     this.ui.reset();
   }
@@ -335,12 +340,22 @@ export class FlightView {
     listener.camDist = toCamera.length();
     listener.camFront = toCamera.normalize().dot(this.nose.set(0, 0, -1).applyQuaternion(pose.orientation));
     audio.setPaused((halted && !audio.previewing()) || document.hidden);
-    audio.update(session.sound.frame(alpha, listener, settings.get('breathing')));
+    const heard = session.sound.frame(alpha, listener, settings.get('breathing')), { canopy } = sys;
+    audio.update(heard);
     world.camera.fov = inCockpit ? rig.fovCockpit : rig.fovChase;
     world.camera.near = 1;
     world.camera.updateProjectionMatrix();
     standCrew(sim, world.crew);
-    world.place(rig.world, sim.time);
+    // Closed in the cockpit no streak is nearer than the glass; beside the open canopy they fall past the pilot's head.
+    const open = canopy.lost ? 1 : 1 - canopy.position;
+    world.place(rig.world, sim.time, { dt: halted ? 0 : dt, wind: sim.aircraft.weather.velocity, clear: inCockpit ? 2.4 - 1.7 * Math.min(1, open * 2) : 1.2 });
+    if (world.weather.weather !== 'clear') {
+      this.setTime();
+      model.setTime(world.look);
+      const sounds = weatherSound(world.weather, sim.aircraft.weather, heard, canopy.lost, sim.ground.onPaved);
+      audio.updateWeather(sounds);
+      for (const t of world.weather.heard) audio.thunder(t.distance, world.weather.above, sounds);
+    } else audio.updateWeather(weatherSound(world.weather, sim.aircraft.weather, heard, false, true));
     world.camera.quaternion.copy(rig.orientation);
     if (inCockpit) {
       model.show(false);
@@ -361,6 +376,13 @@ export class FlightView {
       cam.updateMatrixWorld();
       this.sunBody.copy(world.look.toLight).applyQuaternion(this.inv.copy(pose.orientation).invert());
       cockpit.update(sim, this.sunBody, now / 1000, dt);
+      if (cockpit.rain) {
+        const { drops } = this, { look, weather } = world;
+        drops.sky.copy(look.horizon); drops.ground.copy(look.hemisphere.ground).multiplyScalar(look.hemisphere.intensity * 0.12);
+        drops.lamp = world.floodAt(pose.position).k + 0.1 * smoothstep(0, 1, look.lamps) * (look.dark ? 1 : 0); drops.flash = weather.flash;
+        cockpit.rain.update(halted ? 0 : dt, sys.canopy.lost ? 0 : weather.rainHere, heard.ias, drops);
+        cockpit.rain.grab(r);
+      }
       r.autoClear = false;
       r.clearDepth();
       r.render(cockpit.scene, cam);

@@ -48,6 +48,7 @@ export const SETTINGS: readonly SettingDef[] = [
   volume('engines', 'Engines'),
   volume('cockpit', 'Cockpit'),
   volume('warnings', 'Warnings'),
+  volume('weather', 'Weather'),
   { kind: 'toggle', id: 'breathing', label: 'Pilot breathing', group: 'Sound', pause: true },
   { kind: 'range', id: 'mouseSensitivity', label: 'Mouse sensitivity', group: 'Mouse', pause: true, min: 0.2, max: 3, step: 0.1, format: (v) => v.toFixed(1) },
   { kind: 'toggle', id: 'mouseStick', label: 'Mouse as stick (M)', group: 'Mouse', pause: true },
