@@ -32,7 +32,9 @@ vec3 underside(vec3 d,vec3 haze){
   col+=uFlashCol*(.22+.75*pow(max(dot(d,uFlashDir),0.),7.))*(.35+1.3*n);
   // Torn, dark shreds show farther through the haze than the ground does; without that a storm has a plain grey sky from the cockpit.
   float f=t*uBase.w*(1.-.55*uBase.y);
-  return mix(haze,col,exp(-f*f));
+  // Close under the clouds and inside them there is no horizon: the light fades towards it instead of ending at an edge.
+  float soft=mix(1.,smoothstep(0.,.75,d.y),clamp(1.-uBase.x/220.,0.,1.));
+  return mix(haze,col,exp(-f*f)*soft);
 }`;
 
 export class Atmosphere {

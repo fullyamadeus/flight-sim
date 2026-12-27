@@ -32,10 +32,10 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.4 Baltic map | Done; accepted by the user |
 | M4.4b Main menu | Done; accepted by the user |
 | M4.5a Time of day and lights | Done; accepted by the user |
-| M4.5b Weather | Next, last step of M4; not started |
+| M4.5b Weather | Built, awaiting the user's acceptance; last step of M4 |
 | M5 to M7 | Not started |
 
-Nothing is open for the user.
+Open for the user: play M4.5b and accept it, or say what is wrong.
 
 One milestone at a time. Each ends with passing tests, a play check by the user
 on the target laptop, and a commit.
@@ -984,7 +984,7 @@ Known limits
   Needles and knob work. Not repaired, because it would change the picture by day.
 - The switch RSBN / ADF stays without function: the needle always points to Damgarten.
 
-### M4.5b — Weather ☐
+### M4.5b — Weather ◐
 
 This section is the specification. The user's priority is immersion: above all the sound
 of rain on the canopy, then storm sound, and darker light in rain and storm.
@@ -1034,6 +1034,101 @@ Acceptance
 - The user accepts the sound of rain on the canopy by ear.
 - The user lands at night in rain with at least 24 fps on Low. High may fall below 24 in
   bad weather on the target laptop; the user then plays on Medium or Low.
+
+Status: built 2026-12-27, awaiting the user's acceptance in play. At the stop before the work
+on fps the user judged the contact sheets and the sound sample: sound and light are right.
+
+As built (2026-12-27)
+- `data/weather.json` holds every value of the five weathers, all ESTIMATED: `sim` acts on
+  the aircraft, `look` and `sound` only on what is drawn and heard.
+- Wind (`src/sim/AirMass.ts`) is a velocity of the air, with gusts and turbulence as
+  band-limited noise from a seed: fixed in tests, new for every flight in play.
+- Wet ground: braking grip 60 %, sideways grip 70 % of dry.
+- Light, haze and lamps follow the height of the camera (`src/weather/look.ts`). A closed
+  layer is drawn from beneath by the sky dome and from above as a relief; single clouds are
+  sprites. Inside a cloud there is only haze, 75 m of visibility.
+- Above a closed layer landscape and airfield are not drawn; below it nothing beyond the
+  visibility is.
+- Drops on the canopy are simulated one by one (`src/render/cockpit/CanopyRain.ts`).
+  Refraction on High only, a simpler version on Low.
+- Lightning (`src/weather/Lightning.ts`): every 6 to 24 s, strokes at least 0.36 s apart, so
+  never more than three in one second. Thunder follows by distance / 340 m/s.
+- Wet concrete is darker and shinier; on Medium and High lamps are mirrored in it.
+- Sound: real recordings for rain, wind and thunder (Wikimedia Commons, FlightGear base
+  package; see CREDITS.md), and 24 single drops cut from one of them, played at random
+  moments, pitches and places. Only the hiss of wet wheels is mostly synthesised.
+- While a warning sounds the weather steps back. The tone stays at least 13 dB above the
+  rest in its third of an octave, even with a near clap at the same moment.
+- Clear night about 25 % brighter (`data/time-of-day.json`).
+- Address: `&weather=scattered`, `overcast`, `rain` or `storm`.
+- Scripts in `tools/weather/`: sounds, clouds, pictures, sound sample, checks, measurements.
+  Pictures and sample: `docs/m4.5b-weather/`.
+
+Results (i3-N305, integrated graphics, production build; Low 1280×720, Medium and High
+1920×1080; headless Chromium)
+
+Milliseconds per frame, each frame waited for; difference to clear sky at the same time.
+
+| Preset | Scene | Night clear | Night rain | Night storm | Day clear | Day scattered |
+|---|---|---|---|---|---|---|
+| Low | stand cockpit | 7.8 | 8.4 (+0.6) | 8.0 (+0.2) | 7.7 | 7.6 (-0.1) |
+| Low | runway 07 | 9.4 | 9.6 (+0.2) | 9.3 (-0.1) | 7.4 | 7.3 (-0.1) |
+| Low | low over the field | 9.5 | 9.5 (0.0) | 9.4 (-0.1) | 7.7 | 7.6 (-0.1) |
+| Low | approach 2 km | 9.7 | 9.9 (+0.2) | 11.9 (+2.2) | 9.9 | 8.4 (-1.5) |
+| Low | inside cloud | 16.2 | 11.3 (-4.9) | 10.7 (-5.5) | 13.0 | 13.1 (+0.1) |
+| Low | storm at 1,000 m | 15.1 | | 11.1 (-4.0) | | |
+| Medium | stand cockpit | 13.2 | 14.2 (+1.0) | 14.3 (+1.1) | 13.1 | 13.2 (+0.1) |
+| Medium | runway 07 | 15.2 | 16.5 (+1.3) | 16.6 (+1.4) | 12.4 | 12.3 (-0.1) |
+| Medium | low over the field | 15.6 | 16.6 (+1.0) | 16.8 (+1.2) | 13.5 | 14.4 (+0.9) |
+| Medium | approach 2 km | 17.1 | 17.9 (+0.8) | 17.4 (+0.3) | 14.2 | 14.4 (+0.2) |
+| Medium | inside cloud | 17.9 | 12.3 (-5.6) | 12.3 (-5.6) | 14.9 | 15.3 (+0.4) |
+| Medium | storm at 1,000 m | 17.6 | | 12.4 (-5.2) | | |
+| High | stand cockpit | 46.7 | 51.1 (+4.4) | 50.8 (+4.1) | 44.0 | 48.4 (+4.4) |
+| High | runway 07 | 51.9 | 54.6 (+2.7) | 55.9 (+4.0) | 42.7 | 43.8 (+1.1) |
+| High | low over the field | 26.1 | 28.3 (+2.2) | 27.4 (+1.3) | 24.1 | 23.8 (-0.3) |
+| High | approach 2 km | 27.4 | 28.9 (+1.5) | 27.7 (+0.3) | 25.6 | 26.4 (+0.8) |
+| High | inside cloud | 30.8 | 18.2 (-12.6) | 17.9 (-12.9) | 28.8 | 28.2 (-0.6) |
+| High | storm at 1,000 m | 32.1 | | 18.4 (-13.7) | | |
+
+Just above the closed layer (overcast): Low 11.4 night / 9.5 day, Medium 12.4 / 9.4, High
+18.5 / 16.5; that is 3.5 to 13 ms less than clear sky there.
+
+fps shown with vsync: Low and Medium 59 to 60 in every scene and weather. High, best
+undisturbed runs: clear 32 to 49, rain 36 to 60, storm 33 to 60, scattered 33 to 51.
+
+- The rows come from several runs. Only figures within one row were measured in turn. On High
+  the level differs by up to a factor of two between runs (runway 07 by night, clear: 24 to
+  52 ms), so read the differences, not the level.
+- Runs in which clear sky fell below 24 fps too were thrown away and repeated: Medium once,
+  High three times in part. The user's own browser was open with the game in it, and in long
+  runs on High the laptop reached 90 °C. The exact cause of each drop was not found. In play
+  such drops may happen on High after a long time.
+- Aims: Low at most +5 ms, met (largest +2.2; a first, disturbed run gave +5.2 low over the
+  field in the storm, two repeats -0.1). Low and Medium above 24 fps, met. Nothing was cut.
+- Draw calls and triangles at most: Low 109 and 171k, Medium 153 and 280k, High 216 and 494k,
+  all in clear weather; haze and cloud hide more than the weather adds.
+- Clear day, dawn and dusk on Low and High give the same picture as the build before: 29 of 30
+  pictures are identical, one differs in one pixel by 1 of 255.
+- Six rounds of menu and flight with changing weather: geometries, textures, shader programs
+  and audio nodes constant. No weather compiles a shader in flight.
+- The scripted pilot lands in rain with six of six seeds.
+
+Deviations
+- Clouds seen from below are painted on the sky, so they do not pass in front of hills.
+- The spray of the wheels is heard but not drawn.
+- Lit objects are not mirrored in wet concrete, only lamps and lit windows.
+- Torn cloud shows farther through the haze than the ground does; otherwise a storm had a
+  plain grey sky from the cockpit.
+- Tests changed because the specification changed what they said: the list of settings
+  (Weather), and which weathers can be chosen. No limit was changed.
+- Freesound and OpenGameArt do not allow automated access. Nothing was taken from them
+  directly; two of the Commons files were first published on Freesound.
+
+Known limits
+- FlightGear does not say who recorded each of its sounds: settle this, or replace them,
+  before any public release.
+- The aircraft does not get wet, and clouds cast no shadows on the ground.
+- Storm is meant to be really difficult; the scripted pilot was not made to land in it.
 
 ### Playing on another PC
 
@@ -1328,3 +1423,8 @@ Start only after M7, one at a time, each with its own plan.
   hardware acceleration. 344 tests and the build pass. Not yet played by the user.
 - 2026-12-27 — M4.5a played and accepted by the user: about 30 fps on High at night in the
   user's own browser. M4.5b (weather) specified.
+- 2026-12-27 — M4.5b (weather) built: wind, gusts, wet ground, clouds, rain, drops on the
+  canopy, lightning, weather sound. 392 tests and the build pass. The user judged sound and
+  light right at the stop before the work on fps; nothing had to be cut for it. Fixed while
+  building: single drops clipped at speed, and the warning tone was drowned by near thunder.
+  Not yet accepted in play.

@@ -30,6 +30,9 @@ import { FlightView, flightCamera } from './FlightView';
 import { drawAircraft } from './drawAircraft';
 import { UNAVAILABLE_HINT, loadOptions, optionsFromAddress, saveOptions, type FlightOptions } from './sandbox';
 
+/** Names on `window` for the scripts in tools/: in development, and in the production build made to be measured (`vite build --mode measure`). */
+const DEBUG_NAMES = import.meta.env.DEV || import.meta.env.MODE === 'measure';
+
 type MainPage = 'main' | 'modes' | 'sandbox' | 'settings' | 'aircraft' | 'file' | 'credits' | 'controls' | 'loading';
 type PausePage = 'pause' | 'settings' | 'controls' | 'confirm';
 
@@ -82,7 +85,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     view.onPauseMenu = () => openPause('pause');
     view.onControls = () => openPause('controls');
     flight = view;
-    if (import.meta.env.DEV) Object.assign(window, { cockpit, hud: view.hud, flightView: view });
+    if (DEBUG_NAMES) Object.assign(window, { cockpit, hud: view.hud, flightView: view });
     return view;
   };
 
@@ -402,7 +405,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   }
 
   // For the photograph script and debugging in the browser console.
-  if (import.meta.env.DEV) Object.assign(window, { world, model, sim, session, rig, audio, settings, menuCamera, main, pause, __time: showTime, __weather: (w: Weather, seed?: number) => { showWeather(w, true); if (seed !== undefined) world.setWeather(w, seed); showTime(world.time); } });
+  if (DEBUG_NAMES) Object.assign(window, { world, model, sim, session, rig, audio, settings, menuCamera, main, pause, __time: showTime, __weather: (w: Weather, seed?: number) => { showWeather(w, true); if (seed !== undefined) world.setWeather(w, seed); showTime(world.time); } });
 
   let back = false;
   try {
