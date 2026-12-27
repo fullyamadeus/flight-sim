@@ -50,16 +50,16 @@ describe('wind', () => {
       const a = new AirMass(w, 70, 5), b = new AirMass(w, 70, 5), c = new AirMass(w, 70, 6);
       for (const x of [a, b, c]) x.settle(300);
       const last = a.velocity.clone();
-      let sum = 0, n = 0, over = 0, jump = 0, differs = false;
+      let sum = 0, n = 0, over = 0, jump = 0, differs = false, same = true;
       for (let t = 0; t < 1200; t += DT) {
         for (const x of [a, b, c]) x.step(DT, 300, 300, 90);
-        expect(a.velocity.equals(b.velocity)).toBe(true);
+        same &&= a.velocity.equals(b.velocity);
         differs ||= !a.velocity.equals(c.velocity);
         jump = Math.max(jump, a.velocity.distanceTo(last));
         last.copy(a.velocity);
         sum += a.speed; n++; over += a.speed > gust_mps ? 1 : 0;
       }
-      expect(differs).toBe(true);
+      expect([same, differs]).toEqual([true, true]);
       expect(sum / n, w).toBeGreaterThan(wind_mps * 0.85);
       expect(sum / n, w).toBeLessThan(wind_mps * 1.15);
       expect(over / n, w).toBeGreaterThan(0.001);

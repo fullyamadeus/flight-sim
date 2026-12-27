@@ -1,5 +1,5 @@
 {
-  "_about": "Everything that differs between the four times of day. Position: Damgarten, 54.3 N 12.4 E, mid-September; time does not advance in a flight. All values are ESTIMATED: chosen by eye on an ordinary laptop screen at 100 % brightness. Sun azimuths: declination about +2 degrees, so the sun rises and sets close to due east and west. 'day' must stay exactly as it is: it draws the same pixels as before M4.5a. Colours are sRGB; intensities are those of three.js.",
+  "_about": "Everything that differs between the four times of day. Position: Damgarten, 54.3 N 12.4 E, mid-September; time does not advance in a flight. All values are ESTIMATED: chosen by eye on an ordinary laptop screen at 100 % brightness. Sun azimuths: declination about +2 degrees, so the sun rises and sets close to due east and west. 'day' must stay exactly as it is: it draws the same pixels as before M4.5a. 'night' is about a quarter brighter since M4.5b. Colours are sRGB; intensities are those of three.js.",
   "times": {
     "dawn": {
       "dark": false,
@@ -34,11 +34,11 @@
     "night": {
       "dark": true,
       "sun": { "elevation_deg": 35, "azimuth_deg": 150, "moon": true },
-      "light": { "color": "#a9bfe6", "intensity": 0.2, "shadow": 1 },
-      "hemisphere": { "sky": "#6f8cc4", "ground": "#20222c", "intensity": 0.1 },
-      "ambient": { "color": "#9fb2dc", "intensity": 0.012 },
-      "sky": { "horizon": "#2a3850", "zenith": "#0d1629", "disc": "#525c70", "glow": "#000000", "visibility_m": 45000 },
-      "sea": { "body": 0.1, "glint": 1 },
+      "light": { "color": "#a9bfe6", "intensity": 0.25, "shadow": 1 },
+      "hemisphere": { "sky": "#6f8cc4", "ground": "#20222c", "intensity": 0.125 },
+      "ambient": { "color": "#9fb2dc", "intensity": 0.015 },
+      "sky": { "horizon": "#2f3e59", "zenith": "#0f192e", "disc": "#525c70", "glow": "#000000", "visibility_m": 45000 },
+      "sea": { "body": 0.12, "glint": 1 },
       "stars": 1, "lamps": 1, "flame": 2, "hud": 0.6, "warningLamps": 0.5, "cockpitFill": 0.02
     }
   }

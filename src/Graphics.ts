@@ -18,6 +18,21 @@ export interface TerrainQuality {
 }
 export interface ScatterQuality { treeCell_m: number; treeRadius_m: number; treesPerCell: number; houseRadius_m: number; housesPerCell: number }
 export interface LandscapeQuality { viewDistance_m: number; roadRadius_m: number; terrain: Omit<TerrainQuality, 'anisotropy'>; scatter: ScatterQuality }
+/** What the weather may cost. The weather itself is the same on every preset. */
+export interface WeatherQuality {
+  /** Relief of the top of a closed layer: rings and sectors round the camera. */
+  deck: { rings: number; sectors: number };
+  /** Single clouds: pictures per cloud, up to which distance they are heaps, and how far the last ones stand. */
+  heaps: { puffs: number; puffReach_m: number; reach_m: number };
+  /** Streaks of falling rain round the camera. */
+  rainStreaks: number;
+  /** Drops on the canopy: 1 = one size and drawn shading, 2 = two sizes, 3 = they also bend the picture behind them. */
+  canopy: 1 | 2 | 3;
+  /** Lamps and lit windows are mirrored in wet concrete. */
+  reflections: boolean;
+  /** Side branches of a bolt. */
+  boltBranches: number;
+}
 export interface GraphicsPreset {
   /** 0 x 0 = the size of the window. `shrinkToWindow`: never larger than the window, same aspect ratio. */
   render: { width: number; height: number; shrinkToWindow?: boolean; antialias: boolean; anisotropy: number };
@@ -26,6 +41,7 @@ export interface GraphicsPreset {
   landscape: LandscapeQuality;
   /** Stars in the sky; lights of towns and villages on the whole map. */
   lights: { stars: number; townLights: number };
+  weather: WeatherQuality;
   budget: { triangles: number; drawCalls: number; airfieldTriangles: number; airfieldDrawCalls: number; landscapeTriangles: number; landscapeDrawCalls: number };
 }
 export const PRESET_NAMES: readonly PresetName[] = ['low', 'medium', 'high'];

@@ -1,5 +1,5 @@
 import {
-  AmbientLight, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SpotLight, Vector3,
+  AmbientLight, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SkinnedMesh, SpotLight, Vector3,
   type Box3, type MeshBasicMaterial, type Object3D, type Texture, type WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -16,6 +16,7 @@ import { Instruments, litLamps } from './instruments';
 import { Occluder, Picker } from './Picker';
 import { CockpitRig, type CockpitRigData } from './cockpitRig';
 import { Spots, lampBounds, type Spot } from './spots';
+import { CanopyRain } from './CanopyRain';
 
 const ANISOTROPY = 8;
 /** Seconds for a switch or a lever to move from one position to another. */
@@ -96,6 +97,9 @@ export class CockpitModel {
   private readonly panel: MeshStandardMaterial | null;
   private readonly lastSys: { of: unknown } = { of: null };
   private stick = true;
+  /** Drops on the canopy glass; `addRain` makes them. */
+  rain: CanopyRain | null = null;
+  private readonly glass: SkinnedMesh | null;
 
   /**
    * `root`: the loaded GLB. `skins`: the exterior model's textures by material
@@ -108,17 +112,19 @@ export class CockpitModel {
     this.scene.add(this.camera, root, this.sun, this.sun.target, this.fill, this.ambient);
     applyLights(this.look, this.sun, this.fill, this.ambient);
 
-    let panel: MeshStandardMaterial | null = null;
+    let panel: MeshStandardMaterial | null = null, glass: SkinnedMesh | null = null;
     root.traverse((o) => {
       if (!(o instanceof Mesh)) return;
       const m = o.material as MeshStandardMaterial;
       if (m.name === 'ext1') m.map = skins.get('fuselage') ?? null;
       if (m.name === 'ext2') m.map = skins.get('wings') ?? null;
       if (m.name === 'panel') panel = m;
+      if (m.name === 'glass' && o instanceof SkinnedMesh) glass = o;
       if (m.name === 'lamp') this.lampMaterials.push(m as unknown as MeshBasicMaterial);
       if (m.map) m.map.anisotropy = ANISOTROPY;
     });
     this.panel = panel as MeshStandardMaterial | null;
+    this.glass = glass as SkinnedMesh | null;
     if (this.panel) this.panel.emissiveMap = this.panel.map;
 
     this.rig = new CockpitRig(root, COCKPIT_RIG);
@@ -150,13 +156,21 @@ export class CockpitModel {
     return new CockpitModel(gltf.scene, skins, fov, aspect);
   }
 
+  /** Makes the drops on the glass at the quality of the preset. Before `warmUp`. */
+  addRain(quality: 1 | 2 | 3): void {
+    if (this.glass) this.rain = new CanopyRain(this.glass, quality);
+  }
+
   /** Draws once, so that shaders and textures are ready before the first real frame. */
   warmUp(renderer: WebGLRenderer): void {
     // With the flood lamps and without: each number of lights has its own shaders, and both are kept.
+    const { rain } = this;
+    if (rain) { rain.mesh.visible = true; rain.grab(renderer); }
     for (const level of [1, 0]) {
       this.setFlood(level);
       renderer.render(this.scene, this.camera);
     }
+    if (rain) rain.mesh.visible = false;
   }
 
   /** The light of the time of day. Values only, so nothing is compiled. */

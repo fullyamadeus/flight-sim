@@ -1,4 +1,4 @@
-import { AmbientLight, CustomToneMapping, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, ShaderChunk, Vector3, WebGLRenderer } from 'three';
+import { AmbientLight, Color, CustomToneMapping, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, ShaderChunk, TextureLoader, Vector3, WebGLRenderer, type Texture } from 'three';
 import { renderSize, type GraphicsPreset } from '../Graphics';
 import { FloatingOrigin } from '../core/FloatingOrigin';
 import { TIMES, type TimeLook, type TimeOfDay } from '../data/timeOfDay';
@@ -14,6 +14,13 @@ import { Airfield, type AircraftPoints } from './airfield/Airfield';
 import { applyLights } from './lights';
 import { ExteriorLights } from './exteriorLights';
 import { SunShadow } from './SunShadow';
+import { LAMP_REACH, WEATHERS, type Weather } from '../data/weather';
+import { WeatherView, type WeatherFrame } from '../weather/WeatherView';
+import { PIERCE, type Lamp } from './Lamps';
+import { wetUniforms } from './airfield/fieldLights';
+import { Areas } from '../core/polygon';
+import { hazeDensity } from '../world/Atmosphere';
+import atlasUrl from '../../data/weather-textures/cloud-atlas.webp?url';
 
 /**
  * Brightness: one multiplication at the end of every shader, no extra pass. three has a slot for an own tone mapping
@@ -33,6 +40,17 @@ const BUILDINGS = new AirfieldCollision([
   ...MAP.airfield.layout.colliders.filter((c) => c.kind === 'building' || c.kind === 'tower'),
   ...MAP.airfield.layout.shelters.map((s) => ({ kind: 'shelter', x: s.x, z: s.z, heading: s.heading, hx: 11, hz: 14, y0: 0, y1: 8.6 })),
 ]);
+/** Lit walls as weak wide lamps, one for each stretch of a building, to be mirrored in wet concrete. */
+function litWalls(): Lamp[] {
+  const color = new Color(0xffc27a);
+  return MAP.airfield.layout.colliders.filter((c) => c.kind === 'building' || c.kind === 'tower').flatMap((c) => {
+    const a = (c.heading * Math.PI) / 180, long = c.hx > c.hz, half = Math.max(c.hx, c.hz), n = Math.max(1, Math.round(half / 12));
+    return Array.from({ length: n }, (_, i): Lamp => {
+      const s = ((i + 0.5) / n) * 2 * half - half, [dx, dz] = long ? [Math.cos(a), Math.sin(a)] : [-Math.sin(a), Math.cos(a)];
+      return { at: [c.x + dx * s, 3, c.z + dz * s], color, strength: 0.28, size: 5 };
+    });
+  });
+}
 const gear = MIG29A.gear;
 /** Where the ground crew's things meet the parked aircraft. */
 const AIRCRAFT_POINTS: AircraftPoints = { mainWheels: [gear.left, gear.right].map(([x, , z]) => [x, z]), ladder: [-1.54, -4.5], powerSocket: [-0.93, 1.05, -1.2] };
@@ -74,6 +92,10 @@ export class World {
   readonly crew: CrewState = { chocksIn: false, groundPower: false, ladder: false };
   private readonly fieldCamera = new Vector3();
   private readonly solidPoint = [new Vector3()];
+  time: TimeOfDay = 'day';
+  readonly weather: WeatherView;
+  private readonly atlas: Promise<unknown>;
+  private readonly resting: WeatherFrame;
 
   constructor(parent: HTMLElement, readonly preset: GraphicsPreset) {
     this.renderer = new WebGLRenderer({ antialias: preset.render.antialias, powerPreference: 'high-performance', stencil: false });
@@ -91,12 +113,35 @@ export class World {
     this.scene.add(this.sun, this.sun.target, this.fill, this.ambient, this.exterior.beam, this.exterior.beam.target);
     this.sunShadow = preset.shadows ? new SunShadow(this.sun, preset.shadows, this.renderer) : null;
     this.scene.add(this.atmosphere.sky, this.atmosphere.stars);
+    let atlas!: Texture;
+    this.atlas = new Promise((done) => (atlas = new TextureLoader().load(atlasUrl, done, undefined, done)));
+    this.weather = new WeatherView(this.look, preset.weather, atlas, view, this.atmosphere.cloud);
+    this.scene.add(...this.weather.objects);
+    wetUniforms.tPuddle.value = this.weather.clouds.noise.map;
+    this.resting = { dt: 0, wind: new Vector3(), sheltered: false, clear: 1, light: { beamAt: this.exterior.beam.position, beamDir: new Vector3(), beam: 0, beamAngle: 0.3, flood: 0 } };
     this.setTime('day');
   }
 
   /** Changes the light at once. Only values change, never the number of lights or shadows: nothing is compiled. */
   setTime(time: TimeOfDay): void {
-    const t = (this.look = TIMES[time]);
+    this.time = time;
+    this.light(TIMES[time]);
+  }
+
+  /** Another weather, at once. `seed`: of the lightning. */
+  setWeather(w: Weather, seed = Math.floor(Math.random() * 2 ** 32)): void {
+    this.weather.set(w, seed);
+    PIERCE.value = LAMP_REACH[w];
+    wetUniforms.uWet.value = WEATHERS[w].sim.wet ? 1 : 0;
+    if (this.airfield) this.airfield.group.visible = true;
+    if (this.landscape) { this.landscape.group.visible = true; this.landscape.terrain.reach = Infinity; }
+    this.camera.far = this.preset.landscape.viewDistance_m * 1.15;
+    this.camera.updateProjectionMatrix();
+    this.light(TIMES[this.time]);
+  }
+
+  private light(t: TimeLook): void {
+    this.look = t;
     applyLights(t, this.sun, this.fill, this.ambient);
     this.sun.position.copy(t.toLight);
     this.sunShadow?.setStrength(t.light.shadow);
@@ -133,6 +178,7 @@ export class World {
   /** Loads the map at the quality of the preset. The heights must be loaded before. */
   async loadLandscape(): Promise<void> {
     const { landscape, lights, render, shadows } = this.preset;
+    await this.atlas;
     this.landscape = await Landscape.load(mapFile, this.atmosphere, landscape, lights.townLights, render.anisotropy, shadows !== null);
     this.landscape.towns.setLevel(this.look.lamps);
     this.scene.add(this.landscape.group);
@@ -140,8 +186,8 @@ export class World {
 
   /** Loads the airfield at the quality of the preset. */
   async loadAirfield(): Promise<void> {
-    const { airfield, render, shadows } = this.preset;
-    this.airfield = await Airfield.load(MAP.airfield.layout, airfield, AIRCRAFT_POINTS, render.anisotropy, shadows !== null);
+    const { airfield, render, shadows } = this.preset, paved = new Areas(MAP.paved);
+    this.airfield = await Airfield.load(MAP.airfield.layout, airfield, AIRCRAFT_POINTS, render.anisotropy, shadows !== null, this.preset.weather.reflections ? { paved: (x, z) => paved.contains(x + AIRFIELD_AT.x, z + AIRFIELD_AT.z), windows: litWalls() } : null);
     this.airfield.group.name = 'airfield';
     this.scene.add(this.airfield.group);
     this.airfield.light.setLevel(this.look.lamps);
@@ -161,8 +207,11 @@ export class World {
 
   private readonly placed = new Vector3(Infinity, 0, 0);
 
-  /** Re-centres the floating origin on the camera and moves the static world. Call once per frame. `time`: seconds, for the waves. */
-  place(cameraWorld: Vector3, time: number): void {
+  /**
+   * Re-centres the floating origin on the camera and moves the static world. Call once per frame. `time`: seconds, for the waves.
+   * `air`: what the weather needs of this frame; without it the weather stands still.
+   */
+  place(cameraWorld: Vector3, time: number, air?: Pick<WeatherFrame, 'dt' | 'wind' | 'clear'>): void {
     // A new start puts the camera elsewhere: build what it sees at once, not over many frames.
     const jump = !(cameraWorld.distanceToSquared(this.placed) < 3000 ** 2);
     this.placed.copy(cameraWorld);
@@ -172,18 +221,35 @@ export class World {
       this.origin.toLocal(AIRFIELD_AT, this.airfield.group.position);
       this.airfield.update(this.fieldCamera.subVectors(cameraWorld, AIRFIELD_AT), this.crew);
     }
-    this.atmosphere.update(cameraWorld.y, this.camera.position, this.height);
+    this.atmosphere.update(cameraWorld.y, this.camera.position, this.height, this.weather.weather === 'clear' ? undefined : this.placeWeather(cameraWorld, air));
     this.landscape!.update(cameraWorld, this.origin, time, jump);
     if (this.look.lamps > 0) {
       const { density } = this.atmosphere.fog, { fov } = this.camera;
       this.airfield?.light.lamps.update(this.fieldCamera, density, fov, this.height);
+      this.airfield?.light.mirrored?.update(this.fieldCamera, density, this.look.lamps);
       this.landscape!.towns.update(cameraWorld, density, fov, this.height);
     }
   }
 
-  /** Everything that only some times of day show, drawn once with `draw`: its shaders are then ready. */
+  /** Light, haze and far plane for where the camera is in the weather. */
+  private placeWeather(at: Vector3, air?: Pick<WeatherFrame, 'dt' | 'wind' | 'clear'>): { visibility: number; far: number } {
+    const f = Object.assign(this.resting, air ?? { dt: 0 }), t = TIMES[this.time], { beam } = this.exterior, { viewDistance_m } = this.preset.landscape;
+    f.sheltered = this.insideBuilding(at);
+    f.light.beam = beam.intensity; f.light.beamAngle = beam.angle; f.light.beamDir.subVectors(beam.target.position, beam.position).normalize();
+    f.light.flood = this.floodAt(at).k;
+    const r = this.weather.update(t, Math.sqrt(3) / hazeDensity(at.y, t.visibility_m, viewDistance_m), at, this.camera, this.origin.origin, this.height, f);
+    this.light(r.look);
+    wetUniforms.uWetSky.value.copy(r.look.horizon); wetUniforms.uWetHigh.value.copy(this.weather.look.cloud).multiplyScalar(0.8);
+    if (this.airfield) this.airfield.group.visible = !r.groundHidden;
+    this.landscape!.group.visible = !r.groundHidden;
+    this.landscape!.terrain.reach = r.far * 1.1;
+    if (Math.abs(this.camera.far - r.far) > 0.5) { this.camera.far = r.far; this.camera.updateProjectionMatrix(); }
+    return r;
+  }
+
+  /** Everything that only some times of day and weathers show, drawn once with `draw`: its shaders are then ready. */
   warmUp(draw: () => void): void {
-    const all = [this.atmosphere.stars, this.exterior.lamps.points, this.landscape!.towns.points, ...(this.airfield ? [this.airfield.light.lamps.points] : [])];
+    const all = [this.atmosphere.stars, this.exterior.lamps.points, this.landscape!.towns.points, ...this.weather.objects, ...(this.airfield ? [this.airfield.light.lamps.points, ...(this.airfield.light.mirrored ? [this.airfield.light.mirrored.mesh] : [])] : [])];
     const seen = all.map((o) => o.visible);
     for (const o of all) o.visible = true;
     draw();

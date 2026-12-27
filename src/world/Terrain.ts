@@ -23,6 +23,8 @@ export class Terrain {
   private readonly visible: Chunk[] = [];
   private frame = 0;
   visibleCount = 0;
+  /** Ground farther away than this is not looked at, m: nothing is seen of it through the haze. */
+  reach = Infinity;
   builtThisFrame = 0;
 
   constructor(private readonly material: Material, private readonly lod: LodOptions = DEFAULT_LOD) {
@@ -55,7 +57,8 @@ export class Terrain {
     };
     const camHeight = cameraWorld.y - heightAt(cameraWorld.x, cameraWorld.z);
     // Split only once all four children exist, so no holes or overlaps appear.
-    const nodes = selectNodes(cameraWorld.x, cameraWorld.z, camHeight, this.lod, (n, kids) => {
+    const lod = this.reach < this.lod.maxDistance ? { ...this.lod, maxDistance: this.reach } : this.lod;
+    const nodes = selectNodes(cameraWorld.x, cameraWorld.z, camHeight, lod, (n, kids) => {
       const nearField = n.level >= DATA_LEVEL && padDistance(n.cx, n.cz, n.size + 700) < n.size * 0.75 + 600;
       if (!worthSplitting(n, this.isSea(n), nearField)) return false;
       let ok = true;

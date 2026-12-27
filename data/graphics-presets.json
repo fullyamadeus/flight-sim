@@ -15,6 +15,7 @@
         "scatter": { "treeCell_m": 320, "treeRadius_m": 1200, "treesPerCell": 80, "houseRadius_m": 1800, "housesPerCell": 16 }
       },
       "lights": { "stars": 900, "townLights": 9000 },
+      "weather": { "deck": { "rings": 36, "sectors": 72 }, "heaps": { "puffs": 9, "puffReach_m": 9000, "reach_m": 40000 }, "rainStreaks": 1300, "canopy": 1, "reflections": false, "boltBranches": 3 },
       "budget": { "triangles": 230000, "drawCalls": 180, "airfieldTriangles": 50000, "airfieldDrawCalls": 40, "landscapeTriangles": 80000, "landscapeDrawCalls": 80 }
     },
     "medium": {
@@ -30,6 +31,7 @@
         "scatter": { "treeCell_m": 320, "treeRadius_m": 1900, "treesPerCell": 170, "houseRadius_m": 2600, "housesPerCell": 26 }
       },
       "lights": { "stars": 1600, "townLights": 16000 },
+      "weather": { "deck": { "rings": 54, "sectors": 120 }, "heaps": { "puffs": 14, "puffReach_m": 12000, "reach_m": 50000 }, "rainStreaks": 3200, "canopy": 2, "reflections": true, "boltBranches": 6 },
       "budget": { "triangles": 300000, "drawCalls": 250, "airfieldTriangles": 120000, "airfieldDrawCalls": 65, "landscapeTriangles": 170000, "landscapeDrawCalls": 120 }
     },
     "high": {
@@ -45,6 +47,7 @@
         "scatter": { "treeCell_m": 320, "treeRadius_m": 3000, "treesPerCell": 300, "houseRadius_m": 4000, "housesPerCell": 40 }
       },
       "lights": { "stars": 2600, "townLights": 30000 },
+      "weather": { "deck": { "rings": 90, "sectors": 200 }, "heaps": { "puffs": 22, "puffReach_m": 16000, "reach_m": 60000 }, "rainStreaks": 7000, "canopy": 3, "reflections": true, "boltBranches": 10 },
       "budget": { "triangles": 1000000, "drawCalls": 500, "airfieldTriangles": 250000, "airfieldDrawCalls": 100, "landscapeTriangles": 420000, "landscapeDrawCalls": 170 }
     }
   }

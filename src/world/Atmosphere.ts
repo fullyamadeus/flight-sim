@@ -11,6 +11,30 @@ const HAZE_HEIGHT = 1500;
 /** How much of the glow is seen in direction d: most just above the horizon under the sun. */
 export const GLOW = `float glow(vec3 d,vec2 az){float y=max(d.y,0.);return exp(-9.*y)*pow(max(.5+.5*dot(normalize(d.xz+1e-5),az),0.),3.);}`;
 
+/**
+ * Under a closed layer the sky is its underside: the ray of each pixel meets a flat sheet at the height of the base,
+ * and the picture there gives it depth. Torn clouds have a second, darker sheet of rags below. No extra geometry.
+ */
+const UNDERSIDE = `
+vec3 underside(vec3 d,vec3 haze){
+  if(d.y<=.004)return haze;
+  float t=uBase.x/d.y;
+  vec2 p=uCloudAt+d.xz*t;
+  float a=texture2D(tCloud,p/9300.).r,b=texture2D(tCloud,p/2100.+.37).r,c=texture2D(tCloud,p/27000.+.71).a;
+  float n=.42*a+.23*b+.35*c;
+  vec3 col=uCloudCol*mix(uBase.z,1.16,smoothstep(.30,.68,n));
+  if(uBase.y>0.){
+    float t2=max(uBase.x-70.,8.)/d.y;vec2 q=uCloudAt*1.35+d.xz*t2;
+    float r=texture2D(tCloud,q/3900.+.13).a*.62+texture2D(tCloud,q/900.).r*.38;
+    float rag=smoothstep(.62-.16*uBase.y,.80-.10*uBase.y,r)*uBase.y;
+    col=mix(col,uCloudCol*uBase.z*.80,rag*.75*exp(-t2*t2*uBase.w*uBase.w*(1.-.55*uBase.y)*(1.-.55*uBase.y)));
+  }
+  col+=uFlashCol*(.22+.75*pow(max(dot(d,uFlashDir),0.),7.))*(.35+1.3*n);
+  // Torn, dark shreds show farther through the haze than the ground does; without that a storm has a plain grey sky from the cockpit.
+  float f=t*uBase.w*(1.-.55*uBase.y);
+  return mix(haze,col,exp(-f*f));
+}`;
+
 export class Atmosphere {
   readonly fog: THREE.FogExp2;
   readonly sky: THREE.Mesh;
@@ -24,19 +48,25 @@ export class Atmosphere {
     /** Light in the water, 1 = day; glitter outside the day. */
     uSeaBody: { value: 1 }, uGlint: { value: 0 },
   };
+  /** Only for the dome. `uCover`: 1 = the sky is cloud; `uBase`: its height above the camera, how torn, how dark, density of the haze. */
+  readonly cloud = {
+    uCover: { value: 0 }, uBase: { value: new THREE.Vector4(500, 0, 1, 1e-4) }, uCloudCol: { value: new THREE.Color() }, uCloudAt: { value: new THREE.Vector2() },
+    tCloud: { value: null as THREE.Texture | null }, uFlashCol: { value: new THREE.Color(0) }, uFlashDir: { value: new THREE.Vector3(0, 1, 0) },
+  };
 
   /** `viewDistance`: terrain ends there, so the haze is never thinner than what hides that edge. */
   constructor(private state: TimeLook, private readonly viewDistance: number, starCount: number) {
     this.fog = new THREE.FogExp2(0, 1e-5);
     const mat = new THREE.ShaderMaterial({
-      uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { ...this.uniforms, ...this.cloud }, side: THREE.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform vec3 uSunDir,uHorizon,uZenith,uSunColor,uGlow;uniform vec2 uGlowDir;varying vec3 vDir;
-        ${GLOW}
+      fragmentShader: `uniform vec3 uSunDir,uHorizon,uZenith,uSunColor,uGlow,uCloudCol,uFlashCol,uFlashDir;uniform vec2 uGlowDir,uCloudAt;uniform vec4 uBase;uniform float uCover;uniform sampler2D tCloud;varying vec3 vDir;
+        ${GLOW}${UNDERSIDE}
         void main(){vec3 d=normalize(vDir);float y=max(d.y,0.);vec3 c=mix(uHorizon,uZenith,1.-exp(-3.2*y-1.5*y*y));
         float s=max(dot(d,uSunDir),0.),up=smoothstep(0.,.10,d.y);
         c+=uSunColor*up*(.10*pow(s,8.)+.22*pow(s,90.)+3.*smoothstep(.99994,.99998,s));
         c+=uGlow*glow(d,uGlowDir);
+        if(uCover>0.)c=mix(c,underside(d,uHorizon+uFlashCol*.22*pow(max(dot(d,uFlashDir),0.),5.)),uCover);
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -61,11 +91,14 @@ export class Atmosphere {
     this.exposure = k;
     this.fog.color.copy(this.state.horizon).multiplyScalar(k);
   }
-  /** Call once per frame with the camera's height above sea level and its render-space position. */
-  update(height: number, camera: THREE.Vector3, pictureHeight: number): void {
+  /** Call once per frame with the camera's height above sea level and its render-space position. `weather`: visibility here and the far plane, m. */
+  update(height: number, camera: THREE.Vector3, pictureHeight: number, weather?: { visibility: number; far: number }): void {
     this.sky.position.copy(camera); this.stars.position.copy(camera);
     (this.stars.material as THREE.ShaderMaterial).uniforms['uSize']!.value = pictureHeight / 720;
-    this.fog.density = hazeDensity(height, this.state.visibility_m, this.viewDistance);
+    this.fog.density = weather ? Math.sqrt(3) / weather.visibility : hazeDensity(height, this.state.visibility_m, this.viewDistance);
+    // The dome must stay inside what the camera draws.
+    const k = weather ? Math.min(1, (weather.far * 0.97) / this.viewDistance) : 1;
+    this.sky.scale.setScalar(k); this.stars.scale.setScalar(k);
   }
 }
 

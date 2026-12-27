@@ -28,6 +28,9 @@ export interface WeatherKind { sim: WeatherSim; cloud: CloudLayer | null; look: 
 export const WEATHERS = raw.kinds as Record<Weather, WeatherKind>;
 export const AIR = raw.air as Omit<typeof raw.air, 'groundAngle_deg'> & { groundAngle_deg: [number, number] };
 export const WET = raw.wet;
+export const RAIN = raw.rain;
+/** How far lamps shine through the haze; see `PIERCE` in Lamps.ts. */
+export const LAMP_REACH = raw.lampReach as Record<Weather, number> & { source: string };
 export const CLOUD_AIR = raw.cloudAir;
 export const LIGHTNING = raw.lightning as Omit<typeof raw.lightning, 'every_s' | 'strokes'> & { every_s: [number, number]; strokes: [number, number] };
 

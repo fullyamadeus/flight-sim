@@ -45,6 +45,8 @@
       "sound": { "rain": 1, "wind": 1, "thunder": 1 }
     }
   },
+  "rain": { "source": "ESTIMATED", "fall_mps": 8.5, "fadeFrom_m": 100, "fadeTo_m": 900, "note": "fall speed of large drops; above the cloud base the rain gets less and ends over these heights" },
+  "lampReach": { "source": "ESTIMATED: runway lights to be found from about 5 km in rain and 2.5 km in the storm at night", "rain": 0.5, "storm": 0.42, "overcast": 0.85, "scattered": 1, "clear": 1 },
   "cloudAir": { "visibility_m": 75, "edge_m": 70, "note": "visibility inside a cloud, and over how many metres it closes in" },
   "lightning": {
     "source": "ESTIMATED. Speed of sound 340 m/s as asked for in M4.5b. 'apart_s' keeps any one second to at most three flashes, the usual limit for people sensitive to flicker (WCAG 2.x, success criterion 2.3.1).",

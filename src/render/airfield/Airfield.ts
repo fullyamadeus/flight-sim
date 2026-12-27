@@ -8,6 +8,7 @@ import type { AirfieldQuality } from '../../Graphics';
 import type { AirfieldLayout, AirfieldObject } from '../../data/airfield';
 import type { CrewState } from '../../sim/standCrew';
 import { AIRFIELD_LIGHTS } from '../../data/airfieldLights';
+import type { Lamp } from '../Lamps';
 import { FieldLight, standMasts } from './fieldLights';
 
 type AirfieldData = Pick<AirfieldLayout, 'starts' | 'objects' | 'macro'>;
@@ -15,6 +16,9 @@ const FILES = import.meta.glob<string>(['../../../data/airfields/damgarten/*.{gl
 const fileUrl = (name: string): string => FILES[`../../../data/airfields/damgarten/${name}`]!;
 /** Positions on the parked aircraft in its own frame: x right, y up from the ground, z back, from the stand point. */
 export interface AircraftPoints { mainWheels: [number, number][]; ladder: [number, number]; powerSocket: [number, number, number] }
+
+/** For the mirroring of lamps in wet ground: where it is paved, and lit walls. */
+export interface WetGround { paved: (x: number, z: number) => boolean; windows: Lamp[] }
 
 type Kind = 'vehicle' | 'crew' | 'aircraft' | 'prop';
 const kindOf = (m: string): Kind => (m.startsWith('crew') ? 'crew' : m === 'mig' ? 'aircraft' : /^(ural|uaz)/.test(m) ? 'vehicle' : 'prop');
@@ -38,12 +42,13 @@ export class Airfield {
   private cable: THREE.Mesh | null = null;
   private readonly owned: { dispose(): void }[] = [];
 
-  private constructor(readonly data: AirfieldData, private readonly q: AirfieldQuality, private readonly trees: [number, number, number, number][]) {
-    this.light = new FieldLight(AIRFIELD_LIGHTS, data.macro);
+  private constructor(readonly data: AirfieldData, private readonly q: AirfieldQuality, private readonly trees: [number, number, number, number][], wet: WetGround | null) {
+    this.light = new FieldLight(AIRFIELD_LIGHTS, data.macro, wet?.paved, wet?.windows ?? null);
     this.owned.push(this.light); this.group.add(this.light.lamps.points);
+    if (this.light.mirrored) this.group.add(this.light.mirrored.mesh);
   }
 
-  static async load(data: AirfieldData, q: AirfieldQuality, points: AircraftPoints, anisotropy: number, shadows: boolean): Promise<Airfield> {
+  static async load(data: AirfieldData, q: AirfieldQuality, points: AircraftPoints, anisotropy: number, shadows: boolean, wet: WetGround | null = null): Promise<Airfield> {
     const tl = new THREE.TextureLoader();
     const tex = async (n: string, color = true, repeat = true): Promise<THREE.Texture> => {
       const t = await tl.loadAsync(fileUrl(n));
@@ -57,7 +62,7 @@ export class Airfield {
       fetch(fileUrl('trees.json')).then((r) => { if (!r.ok) throw new Error('trees.json ' + r.status); return r.json() as Promise<[number, number, number, number][]>; }),
       tex('concrete.jpg'), tex('grass.jpg'), tex('asphalt.jpg'), tex('trim.jpg'), tex('airfield-macro.jpg', false, false), tex('uaz.jpg'), tex('trees.png', true, false),
     ]);
-    const a = new Airfield(data, q, treeList);
+    const a = new Airfield(data, q, treeList, wet);
     a.owned.push(concrete, grass, asphalt, trim, macro, uaz, treeTex);
     const geo = new Map<string, THREE.BufferGeometry>();
     gltf.scene.traverse((o) => {
@@ -69,7 +74,7 @@ export class Airfield {
   }
 
   /** Lambert material whose texture is multiplied by the large-scale map: wear, rubber, dirt, contact shade. */
-  private groundMaterial(map: THREE.Texture | null, macro: THREE.Texture): THREE.Material {
+  private groundMaterial(map: THREE.Texture | null, macro: THREE.Texture, kind: 'paved' | 'grass' = 'paved'): THREE.Material {
     const m = new THREE.MeshLambertMaterial({ map, vertexColors: true });
     const { x0, z0, w, h } = this.data.macro;
     m.onBeforeCompile = (s) => {
@@ -79,9 +84,9 @@ export class Airfield {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMacro=(position.xz-macroBox.xy)*macroBox.zw;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D macroMap;varying vec2 vMacro;')
         .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=texture2D(macroMap,vMacro).rgb*2.0;');
-      this.light.apply(s, 'ground');
+      this.light.apply(s, kind);
     };
-    m.customProgramCacheKey = () => 'airfield-ground';
+    m.customProgramCacheKey = () => `airfield-ground-${kind}`;
     this.owned.push(m);
     return m;
   }
@@ -91,7 +96,7 @@ export class Airfield {
     const trim = mat({ map: t.trim, vertexColors: true }), uaz = mat({ map: t.uaz, vertexColors: true });
     for (const m of [trim, uaz]) { m.onBeforeCompile = (s) => this.light.apply(s, 'things'); m.customProgramCacheKey = () => 'airfield-things'; }
     const ground: Record<string, THREE.Material> = {
-      ground_concrete: this.groundMaterial(t.concrete, t.macro), ground_grass: this.groundMaterial(t.grass, t.macro),
+      ground_concrete: this.groundMaterial(t.concrete, t.macro), ground_grass: this.groundMaterial(t.grass, t.macro, 'grass'),
       ground_road: this.groundMaterial(t.asphalt, t.macro), ground_paint: this.groundMaterial(null, t.macro),
     };
     const addMesh = (name: string, g: THREE.BufferGeometry, m: THREE.Material, cast: boolean): void => {

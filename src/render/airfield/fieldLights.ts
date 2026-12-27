@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { AirfieldLights } from '../../data/airfieldLights';
 import { Lamps, type Lamp } from '../Lamps';
+import { WetLamps, wetPuddle, wetUniform } from './WetLamps';
 
 type Box = { x0: number; z0: number; w: number; h: number };
 interface PoolAt { x: number; z: number; from: [number, number]; radius: number; strength: number }
@@ -35,6 +36,8 @@ export function floodAt(l: AirfieldLights, x: number, z: number, list = pools(l)
 
 /** Uniforms shared by everything that the lights reach. */
 export const lampUniforms = { uLamps: { value: 0 } };
+/** Wet ground: how wet, the sky that is mirrored in it, and the noise that makes puddles. */
+export const wetUniforms = { ...wetUniform, uWetSky: { value: new THREE.Color() }, uWetHigh: { value: new THREE.Color() }, tPuddle: wetPuddle };
 /** Warm white of the flood lights, and how bright their brightest spot is. */
 export const FLOOD_LIGHT = new THREE.Color(0xffdcaa).multiplyScalar(0.55);
 
@@ -55,30 +58,47 @@ vec3 litWindow(vec2 uv,vec3 cell,vec3 paint){
 export class FieldLight {
   readonly map: THREE.DataTexture;
   readonly lamps: Lamps;
+  /** Medium and High: lamps and windows mirrored in wet concrete. */
+  readonly mirrored: WetLamps | null;
   /** The light stands beside the start stand: there only while the lamps are on. */
   stands: THREE.Object3D | null = null;
   private readonly list: PoolAt[];
   private readonly uniforms: Record<string, THREE.IUniform>;
 
-  constructor(private readonly l: AirfieldLights, box: Box) {
+  /** `paved`: is this place concrete; `windows`: lit walls to be mirrored as well, or null for no mirroring. */
+  constructor(private readonly l: AirfieldLights, box: Box, paved: (x: number, z: number) => boolean = () => true, windows: readonly Lamp[] | null = null) {
     this.list = pools(l);
     const w = Math.ceil(box.w / DOT), h = Math.ceil(box.h / DOT), d = new Uint8Array(w * h * 4);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const f = floodAt(l, box.x0 + (i + 0.5) * DOT, box.z0 + (j + 0.5) * DOT, this.list);
-      d.set([f.k * 255, (f.dx * 0.5 + 0.5) * 255, (f.dz * 0.5 + 0.5) * 255, 255], (j * w + i) * 4);
+      d.set([f.k * 255, (f.dx * 0.5 + 0.5) * 255, (f.dz * 0.5 + 0.5) * 255, windows && paved(box.x0 + (i + 0.5) * DOT, box.z0 + (j + 0.5) * DOT) ? 255 : 0], (j * w + i) * 4);
     }
     this.map = new THREE.DataTexture(d, w, h);
     this.map.minFilter = this.map.magFilter = THREE.LinearFilter; this.map.needsUpdate = true;
     this.uniforms = { ...lampUniforms, tFlood: { value: this.map }, uFloodBox: { value: new THREE.Vector4(box.x0, box.z0, 1 / (w * DOT), 1 / (h * DOT)) }, uFloodLight: { value: FLOOD_LIGHT } };
-    this.lamps = new Lamps('fieldLamps', this.lampList(), { minPx: 2.4, maxPx: 60, fullTo_m: 1500 });
+    const list = this.lampList();
+    this.mirrored = windows ? new WetLamps([...list, ...windows], this.map, this.uniforms['uFloodBox']!.value as THREE.Vector4) : null;
+    this.lamps = new Lamps('fieldLamps', list, { minPx: 2.4, maxPx: 60, fullTo_m: 1500 });
   }
 
   at(x: number, z: number): { k: number; dx: number; dz: number } { return floodAt(this.l, x, z, this.list); }
 
   /** Adds the flood light to a Lambert material of the airfield; `flat`: ground, `windows`: walls. The position is in the airfield frame. */
-  apply(s: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }, kind: 'ground' | 'things'): void {
+  apply(s: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }, kind: 'paved' | 'grass' | 'things'): void {
     Object.assign(s.uniforms, this.uniforms);
     const things = kind === 'things';
+    if (!things) {
+      // Wet: darker, and at a flat angle a mirror of the sky, most of all in the puddles.
+      Object.assign(s.uniforms, wetUniforms);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet;uniform vec4 uFloodScale;uniform vec3 uWetSky,uWetHigh;uniform sampler2D tPuddle;')
+        .replace('#include <alphamap_fragment>', `#include <alphamap_fragment>\nif(uWet>0.)diffuseColor.rgb*=1.-${kind === 'paved' ? '.46' : '.22'}*uWet;`)
+        .replace('#include <opaque_fragment>', kind === 'paved' ? `if(uWet>0.){
+          vec2 at=vFlood/uFloodScale.zw;float nv=clamp(dot(normalize(vViewPosition),normal),0.,1.),pool=smoothstep(.42,.66,texture2D(tPuddle,at/83.).a*.6+texture2D(tPuddle,at/19.).a*.4);
+          float fr=(.03+.80*pow(1.-nv,4.))*mix(.42,1.,pool);
+          outgoingLight=mix(outgoingLight,mix(uWetSky,uWetHigh,nv),fr*uWet);}
+        #include <opaque_fragment>` : '#include <opaque_fragment>');
+      s.uniforms['uFloodScale'] = this.uniforms['uFloodBox']!;
+    }
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec4 uFloodBox;varying vec2 vFlood;${things ? 'varying vec3 vAt,vUp;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         ${things ? `vec4 fp=vec4(transformed,1.);vec3 fn=objectNormal;
@@ -124,8 +144,9 @@ export class FieldLight {
     return out;
   }
 
-  setLevel(k: number): void { lampUniforms.uLamps.value = k; this.lamps.setLevel(k); if (this.stands) this.stands.visible = k > 0; }
-  dispose(): void { this.map.dispose(); this.lamps.dispose(); }
+  level = 0;
+  setLevel(k: number): void { lampUniforms.uLamps.value = k; this.lamps.setLevel(k); this.level = k; if (this.stands) this.stands.visible = k > 0; }
+  dispose(): void { this.map.dispose(); this.lamps.dispose(); this.mirrored?.dispose(); }
 }
 
 /** The two portable light stands of the start stand: pole, bar and two lamps each, one mesh. */

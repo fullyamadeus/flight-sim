@@ -26,9 +26,12 @@ export interface LampStyle {
   fullTo_m: number;
 }
 
+/** Lamps shine farther through rain and cloud than things are seen: 1 = as in clear air, less = farther. One value for all. */
+export const PIERCE = { value: 1 };
+
 const VERTEX = `
 attribute vec3 color,back;attribute vec3 kind;attribute vec2 axis;
-uniform float uLevel,uScale,uHaze,uMin,uMax,uFull;uniform vec3 uCam;
+uniform float uLevel,uScale,uHaze,uPierce,uMin,uMax,uFull;uniform vec3 uCam;
 varying vec3 vC;varying float vSmall;
 void main(){
   vec4 mv=modelViewMatrix*vec4(position,1.);
@@ -40,7 +43,7 @@ void main(){
   gl_PointSize=clamp(px,lo,uMax);
   vSmall=1.-smoothstep(lo,lo*3.,px);
   float s=dot(normalize(uCam.xz-position.xz+1e-4),axis);
-  float weak=pow(min(1.,uFull/d),.75),h=d*uHaze;
+  float weak=pow(min(1.,uFull/d),.75),h=d*uHaze*uPierce;
   vC=mix(back,color,smoothstep(-.08,.12,s+kind.z))*kind.x*uLevel*weak*exp(-h*h*.6);
 }`;
 const FRAGMENT = `
@@ -74,7 +77,7 @@ export class Lamps {
     g.setAttribute('kind', (this.strength = new THREE.BufferAttribute(k, 3)));
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uLevel: { value: 1 }, uScale: { value: 1 }, uHaze: { value: 0 }, uMin: { value: 1 }, uMax: { value: 1 }, uFull: { value: style.fullTo_m }, uCam: { value: new THREE.Vector3() } },
+      uniforms: { uLevel: { value: 1 }, uScale: { value: 1 }, uHaze: { value: 0 }, uPierce: PIERCE, uMin: { value: 1 }, uMax: { value: 1 }, uFull: { value: style.fullTo_m }, uCam: { value: new THREE.Vector3() } },
       vertexShader: VERTEX, fragmentShader: FRAGMENT,
     }));
     this.points.name = name; this.points.frustumCulled = false; this.points.renderOrder = 4;
