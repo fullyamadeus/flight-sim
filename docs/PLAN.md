@@ -32,10 +32,10 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.4 Baltic map | Done; accepted by the user |
 | M4.4b Main menu | Done; accepted by the user |
 | M4.5a Time of day and lights | Done; accepted by the user |
-| M4.5b Weather | Built, awaiting the user's acceptance; last step of M4 |
+| M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 to M7 | Not started |
 
-Open for the user: play M4.5b and accept it, or say what is wrong.
+Nothing is open for the user.
 
 One milestone at a time. Each ends with passing tests, a play check by the user
 on the target laptop, and a commit.
@@ -235,7 +235,7 @@ Known limits of M3
 - Frame rate measured only in a software renderer here; the user reports good
   performance, but fps on the target laptop is still to be recorded.
 
-## M4 — Aircraft, sound, airfield and map ◐
+## M4 — Aircraft, sound, airfield and map ☑
 
 Goal: the MiG-29A looks and sounds right, at a realistic Damgarten, on a real
 Baltic map.
@@ -856,7 +856,7 @@ Known limits
 - After resuming, some browsers refuse to capture the mouse for about a second; a click
   in the view does it.
 
-### M4.5 — Extras: time of day and weather ◐
+### M4.5 — Extras: time of day and weather ☑
 
 Done after M4.4b and before M5 (user's decision), in two steps with a prompt each:
 M4.5a is mostly drawing; M4.5b carries the fps risk and changes the physics. "M4.5"
@@ -984,7 +984,7 @@ Known limits
   Needles and knob work. Not repaired, because it would change the picture by day.
 - The switch RSBN / ADF stays without function: the needle always points to Damgarten.
 
-### M4.5b — Weather ◐
+### M4.5b — Weather ☑
 
 This section is the specification. The user's priority is immersion: above all the sound
 of rain on the canopy, then storm sound, and darker light in rain and storm.
@@ -1035,7 +1035,7 @@ Acceptance
 - The user lands at night in rain with at least 24 fps on Low. High may fall below 24 in
   bad weather on the target laptop; the user then plays on Medium or Low.
 
-Status: built 2026-12-27, awaiting the user's acceptance in play. At the stop before the work
+Status: built 2026-12-27 and accepted by the user the same day. At the stop before the work
 on fps the user judged the contact sheets and the sound sample: sound and light are right.
 
 As built (2026-12-27)
@@ -1428,3 +1428,4 @@ Start only after M7, one at a time, each with its own plan.
   light right at the stop before the work on fps; nothing had to be cut for it. Fixed while
   building: single drops clipped at speed, and the warning tone was drowned by near thunder.
   Not yet accepted in play.
+- 2026-12-27 — M4.5b accepted by the user; M4.5 and M4 are complete. M5 is next.
