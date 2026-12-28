@@ -10,6 +10,7 @@ import { Simulation } from '../../src/sim/Simulation';
 import { neutralFrame } from '../../src/input/PilotInput';
 import { heightAt } from '../../src/world/heightfield';
 import { KT, FPM } from '../../src/sim/units';
+import { atmosphere } from '../../src/sim/atmosphere';
 import { Engine } from '../../src/sim/Engine';
 import * as P from './perf';
 
@@ -155,5 +156,14 @@ describe('point performance', () => {
   it('service ceiling near 18 km (WP; AW 18.5 km): climb capability falls to almost nothing there', () => {
     expect(P.maxClimb(17000, 12500).rate).toBeGreaterThan(0);
     expect(P.maxClimb(17000, 12500).rate).toBeLessThan(P.maxClimb(0, 12500).rate * 0.25);
+  });
+});
+
+describe('level flight without afterburner', () => {
+  // The aircraft has no supercruise (migflug.com/aircraft/mig-29). Before M6.2 the model reached Mach 1.23 at 10,500 m.
+  it.each([6000, 8000, 10_000, 11_000])('stays at or below Mach 1.02 at %i m, and above 0.9', (h) => {
+    const a = atmosphere(h).speedOfSound, holds = (m: number) => P.thrustAvail(h, m, false) >= P.dragAt(h, m * a, P.NORMAL_TOW - 1500, 1).drag;
+    expect(holds(0.9)).toBe(true);
+    expect(holds(1.02)).toBe(false);
   });
 });

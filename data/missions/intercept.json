@@ -1,0 +1,58 @@
+{
+  "_about": "M6.2: the damaged SR-71 and the guidance towards it. Every number is {v, src[, note]}. Positions in km in the frame of the map (x east, z south). The clock of the target starts at the player's take-off.",
+  "sources": {
+    "AFM": "Air & Space Forces Magazine, 'Saving a Blackbird' (airandspaceforces.com/article/saving-a-blackbird/): the SR-71 that lost an engine over the Baltic on 29 June 1987 levelled at 25,000 ft and about 380 knots."
+  },
+  "target": {
+    "speed_kt": { "v": 380, "src": "AFM", "note": "taken as true airspeed: 704 km/h, about Mach 0.65 at this height" },
+    "altitude_m": { "v": 10200, "src": "ESTIMATED", "note": "the real one was at 7,600 m, which is inside our storm cloud (300-9,000 m)" },
+    "altitudeSpread_m": { "v": 150, "src": "ESTIMATED", "note": "either way, by the seed" },
+    "bank_deg": { "v": 12, "src": "ESTIMATED", "note": "in turns; it is damaged and turns gently" },
+    "trimBank_deg": { "v": 3, "src": "ESTIMATED", "note": "towards the running engine in straight flight" },
+    "route_km": {
+      "v": [[112, 32], [46, 38], [0, 44], [-45, 53], [-85, 60], [-150, 60]],
+      "src": "ESTIMATED",
+      "note": "in from the open Baltic, into East German airspace north-east of Ruegen, west along the coast towards West Germany, where the real one landed; out between Fehmarn and Lolland"
+    },
+    "routeSpread_km": { "v": [[14, 3], [3, 5], [3, 5], [3, 3], [3, 2], [0, 0]], "src": "ESTIMATED", "note": "either way in x and z, by the seed" }
+  },
+  "guidance": {
+    "_note": "Which data link a Soviet 9-12 had could not be settled: only forums name Lazur or Biryuza. What it showed is ESTIMATED as well: heading, height, speed and distance.",
+    "every_s": { "v": 0.5, "src": "ESTIMATED" },
+    "takeOver_s": { "v": 25, "src": "ESTIMATED", "note": "after lift-off; the tower speaks first" },
+    "cruiseMach": { "v": 0.88, "src": "ESTIMATED", "note": "speed on the way, reached without afterburner" },
+    "cruiseIas_kmh": { "v": 850, "src": "ESTIMATED", "note": "lower down, while climbing" },
+    "planSpeed_mps": { "v": 245, "src": "ESTIMATED", "note": "mean speed the controller plans with" },
+    "turnBank_deg": { "v": 35, "src": "ESTIMATED", "note": "turns are planned for this bank" },
+    "behind_m": { "v": 6000, "src": "ESTIMATED", "note": "the turn ends this far behind the target" },
+    "below_m": { "v": 250, "src": "ESTIMATED", "note": "on the way: clear of the cloud top, under the target" },
+    "station": {
+      "behind_m": { "v": 300, "src": "ESTIMATED", "note": "where the cues hold the player for identification" },
+      "right_m": { "v": 20, "src": "ESTIMATED" },
+      "below_m": { "v": 30, "src": "ESTIMATED" },
+      "from_m": { "v": 3000, "src": "ESTIMATED", "note": "nearer than this the height cue goes to that of the station" }
+    },
+    "closing": {
+      "max_mps": { "v": 55, "src": "ESTIMATED", "note": "faster than the target by this much at most" },
+      "decel_mps2": { "v": 0.2, "src": "ESTIMATED", "note": "overtaking speed is bled off at this rate" },
+      "lookAhead_m": { "v": 4500, "src": "ESTIMATED" },
+      "maxAngle_deg": { "v": 40, "src": "ESTIMATED" }
+    },
+    "drift_s": { "v": 12, "src": "ESTIMATED", "note": "time constant of the wind correction" },
+    "remind": {
+      "_note": "The voice only speaks if a cue is ignored this long and it is not getting better.",
+      "after_s": { "v": 45, "src": "ESTIMATED" },
+      "again_s": { "v": 60, "src": "ESTIMATED" },
+      "heading_deg": { "v": 20, "src": "ESTIMATED" },
+      "altitude_m": { "v": 500, "src": "ESTIMATED" },
+      "speedShare": { "v": 0.22, "src": "ESTIMATED" }
+    }
+  },
+  "nearStart": {
+    "_note": "The short trial: already behind the target, above the cloud.",
+    "targetTime_s": { "v": 420, "src": "ESTIMATED", "note": "how long the target has flown" },
+    "behind_m": { "v": 9000, "src": "ESTIMATED" },
+    "right_m": { "v": 1500, "src": "ESTIMATED" },
+    "mach": { "v": 0.8, "src": "ESTIMATED" }
+  }
+}

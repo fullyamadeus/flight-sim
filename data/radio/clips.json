@@ -1150,6 +1150,36 @@
     "seconds": 0.98
    }
   ],
+  "c.takeover": [
+   {
+    "file": "c.takeover.1.mp3",
+    "seconds": 8.51
+   }
+  ],
+  "c.heading": [
+   {
+    "file": "c.heading.1.mp3",
+    "seconds": 4.45
+   }
+  ],
+  "c.altitude": [
+   {
+    "file": "c.altitude.1.mp3",
+    "seconds": 4.49
+   }
+  ],
+  "c.speed": [
+   {
+    "file": "c.speed.1.mp3",
+    "seconds": 4.52
+   }
+  ],
+  "c.gone": [
+   {
+    "file": "c.gone.1.mp3",
+    "seconds": 6.44
+   }
+  ],
   "w.hydBoth": [
    {
     "file": "w.hydBoth.1.mp3",

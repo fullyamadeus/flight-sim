@@ -24,6 +24,7 @@ SR = 22050
 # voice, length (below 1 is faster), formant ratio, pitch median in Hz, pitch range
 VOICES = {"pilot": ("dmitri", 0.94, 0.95, 150, 1.0),
           "gc": ("denis", 0.90, 0.96, 122, 1.1),
+          "command": ("dmitri", 1.0, 0.87, 100, 0.85),   # the pilot's voice, much deeper
           "warning": ("irina", 0.88, 1.06, 205, 0.85)}
 
 # band in Hz, drive and noise of the talk-down
@@ -48,7 +49,7 @@ def channel(x, who, ch, rng, live=False):
     if ch == "cockpit":                       # tape-like voice warning, clean
         x = fade(np.tanh(1.5 * norm(band(x, 250, 6000, 2), 0.2)))
         return np.concatenate([np.zeros(int(0.3 * SR)), x])   # the tone comes first
-    far = who == "gc" and ch == "radio"       # over the air
+    far = who in ("gc", "command") and ch == "radio"       # over the air
     lo, hi, drive, noise = (320, 3400, 2.8, 0.0065) if far else (300, 3600, 2.0, 0.004)
     if live: lo, hi, drive, noise = LIVE       # milder: two words alone are hard to understand through the full effect
     lead, tail = int((0.16 if far else 0.07) * SR), int((0.20 if far else 0.08) * SR)

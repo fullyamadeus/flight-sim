@@ -1,0 +1,76 @@
+import { Euler, Quaternion, Vector3 } from 'three';
+import { Random } from '../core/random';
+import { INTERCEPT } from '../data/intercept';
+import type { PoseSnapshot } from '../sim/Simulation';
+import { DEG, G0, KT } from '../sim/units';
+
+const { target: T } = INTERCEPT;
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * The damaged SR-71. It follows a route from the data at constant height and speed, unarmed and without evasion;
+ * a seed varies the route. No aerodynamics: it banks and turns like an aircraft, and that is all one sees of it.
+ */
+export class Intruder {
+  readonly position = new Vector3();
+  readonly velocity = new Vector3();
+  readonly orientation = new Quaternion();
+  readonly speed = T.speed_kt * KT; // m/s
+  /** Waypoints, world x and z, m. */
+  readonly route: readonly (readonly [number, number])[];
+  /** Direction of flight, rad, clockwise from north. */
+  heading: number;
+  /** Seconds it has flown. */
+  time = 0;
+  private bank = 0;
+  private next = 1;
+  private readonly prev: PoseSnapshot = { position: new Vector3(), orientation: new Quaternion() };
+  private readonly euler = new Euler(0, 0, 0, 'YXZ');
+
+  constructor(seed: number) {
+    const r = new Random(seed ^ 0x5371); // not the numbers that make the gusts
+    this.route = T.route_km.map(([x, z], i) => [(x + r.between(-1, 1) * T.routeSpread_km[i]![0]) * 1000, (z + r.between(-1, 1) * T.routeSpread_km[i]![1]) * 1000]);
+    const [a, b] = this.route as [[number, number], [number, number]];
+    this.position.set(a[0], T.altitude_m + r.between(-1, 1) * T.altitudeSpread_m, a[1]);
+    this.heading = Math.atan2(b[0] - a[0], -(b[1] - a[1]));
+    this.pose();
+    this.snapshot();
+  }
+
+  private snapshot(): void {
+    this.prev.position.copy(this.position);
+    this.prev.orientation.copy(this.orientation);
+  }
+
+  private pose(): void {
+    this.velocity.set(Math.sin(this.heading), 0, -Math.cos(this.heading)).multiplyScalar(this.speed);
+    // The right engine is dead: the left wing, with the running one, hangs a little.
+    this.orientation.setFromEuler(this.euler.set(0.05, -this.heading, -(this.bank - T.trimBank_deg * DEG)));
+  }
+
+  step(dt: number): void {
+    this.snapshot();
+    this.time += dt;
+    const radius = this.speed ** 2 / (G0 * Math.tan(T.bank_deg * DEG));
+    let want = 0;
+    while (this.next < this.route.length) {
+      const [x, z] = this.route[this.next]!, dx = x - this.position.x, dz = z - this.position.z;
+      const turn = wrap(Math.atan2(dx, -dz) - this.heading), after = this.route[this.next + 1];
+      // Turns early, so that it rolls out on the next leg instead of flying over the point.
+      const corner = after ? wrap(Math.atan2(after[0] - x, -(after[1] - z)) - this.heading) : 0;
+      if (Math.hypot(dx, dz) < radius * Math.tan(Math.min(1.2, Math.abs(corner) / 2)) + 500) { this.next++; continue; }
+      want = Math.max(-1, Math.min(1, turn / (6 * DEG))) * T.bank_deg * DEG;
+      break;
+    }
+    this.bank += Math.max(-4 * DEG * dt, Math.min(4 * DEG * dt, want - this.bank));
+    this.heading = wrap(this.heading + ((G0 * Math.tan(this.bank)) / this.speed) * dt);
+    this.pose();
+    this.position.addScaledVector(this.velocity, dt);
+  }
+
+  interpolate(alpha: number, out: PoseSnapshot): PoseSnapshot {
+    out.position.lerpVectors(this.prev.position, this.position, alpha);
+    out.orientation.slerpQuaternions(this.prev.orientation, this.orientation, alpha);
+    return out;
+  }
+}

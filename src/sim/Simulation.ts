@@ -126,6 +126,19 @@ export class Simulation {
     this.snapshot();
   }
 
+  /** Puts the aircraft somewhere else in the air, clean and trimmed in level flight. `heading` in rad, `tas` in m/s. Only right after `start('airborne')`. */
+  place(position: Vector3, heading: number, tas: number): void {
+    const a = this.aircraft;
+    a.position.copy(position);
+    a.orientation.setFromAxisAngle(new Vector3(0, 1, 0), -heading);
+    a.heightAboveGround = position.y - this.groundHeight(position.x, position.z);
+    a.weather.settle(a.heightAboveGround);
+    trimLevel(a, tas);
+    this.airspace.reset(position.x, position.z);
+    this.exterior.reset(a, this.ground);
+    this.snapshot();
+  }
+
   /** Lets the struts settle under the aircraft's weight, brakes on, before handing over. */
   private settle(): void {
     const a = this.aircraft;

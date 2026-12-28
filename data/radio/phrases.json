@@ -1,5 +1,5 @@
 {
- "about": "M5 radio. One entry = one line: Russian text, English text, what is spoken (say) and its clips. Draft wording, ESTIMATED: not checked by a Russian speaker. Yantar and 521 are fictional call signs. Clips are made by tools/radio/build_voice.py.",
+ "about": "M5 radio. One entry = one line: Russian text, English text, what is spoken (say) and its clips. Draft wording, ESTIMATED: not checked by a Russian speaker. Yantar, Granit and 521 are fictional call signs. Clips are made by tools/radio/build_voice.py.",
  "speakers": {
   "pilot": {
    "ru": "Лётчик",
@@ -8,6 +8,10 @@
   "gc": {
    "ru": "Янтарь",
    "en": "Ground control"
+  },
+  "command": {
+   "ru": "Гранит",
+   "en": "Command post"
   },
   "warning": {
    "ru": "Речевой информатор",
@@ -2147,6 +2151,61 @@
    "en": "100 below glide path.",
    "say": "Ниже, сто.",
    "live": true
+  },
+  {
+   "id": "c.takeover",
+   "who": "command",
+   "ch": "radio",
+   "prio": 1,
+   "maxAge_s": 30,
+   "takes": 1,
+   "ru": "521-й, я Гранит. Управление принял. Следуйте по командам наведения. Соблюдайте радиомолчание.",
+   "en": "521, this is Granit. I have control. Follow the guidance cues. Keep radio silence.",
+   "say": "Пятьсот двадцать первый, я Гранит. Управление принял. Следуйте по командам наведения. Соблюдайте радиомолчание."
+  },
+  {
+   "id": "c.heading",
+   "who": "command",
+   "ch": "radio",
+   "prio": 1,
+   "maxAge_s": 10,
+   "takes": 1,
+   "ru": "521-й, курс! Выполняйте команду наведения.",
+   "en": "521, heading! Follow the guidance.",
+   "say": "Пятьсот двадцать первый, курс! Выполняйте команду наведения."
+  },
+  {
+   "id": "c.altitude",
+   "who": "command",
+   "ch": "radio",
+   "prio": 1,
+   "maxAge_s": 10,
+   "takes": 1,
+   "ru": "521-й, высота! Выполняйте команду наведения.",
+   "en": "521, altitude! Follow the guidance.",
+   "say": "Пятьсот двадцать первый, высота! Выполняйте команду наведения."
+  },
+  {
+   "id": "c.speed",
+   "who": "command",
+   "ch": "radio",
+   "prio": 1,
+   "maxAge_s": 10,
+   "takes": 1,
+   "ru": "521-й, скорость! Выполняйте команду наведения.",
+   "en": "521, speed! Follow the guidance.",
+   "say": "Пятьсот двадцать первый, скорость! Выполняйте команду наведения."
+  },
+  {
+   "id": "c.gone",
+   "who": "command",
+   "ch": "radio",
+   "prio": 2,
+   "maxAge_s": 30,
+   "takes": 1,
+   "ru": "521-й, цель покинула наше воздушное пространство. Перехват прекратить, возвращайтесь на аэродром.",
+   "en": "521, the target has left our airspace. Break off the intercept, return to the airfield.",
+   "say": "Пятьсот двадцать первый, цель покинула наше воздушное пространство. Перехват прекратить, возвращайтесь на аэродром."
   },
   {
    "id": "w.hydBoth",

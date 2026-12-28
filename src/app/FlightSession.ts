@@ -9,6 +9,7 @@ import { TIMES } from '../data/timeOfDay';
 import { isGloomy } from '../data/weather';
 import type { Simulation, StartKind } from '../sim/Simulation';
 import { Sound } from '../sim/Sound';
+import { Intercept } from '../intercept/Intercept';
 import { RadioLink } from '../radio/RadioLink';
 import { DEFAULT_OPTIONS, type FlightOptions } from './sandbox';
 
@@ -35,6 +36,8 @@ export class FlightSession {
   readonly clicker = new ControlClicker(() => this.sim.aircraft.sys.sw);
   /** Ground control and what is said on the radio. */
   radio!: RadioLink;
+  /** The target and the command post; null in the Sandbox. */
+  intercept: Intercept | null = null;
   options: FlightOptions = { ...DEFAULT_OPTIONS };
   /** A flight is on; false while the main menu is open. */
   flying = false;
@@ -78,6 +81,7 @@ export class FlightSession {
   step(dt: number): void {
     this.input.sample(dt, this.frame);
     this.sim.step(dt, this.frame);
+    this.intercept?.step(dt, this.radio);
     this.radio.step(dt);
     for (const s of this.sound.step(dt, this.sim)) this.onShot(s);
   }
@@ -89,9 +93,10 @@ export class FlightSession {
   }
 
   /** `dark`: dusk, night, rain or storm; the lights are set as a pilot would have them, and the checklist asks for them. */
-  private reset({ start: kind, weather }: FlightOptions, dark = false, seed = 1): void {
+  private reset({ start: kind, weather, intercept }: FlightOptions, dark = false, seed = 1): void {
     this.clicker.release();
     this.sim.start(kind, weather, seed);
+    this.intercept = intercept ? new Intercept(this.sim, intercept, seed) : null;
     if (dark) Object.assign(this.sim.aircraft.sys.sw.pos, NIGHT_SWITCHES[kind]);
     this.radio = new RadioLink(this.sim, weather);
     this.sound.reset(this.sim);

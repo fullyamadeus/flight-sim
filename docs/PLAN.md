@@ -21,7 +21,7 @@ southern Baltic, 1989-90. The mission itself is fictional.
 
 Legend: ☐ not started · ◐ in progress · ☑ done
 
-**Progress on 2026-12-28**
+**Progress on 2026-12-29**
 
 | Milestone | State |
 |---|---|
@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 done and accepted; M6.2 is next |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 is next |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1270,7 +1270,7 @@ Voices
 - Checked with a speech recogniser as whole calls: in 87 of 93 number and side were recognised in full. The
   weakest are the calls for left and right; the heading to fly and the subtitle say the same.
 
-### M6.2 — Intruder and guidance ☐
+### M6.2 — Intruder and guidance ☑
 
 - SR-71 as the target (user's choice, instead of the RC-135). Model: FlightGear `Lockheed-SR71` by Emmanuel
   Baranger, folder with the text of the GPL version 2, from `svn.code.sf.net/p/flightgear/fgaddon/trunk/Aircraft`.
@@ -1289,6 +1289,43 @@ Voices
 - To check: which link a Soviet 9-12 had. Only forum sources so far (Lazur, Biryuza).
 - Tests: the cues lead to the target from varied starts and in time.
 
+Status: built 2026-12-28; played and accepted by the user on 2026-12-29, landing included. 488 automated tests and the build pass.
+
+As built
+- Try it: Start → Missions, four trial flights (`trials` in `data/sandbox.json`); M6.4 replaces them. The Sandbox has no target.
+- Model: `data/aircraft/sr71/sr71.glb`, 0.64 MB, made by `tools/sr71/build_sr71.py`. 6,500 triangles, simpler version 4,900 (the only
+  one on Low); 33.3 × 16.9 m with probe. With flame and lamps 3 draw calls. Pictures: `docs/m6.2-intruder/model.jpg`.
+- The right engine is dead, as in 1987; the left one burns, and its nozzle glows from behind. Fins and bank hold against it.
+- `data/missions/intercept.json`: route, speeds, guidance, all sourced or ESTIMATED. `src/intercept/`: `Intruder` flies the route,
+  `Guidance` makes the cues, `Intercept` joins them to a flight and to the radio. They only read the simulation.
+- Guidance looks for a turn, a line and a turn that ends 6 km behind the target exactly when the target is there, then closes in to
+  300 m behind it. It allows for the wind. A cue that changes by more than 25° must hold for 5 s before it is shown.
+- HUD: caret on the heading tape with the side to turn to, speed and height ordered, distance.
+- Command post "Granit" (fictional), five lines: takes over 25 s after take-off, then speaks only if a cue is ignored for 45 s, and when
+  the target has left. A radio without power has no cues; a talk-down hides them.
+
+Results
+- A scripted pilot with only the cues and the instruments: 35 of 35 flights reached the target in time (30 in the storm, following
+  0 to 5 minutes late, 5 in clear weather), 10 to 12 minutes after take-off, without afterburner, with about 3,000 kg of fuel left.
+  Between 3.5 and 6 minutes were left before the target would have been gone. Reached over the sea, between Rügen and Darss.
+- Target against no target, same picture: +3 draw calls on every preset; +5,100 triangles on Low, +5,100 to +6,700 on Medium and High.
+- fps not measured: this step was built in the cloud without a graphics chip. The user gave no figure with the acceptance; still to be recorded.
+
+Checked, as asked above
+- Date: the SR-71s in England stopped operating on 22 November 1989, the last left on 18 January 1990 (thesr71blackbird.com). So the
+  mission is set in autumn 1989; the briefing of M6.4 must say so.
+- Thrust without afterburner: the model reached Mach 1.23 at 10,500 m. Dry thrust is now 28 % less at 6,000 m and 38 % less from 11,000 m up,
+  unchanged below 4,000 m: at most about Mach 1.0. Source for "no supercruise": migflug.com, secondary. High flight in the Sandbox changes too.
+- Guidance link: still only forums name Lazur or Biryuza. What the link shows stays ESTIMATED.
+
+Deviations
+- Route: in from the open Baltic north-east of Rügen as planned, but then west along the coast towards West Germany, where the real one landed.
+  The strip north-east of Rügen alone is too small for a time limit. In East German airspace for at least 8 minutes with every seed tried.
+
+Known limits
+- No collision with the target, and no contrail or smoke. Smoke belongs to M6.3.
+- The target makes no sound.
+
 ### M6.3 — Radar and missile ☐
 
 - N019 simplified: off, search, lock, with realistic limits. Uses the radar, weapon and SUV controls
@@ -1299,6 +1336,7 @@ Voices
 
 ### M6.4 — The mission ☐
 
+- The date is autumn 1989 (see M6.2).
 - Missions in the main menu, briefing, phases as a tested state machine, orders, failures, debrief,
   checklist phase for the intercept.
 - Tests: the scripted pilot flies the whole mission; every failure has a test.
@@ -1432,6 +1470,9 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-28 | Target is an SR-71 with a failed engine, not an RC-135 | User's favourite aircraft. A healthy one cannot be caught by a MiG-29; a damaged one over the Baltic is a real event of 1987, though without a MiG-29 and without a shot. |
 | 2026-12-28 | Landing in the storm stays as difficult as it is | User's choice after about 50 tries: it should take a skilled pilot. |
 | 2026-12-28 | Each step of M6 gets its own chat | User's wish; this plan and CLAUDE.md carry what the next one must know. |
+| 2026-12-28 | The target flies west along the coast instead of staying north-east of Rügen | About 115 km of East German airspace instead of a corner of it: room for a fair time limit. Accepted with M6.2. |
+| 2026-12-28 | Dry thrust reduced above 4,000 m | The aircraft flew supersonic without afterburner. Accepted with M6.2. |
+| 2026-12-28 | Command post spoken by the pilot's voice, much deeper | The fourth Russian Piper voice, "ruslan", is not known to be free. |
 
 ## Log
 
@@ -1559,3 +1600,7 @@ Start only after M7, one at a time, each with its own plan.
   build pass. Checked in headless Chromium.
 - 2026-12-28 — M6.1 accepted by the user and merged; its 110 voice clips recorded. 455 tests. M6.2 is next.
 - 2026-12-28 — M6.1 with voices played for several hours and accepted by the user, who landed in the storm.
+- 2026-12-28 — M6.2 built on branch `m6.2`: damaged SR-71, guidance cues, command post, trial flights. 488 tests and the build
+  pass. Checked in headless Chromium with a software renderer: menu, all four trials, restart, return. Not yet played by the user.
+- 2026-12-29 — M6.2 played and accepted by the user, who found the HUD cues clear and helpful and landed back at Damgarten.
+  Merged into `main`. No fps figure given. M6.3 is next.
