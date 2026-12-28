@@ -1,5 +1,6 @@
 import licenceUrl from '../../../data/aircraft/mig29a-exterior/LICENSE-GPL-3.0.txt?url';
 import cockpitLicenceUrl from '../../../data/aircraft/mig29a-cockpit/LICENSE-GPL-3.0.txt?url';
+import sr71LicenceUrl from '../../../data/aircraft/sr71/LICENSE-GPL-2.0.txt?url';
 import soundMig29Url from '../../../data/aircraft/mig29a-sound/GPL-3.0-mig29.txt?url';
 import soundF16Url from '../../../data/aircraft/mig29a-sound/GPL-2.0-f16.txt?url';
 import weatherSoundUrl from '../../../data/weather-sound/GPL-2.0-flightgear.txt?url';
@@ -22,6 +23,10 @@ The rig, effects and build scripts for this model, and the blueprint drawn from 
 <p>From the same FlightGear MiG-29 (9-12), commit 7aefb8c. Authors: S. Salov, E. Laso Leon and contributors.
 Licence: GNU General Public License, version 3 or later (${link(cockpitLicenceUrl, 'full text')}). No warranty.</p>
 <p>Changed 2026-12-25: merged into one mesh and texture, hidden faces removed, simplified, gaps closed, repainted dark grey, corner shading baked.</p>
+<h3>SR-71</h3>
+<p>From the FlightGear Lockheed-SR71 by Emmanuel Baranger, ${link('https://svn.code.sf.net/p/flightgear/fgaddon/trunk/Aircraft/Lockheed-SR71', 'FGAddon')}.
+Licence: GNU General Public License (${link(sr71LicenceUrl, 'version 2 text supplied')}). No warranty.</p>
+<p>Changed 2026-12-28: converted to glTF, wheels, struts, brake chute and interior left out, gear doors closed, fins turned, a simpler version added.</p>
 <h3>Aircraft sound</h3>
 <p>Engine recordings: FlightGear MiG-29 (9-12), ${link('https://github.com/alexeijd/MiG-29_9-12', 'github.com/alexeijd/MiG-29_9-12')}, commit 7aefb8c,
 S. Salov and contributors. Licence: GNU GPL, version 3 or later (${link(soundMig29Url, 'full text')}).</p>
@@ -35,7 +40,7 @@ Licence: GNU GPL (${link(soundF16Url, 'version 2 text supplied')}; no version st
 FlightGear contributors. Licence: GNU GPL, version 2 (${link(weatherSoundUrl, 'full text')}).</p>
 <p>Changed 2026-12-27: cut, filtered, levelled, looped, resonance added, converted to MP3. The hiss of wet wheels is synthesised. No warranty. Clouds, rain and lightning were made for this project.</p>
 <h3>Radio and warning voices</h3>
-<p>Synthesised with ${link('https://github.com/OHF-Voice/piper1-gpl', 'Piper')}. Pilot “dmitri” and ground control “denis”: from the CC0 recordings of
+<p>Synthesised with ${link('https://github.com/OHF-Voice/piper1-gpl', 'Piper')}. Pilot and command post “dmitri” and ground control “denis”: from the CC0 recordings of
 ${link('https://github.com/NabuCasa/voice-datasets', 'NabuCasa/voice-datasets')}. Voice warnings “irina”: from ${link('https://github.com/RHVoice/RHVoice', 'RHVoice')} recordings, licence unknown.
 Changed 2026-12-28: pitch and formants changed, radio sound added.</p>
 <h3>Damgarten airfield</h3>

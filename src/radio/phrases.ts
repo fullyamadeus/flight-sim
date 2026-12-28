@@ -1,7 +1,7 @@
 import phraseData from '../../data/radio/phrases.json';
 import clipData from '../../data/radio/clips.json';
 
-export type Speaker = 'pilot' | 'gc' | 'warning';
+export type Speaker = 'pilot' | 'gc' | 'command' | 'warning';
 export interface Phrase {
   id: string;
   who: Speaker;

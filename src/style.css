@@ -72,6 +72,7 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 #subs b { font-weight: 600; margin-right: 4px; }
 #subs .pilot b { color: #a9d7a4; }
 #subs .gc b { color: #8fc4ea; }
+#subs .command b { color: #e6c08a; }
 #subs .warning, #subs .warning b { color: #ffcf6b; }
 #dot, #mouse-stick { position: fixed; left: 50%; top: 50%; pointer-events: none; border-radius: 50%; box-sizing: border-box; }
 #dot { width: 5px; height: 5px; margin: -2.5px; background: #e9eef0; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); opacity: 0.75; }

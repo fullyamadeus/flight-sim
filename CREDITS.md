@@ -43,6 +43,16 @@ The same credits are in the game: main menu → Credits.
 - Changed 2026-12-25: merged into one mesh and texture, hidden faces removed,
   simplified, gaps closed, repainted dark grey, corner shading baked.
 
+### SR-71 — GPL
+
+- Files: `data/aircraft/sr71/` (model, licence text), `tools/sr71/`, `docs/m6.2-intruder/`.
+- From the FlightGear `Lockheed-SR71`, <https://svn.code.sf.net/p/flightgear/fgaddon/trunk/Aircraft/Lockheed-SR71>,
+  read on 2026-12-28. Author of the model: Emmanuel Baranger.
+- Licence: GNU GPL. The folder holds the text of version 2 (`data/aircraft/sr71/LICENSE-GPL-2.0.txt`) and does not
+  say whether later versions apply; the MiG-29 is under version 3 or later. Settle this before any public release.
+- Changed 2026-12-28: converted to glTF, wheels, struts, brake chute, interior and burners left out, gear doors closed,
+  turbine replaced by a picture of it, fins turned, a simpler version added.
+
 ### Aircraft sound — GPL
 
 - Files: `data/aircraft/mig29a-sound/` (45 sounds, loop points, licence texts),
@@ -129,6 +139,7 @@ The same credits are in the game: main menu → Credits.
 |---|---|---|---|
 | Pilot | Piper voice "dmitri" (ru_RU, medium), trained on recordings of <https://github.com/NabuCasa/voice-datasets> | Recordings CC0 | Pitch and formants changed, headset sound |
 | Ground control | Piper voice "denis" (ru_RU, medium), same recordings project | Recordings CC0 | Pitch and formants changed, radio sound |
+| Command post (M6.2) | Piper voice "dmitri", the same as the pilot, much deeper | Recordings CC0 | Pitch and formants changed, radio sound |
 | Voice warnings | Piper voice "irina" (ru_RU, medium), trained on recordings of <https://github.com/RHVoice/RHVoice> | **Unknown** (so the voice's model card) | Pitch and formants changed |
 | Texts, code | Made for this project | — | — |
 

@@ -8,6 +8,7 @@ import { CameraRig } from '../render/CameraRig';
 import { CockpitModel, EYE } from '../render/cockpit/CockpitModel';
 import type { Spot } from '../render/cockpit/spots';
 import { Hud, HudData } from '../render/Hud';
+import type { IntruderModel } from '../render/IntruderModel';
 import type { AircraftModel } from '../render/AircraftModel';
 import type { World } from '../render/World';
 import type { Settings } from '../settings';
@@ -35,6 +36,7 @@ export interface FlightViewParts {
   parent: HTMLElement;
   world: World;
   model: AircraftModel;
+  intruder: IntruderModel;
   cockpit: CockpitModel;
   rig: CameraRig;
   session: FlightSession;
@@ -136,6 +138,7 @@ export class FlightView {
 
   /** Back to the main menu. */
   close(): void {
+    this.parts.intruder.hide();
     this.active = false;
     this.freeCursor();
     this.ui.reset();
@@ -364,6 +367,8 @@ export class FlightView {
       cockpit.setSpill(world.floodAt(pose.position).k);
       world.sunShadow?.update(world.camera.position, world.look.toLight);
     } else drawAircraft(world, model, sim, pose, alpha);
+    if (session.intercept) this.parts.intruder.update(world, session.intercept.intruder, alpha, world.camera, settings.get('brightness'));
+    else this.parts.intruder.hide();
 
     const r = world.renderer;
     r.info.reset();
@@ -406,7 +411,7 @@ export class FlightView {
       free: !this.captured && !menu,
     });
 
-    const data = (this.hudData = hudFromSim(sim, input.mouse.enabled, this.hudData));
+    const data = (this.hudData = hudFromSim(sim, input.mouse.enabled, this.hudData, session.intercept?.cues(session.radio) ?? null));
     if (session.paused) data.message = 'PAUSED — P to resume';
     world.camera.updateMatrixWorld();
     // HUD symbology on the combiner glass, projected through the cockpit camera.

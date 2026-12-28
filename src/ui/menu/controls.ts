@@ -22,6 +22,10 @@ ${row('End', 'Throttle idle latch: STOP ↔ IDLE (only with the lever at idle)')
 ${row('O', 'Canopy handle: open → closed → closed and locked')}
 ${row('L', 'Landing / taxi lights: off → taxi → landing. They sit on the gear legs: dark with the gear up')}
 ${row('N', 'Position lights on / off (red left, green right, white tail)')}
+<tr><th colspan="2">Guidance to the target (Missions)</th></tr>
+${row('▽ and · 077°', 'Heading ordered by the command post, on the tape at the top of the HUD. » or «: turn that way')}
+${row('Above V and H', 'Speed (km/h) and height (m) ordered; ▲ more, ▼ less, = right')}
+${row('Д', 'Distance to the target, km')}
 <tr><th colspan="2">Cockpit</th></tr>
 ${row('Mouse', 'Look around. The dot in the centre is the pointer: names and clicks act on the control under it')}
 ${row('Left click', 'Next position, or press a button (held while the mouse button is down)')}

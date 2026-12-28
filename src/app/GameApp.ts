@@ -4,6 +4,7 @@ import { GameAudio } from '../audio/GameAudio';
 import { MIG29A } from '../data/aircraft';
 import { MIG29A_FILE } from '../data/aircraftFile';
 import { MAP } from '../data/map';
+import { IntruderModel } from '../render/IntruderModel';
 import { AircraftModel } from '../render/AircraftModel';
 import { ClearanceField } from '../render/ClearanceField';
 import { MENU_CAMERA, MenuCamera } from '../render/MenuCamera';
@@ -28,12 +29,12 @@ import { heightAt } from '../world/heightfield';
 import { FlightSession } from './FlightSession';
 import { FlightView, flightCamera } from './FlightView';
 import { drawAircraft } from './drawAircraft';
-import { UNAVAILABLE_HINT, loadOptions, optionsFromAddress, saveOptions, type FlightOptions } from './sandbox';
+import { TRIALS, loadOptions, optionsFromAddress, saveOptions, type FlightOptions } from './sandbox';
 
 /** Names on `window` for the scripts in tools/: in development, and in the production build made to be measured (`vite build --mode measure`). */
 const DEBUG_NAMES = import.meta.env.DEV || import.meta.env.MODE === 'measure';
 
-type MainPage = 'main' | 'modes' | 'sandbox' | 'settings' | 'aircraft' | 'file' | 'credits' | 'controls' | 'loading';
+type MainPage = 'main' | 'modes' | 'sandbox' | 'missions' | 'settings' | 'aircraft' | 'file' | 'credits' | 'controls' | 'loading';
 type PausePage = 'pause' | 'settings' | 'controls' | 'confirm';
 
 /** Set before the page reloads for another graphics preset: open Settings again. */
@@ -73,19 +74,22 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   const progress = { cockpit: 0, sounds: 0 };
   let flight: FlightView | null = null;
   const loadFlight = async (): Promise<FlightView> => {
-    const [cockpit] = await Promise.all([
+    const [cockpit, intruder] = await Promise.all([
       CockpitModel.load(model.textures(), rig.fovCockpit, world.camera.aspect, (p) => (progress.cockpit = p)),
+      IntruderModel.load(world.preset.intruder, world.preset.render.anisotropy),
       audio.load((p) => (progress.sounds = p)),
     ]);
     cockpit.addRain(world.preset.weather.canopy);
     await world.renderer.compileAsync(cockpit.scene, cockpit.camera); // without holding up the menu
     cockpit.warmUp(world.renderer);
-    const view = new FlightView({ parent, world, model, cockpit, rig, session, settings, audio });
+    world.scene.add(intruder.group);
+    intruder.warmUp(() => world.renderer.compile(intruder.group, world.camera, world.scene));
+    const view = new FlightView({ parent, world, model, intruder, cockpit, rig, session, settings, audio });
     view.menuOpen = () => pause.open;
     view.onPauseMenu = () => openPause('pause');
     view.onControls = () => openPause('controls');
     flight = view;
-    if (DEBUG_NAMES) Object.assign(window, { cockpit, hud: view.hud, flightView: view });
+    if (DEBUG_NAMES) Object.assign(window, { cockpit, intruder, hud: view.hud, flightView: view });
     return view;
   };
 
@@ -150,13 +154,14 @@ export async function runGame(parent: HTMLElement): Promise<void> {
       title: 'Menu',
       el: list(
         button('Sandbox', () => main.go('sandbox'), { hint: 'Free flight from Damgarten' }),
-        button('Missions', () => {}, { hint: UNAVAILABLE_HINT, disabled: true }),
+        button('Missions', () => main.go('missions'), { hint: 'Trial flights for the night intercept' }),
         button('Settings', () => main.go('settings')),
         button('Aircraft', () => main.go('aircraft')),
         button('Credits', () => main.go('credits')),
       ),
     },
     sandbox: { title: 'Sandbox', el: sandboxView(chosen, (o) => void fly(o), choice) },
+    missions: { title: 'Missions', el: list(...TRIALS.map((t) => button(t.label, () => void fly(t.options, false), { hint: t.hint }))) },
     settings: { title: 'Settings', el: settingsView('main', settings, (a) => act(a, main)) },
     aircraft: { title: 'Aircraft', el: list(button(MIG29A_FILE.name, () => main.go('file'), { hint: MIG29A_FILE.summary })) },
     file: { title: `${MIG29A_FILE.name} · ${MIG29A_FILE.title}`, el: aircraftFileView(MIG29A_FILE), covers: true },

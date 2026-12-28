@@ -1,6 +1,12 @@
 {
   "_about": "Choices of the Sandbox screen. The start options themselves are in the map file, the times of day in time-of-day.json, the weathers in weather.json. An entry with \"available\": false is shown greyed out.",
   "unavailableHint": "Available later",
+  "trials": [
+    { "label": "Intercept trial: runway", "hint": "Night, storm, lined up on 07. Take off, climb and follow the cues to the target", "options": { "start": "runway", "time": "night", "weather": "storm", "intercept": "full" } },
+    { "label": "Intercept trial: cold start", "hint": "The same from the stand, cold and dark", "options": { "start": "cold", "time": "night", "weather": "storm", "intercept": "full" } },
+    { "label": "Intercept trial: near the target", "hint": "Already above the cloud, 9 km behind it", "options": { "start": "airborne", "time": "night", "weather": "storm", "intercept": "near" } },
+    { "label": "Near the target by day", "hint": "Clear sky, for a good look at it", "options": { "start": "airborne", "time": "day", "weather": "clear", "intercept": "near" } }
+  ],
   "default": { "start": "cold", "time": "day", "weather": "clear" },
   "start": [
     { "id": "cold", "label": "Cold start", "hint": "On the stand, cold and dark: the full procedure", "available": true },

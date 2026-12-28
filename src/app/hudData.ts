@@ -1,5 +1,6 @@
 import { Euler, Vector3 } from 'three';
 import type { Simulation } from '../sim/Simulation';
+import type { Cues } from '../intercept/Guidance';
 import type { HudData } from '../render/Hud';
 
 const e = new Euler();
@@ -8,7 +9,7 @@ const RAD = 180 / Math.PI;
 const TOUCHDOWN_MESSAGE_TIME = 4;
 
 /** Reads the simulation into HUD values (display units). */
-export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData): HudData {
+export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData, cues: Cues | null = null): HudData {
   const a = sim.aircraft;
   e.setFromQuaternion(a.orientation, 'YXZ');
   const heading = (((-e.y * RAD) % 360) + 360) % 360;
@@ -37,6 +38,7 @@ export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData):
   h.fuel = a.fuel;
   h.stick = a.stick;
   h.mouseStick = mouseStick;
+  h.cues = cues && { heading: cues.heading_deg, turn: cues.turn, altitude: Math.round((cues.altitude_m - field) / 10) * 10, ias: cues.ias_kmh, distance: cues.distance_m / 1000 };
   h.warnings = [];
   if (a.limiterActive) h.warnings.push('LIMIT');
   if (a.fuel < a.data.mass.lowFuelWarning) h.warnings.push('LOW FUEL');

@@ -24,6 +24,8 @@ export interface HudData {
   fuel: number; // kg
   stick: { pitch: number; roll: number; yaw: number };
   mouseStick: boolean;
+  /** Orders of the command post (M6.2): heading, height (as `altitude`), speed in km/h, distance to the target in km. */
+  cues: { heading: number; turn: -1 | 0 | 1; altitude: number; ias: number; distance: number } | null;
   warnings: string[];
   message: string | null;
   /** Velocity vector in world frame, for the flight path marker. */
@@ -47,6 +49,8 @@ export interface HudOptions {
 
 const COL = 'rgba(150, 235, 160, 0.92)';
 const COL_DIM = 'rgba(150, 235, 160, 0.55)';
+/** More, less, or right. */
+const mark = (d: number, near: number): string => (d > near ? '▲' : d < -near ? '▼' : '=');
 const WARN = 'rgba(255, 120, 95, 0.95)';
 
 /**
@@ -151,6 +155,7 @@ export class Hud {
       g.textAlign = 'center';
       g.fillText(`${String(Math.round(h.heading) % 360).padStart(3, '0')}°`, ax + aw / 2, ay + 26);
       this.headingTape(h.heading, ax + aw / 2, ay, Math.min(400, aw * 0.6));
+      if (h.cues) this.drawCues(h, h.cues, ax + aw / 2, ay, Math.min(400, aw * 0.6), lx, rx, cy);
       g.restore();
     }
     if (!o.info) {
@@ -220,12 +225,33 @@ export class Hud {
     const x0 = left ? x - w : x - 6;
     g.strokeRect(x0, y - 14, w + 6, 28);
     g.font = '20px "DejaVu Sans Mono", ui-monospace, monospace';
-    g.fillText(value, left ? x - 4 : x + w - 46, y);
+    g.fillText(value, left ? x - 4 : x + w - (value.length > 4 ? 60 : 46), y); // above 10,000 m there is one more digit
     g.font = '12px "DejaVu Sans Mono", ui-monospace, monospace';
     g.fillStyle = COL_DIM;
     g.fillText(`${label} ${unit}`, left ? x - 4 : x + w - 46, y - 24);
     g.fillStyle = COL;
     g.font = '16px "DejaVu Sans Mono", ui-monospace, monospace';
+  }
+
+  /** The guidance link: a caret on the heading tape with the heading ordered, speed and height ordered above their boxes, distance to the target. */
+  private drawCues(h: HudData, c: NonNullable<HudData['cues']>, cx: number, top: number, width: number, lx: number, rx: number, cy: number): void {
+    const { g } = this, off = ((((c.heading - h.heading + 180) % 360) + 360) % 360) - 180, half = 20;
+    // Beyond the end of the tape the caret waits at that end and points the way round.
+    const side = c.turn || Math.sign(off), beyond = Math.abs(off) > half, x = cx + (beyond ? side * half : off) * (width / (2 * half)), y = top + 44;
+    g.strokeStyle = g.fillStyle = COL;
+    g.lineWidth = 2;
+    g.beginPath();
+    if (beyond) for (const d of [0, 9]) { g.moveTo(x + side * (d - 6), y - 8); g.lineTo(x + side * (d + 2), y - 1); g.lineTo(x + side * (d - 6), y + 6); }
+    else { g.moveTo(x - 8, y - 12); g.lineTo(x, y); g.lineTo(x + 8, y - 12); g.closePath(); }
+    g.stroke();
+    g.lineWidth = 1.5;
+    g.textAlign = 'center';
+    g.fillText(`${beyond ? (side > 0 ? '→' : '←') : '·'} ${String(c.heading).padStart(3, '0')}°`, cx, top + 86);
+    g.fillText(`Д ${c.distance < 10 ? c.distance.toFixed(1) : Math.round(c.distance)} km`, cx, cy + 96);
+    g.textAlign = 'right';
+    g.fillText(`${mark(c.ias - h.ias * 3.6, 15)} ${c.ias}`, lx - 4, cy - 44);
+    g.textAlign = 'left';
+    g.fillText(`${c.altitude} ${mark(c.altitude - h.altitude, 40)}`, rx, cy - 44);
   }
 
   private headingTape(hdg: number, cx: number, top: number, width: number): void {

@@ -130,11 +130,18 @@ live("g.par.glide","На глиссаде.","On glide path.")
 for d in T["say"]["glide_m"]:
     live(f"g.par.above.{d}",f"Выше {d}.",f"{d} above glide path.",d)
     live(f"g.par.below.{d}",f"Ниже {d}.",f"{d} below glide path.",d)
+# command post (M6.2): takes over after take-off, then only speaks if its cues are ignored. "Granit" is fictional
+def cmd(id,ru,en,**k):a(id,"command","radio",ru,en,s(ru),**k)
+cmd("c.takeover","521-й, я Гранит. Управление принял. Следуйте по командам наведения. Соблюдайте радиомолчание.","521, this is Granit. I have control. Follow the guidance cues. Keep radio silence.",maxAge=30)
+cmd("c.heading","521-й, курс! Выполняйте команду наведения.","521, heading! Follow the guidance.",maxAge=10)
+cmd("c.altitude","521-й, высота! Выполняйте команду наведения.","521, altitude! Follow the guidance.",maxAge=10)
+cmd("c.speed","521-й, скорость! Выполняйте команду наведения.","521, speed! Follow the guidance.",maxAge=10)
+cmd("c.gone","521-й, цель покинула наше воздушное пространство. Перехват прекратить, возвращайтесь на аэродром.","521, the target has left our airspace. Break off the intercept, return to the airfield.",prio=2,maxAge=30)
 # cockpit voice warnings: the texts of the cockpit data, so that the unit says what it shows
 C=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","aircraft","mig29a-cockpit.json"),encoding="utf-8"))
 for x,t in [(q["id"],q["voice"]) for q in C["warnings"] if "voice" in q]+[(k,C["voice"][k]) for k in("seeAekran","test")]:
     a("w."+x,"warning","cockpit",t["ru"],t["en"],t["ru"].replace("ЭКРАН","экран")+".",prio=3,maxAge=4)
-d={"about":"M5 radio. One entry = one line: Russian text, English text, what is spoken (say) and its clips. Draft wording, ESTIMATED: not checked by a Russian speaker. Yantar and 521 are fictional call signs. Clips are made by tools/radio/build_voice.py.",
-"speakers":{"pilot":{"ru":"Лётчик","en":"Pilot"},"gc":{"ru":"Янтарь","en":"Ground control"},"warning":{"ru":"Речевой информатор","en":"Voice warning"}},"phrases":P}
+d={"about":"M5 radio. One entry = one line: Russian text, English text, what is spoken (say) and its clips. Draft wording, ESTIMATED: not checked by a Russian speaker. Yantar, Granit and 521 are fictional call signs. Clips are made by tools/radio/build_voice.py.",
+"speakers":{"pilot":{"ru":"Лётчик","en":"Pilot"},"gc":{"ru":"Янтарь","en":"Ground control"},"command":{"ru":"Гранит","en":"Command post"},"warning":{"ru":"Речевой информатор","en":"Voice warning"}},"phrases":P}
 json.dump(d,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","radio","phrases.json"),"w",encoding="utf-8"),ensure_ascii=False,indent=1)
 print(len(P),sum(p["takes"] for p in P))
