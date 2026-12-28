@@ -4,7 +4,6 @@ import type { Point2, Polygon } from '../core/polygon';
 import { AIRFIELD, type AirfieldLayout } from './airfield';
 import { AIRFIELD_LIGHTS } from './airfieldLights';
 import type { BeaconData } from '../sim/Beacon';
-import type { Bilingual } from './cockpit';
 import { Airspace, type ZoneData } from '../world/Airspace';
 
 export type FlapSetting = 'up' | 'takeoff' | 'landing';
@@ -22,7 +21,6 @@ export interface GroundCrewData {
   chockFriction: number;
   cableSlack: number;
   maxApproachRpm: number;
-  phrases: Record<'ack' | 'powerOn' | 'powerOff' | 'chocksIn' | 'chocksOut' | 'already' | 'moving' | 'engines' | 'torn' | 'busy', Bilingual>;
 }
 
 export interface MapData {

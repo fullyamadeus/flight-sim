@@ -1,0 +1,572 @@
+{
+ "clips": {
+  "p.power.on": [
+   {
+    "file": "p.power.on.1.mp3",
+    "seconds": 3.54
+   },
+   {
+    "file": "p.power.on.2.mp3",
+    "seconds": 3.59
+   }
+  ],
+  "p.power.off": [
+   {
+    "file": "p.power.off.1.mp3",
+    "seconds": 3.69
+   },
+   {
+    "file": "p.power.off.2.mp3",
+    "seconds": 3.49
+   }
+  ],
+  "p.chocks.out": [
+   {
+    "file": "p.chocks.out.1.mp3",
+    "seconds": 2.66
+   },
+   {
+    "file": "p.chocks.out.2.mp3",
+    "seconds": 2.65
+   }
+  ],
+  "p.chocks.in": [
+   {
+    "file": "p.chocks.in.1.mp3",
+    "seconds": 2.99
+   },
+   {
+    "file": "p.chocks.in.2.mp3",
+    "seconds": 2.93
+   }
+  ],
+  "g.power.on.ack.1": [
+   {
+    "file": "g.power.on.ack.1.1.mp3",
+    "seconds": 3.98
+   }
+  ],
+  "g.power.on.ack.2": [
+   {
+    "file": "g.power.on.ack.2.1.mp3",
+    "seconds": 3.66
+   }
+  ],
+  "g.power.on.done": [
+   {
+    "file": "g.power.on.done.1.mp3",
+    "seconds": 3.84
+   }
+  ],
+  "g.power.off.ack.1": [
+   {
+    "file": "g.power.off.ack.1.1.mp3",
+    "seconds": 3.49
+   }
+  ],
+  "g.power.off.ack.2": [
+   {
+    "file": "g.power.off.ack.2.1.mp3",
+    "seconds": 3.77
+   }
+  ],
+  "g.power.off.done": [
+   {
+    "file": "g.power.off.done.1.mp3",
+    "seconds": 3.38
+   }
+  ],
+  "g.chocks.out.ack.1": [
+   {
+    "file": "g.chocks.out.ack.1.1.mp3",
+    "seconds": 4.41
+   }
+  ],
+  "g.chocks.out.ack.2": [
+   {
+    "file": "g.chocks.out.ack.2.1.mp3",
+    "seconds": 4.34
+   }
+  ],
+  "g.chocks.out.done": [
+   {
+    "file": "g.chocks.out.done.1.mp3",
+    "seconds": 3.3
+   }
+  ],
+  "g.chocks.in.ack.1": [
+   {
+    "file": "g.chocks.in.ack.1.1.mp3",
+    "seconds": 3.64
+   }
+  ],
+  "g.chocks.in.ack.2": [
+   {
+    "file": "g.chocks.in.ack.2.1.mp3",
+    "seconds": 3.3
+   }
+  ],
+  "g.chocks.in.done": [
+   {
+    "file": "g.chocks.in.done.1.mp3",
+    "seconds": 2.58
+   }
+  ],
+  "g.no.already": [
+   {
+    "file": "g.no.already.1.mp3",
+    "seconds": 2.64
+   }
+  ],
+  "g.no.rpm": [
+   {
+    "file": "g.no.rpm.1.mp3",
+    "seconds": 4.15
+   }
+  ],
+  "g.no.moving": [
+   {
+    "file": "g.no.moving.1.mp3",
+    "seconds": 3.98
+   }
+  ],
+  "g.no.busy": [
+   {
+    "file": "g.no.busy.1.mp3",
+    "seconds": 3.11
+   }
+  ],
+  "g.stopped": [
+   {
+    "file": "g.stopped.1.mp3",
+    "seconds": 4.34
+   }
+  ],
+  "g.torn": [
+   {
+    "file": "g.torn.1.mp3",
+    "seconds": 3.82
+   }
+  ],
+  "p.check": [
+   {
+    "file": "p.check.1.mp3",
+    "seconds": 3.09
+   },
+   {
+    "file": "p.check.2.mp3",
+    "seconds": 3.13
+   }
+  ],
+  "g.check.1": [
+   {
+    "file": "g.check.1.1.mp3",
+    "seconds": 3.97
+   }
+  ],
+  "g.check.2": [
+   {
+    "file": "g.check.2.1.mp3",
+    "seconds": 4.25
+   }
+  ],
+  "p.again": [
+   {
+    "file": "p.again.1.mp3",
+    "seconds": 2.19
+   }
+  ],
+  "g.again.none": [
+   {
+    "file": "g.again.none.1.mp3",
+    "seconds": 3.35
+   }
+  ],
+  "p.start": [
+   {
+    "file": "p.start.1.mp3",
+    "seconds": 3.48
+   },
+   {
+    "file": "p.start.2.mp3",
+    "seconds": 3.43
+   }
+  ],
+  "g.start.1": [
+   {
+    "file": "g.start.1.1.mp3",
+    "seconds": 2.92
+   }
+  ],
+  "g.start.2": [
+   {
+    "file": "g.start.2.1.mp3",
+    "seconds": 4.38
+   }
+  ],
+  "g.start.running": [
+   {
+    "file": "g.start.running.1.mp3",
+    "seconds": 4.91
+   }
+  ],
+  "p.start.rb": [
+   {
+    "file": "p.start.rb.1.mp3",
+    "seconds": 1.07
+   }
+  ],
+  "p.taxi": [
+   {
+    "file": "p.taxi.1.mp3",
+    "seconds": 3.85
+   },
+   {
+    "file": "p.taxi.2.mp3",
+    "seconds": 3.66
+   }
+  ],
+  "g.taxi.1": [
+   {
+    "file": "g.taxi.1.1.mp3",
+    "seconds": 4.45
+   }
+  ],
+  "g.taxi.2": [
+   {
+    "file": "g.taxi.2.1.mp3",
+    "seconds": 4.86
+   }
+  ],
+  "g.taxi.engines": [
+   {
+    "file": "g.taxi.engines.1.mp3",
+    "seconds": 5.32
+   }
+  ],
+  "g.taxi.chocks": [
+   {
+    "file": "g.taxi.chocks.1.mp3",
+    "seconds": 4.45
+   }
+  ],
+  "p.taxi.rb": [
+   {
+    "file": "p.taxi.rb.1.mp3",
+    "seconds": 1.02
+   }
+  ],
+  "p.takeoff": [
+   {
+    "file": "p.takeoff.1.mp3",
+    "seconds": 3.6
+   },
+   {
+    "file": "p.takeoff.2.mp3",
+    "seconds": 3.65
+   }
+  ],
+  "g.takeoff.clear": [
+   {
+    "file": "g.takeoff.clear.1.mp3",
+    "seconds": 4.01
+   }
+  ],
+  "g.land.clear": [
+   {
+    "file": "g.land.clear.1.mp3",
+    "seconds": 5.1
+   }
+  ],
+  "g.takeoff.scattered": [
+   {
+    "file": "g.takeoff.scattered.1.mp3",
+    "seconds": 5.08
+   }
+  ],
+  "g.land.scattered": [
+   {
+    "file": "g.land.scattered.1.mp3",
+    "seconds": 6.32
+   }
+  ],
+  "g.takeoff.overcast": [
+   {
+    "file": "g.takeoff.overcast.1.mp3",
+    "seconds": 6.28
+   }
+  ],
+  "g.land.overcast": [
+   {
+    "file": "g.land.overcast.1.mp3",
+    "seconds": 7.44
+   }
+  ],
+  "g.takeoff.rain": [
+   {
+    "file": "g.takeoff.rain.1.mp3",
+    "seconds": 6.53
+   }
+  ],
+  "g.land.rain": [
+   {
+    "file": "g.land.rain.1.mp3",
+    "seconds": 7.54
+   }
+  ],
+  "g.takeoff.storm": [
+   {
+    "file": "g.takeoff.storm.1.mp3",
+    "seconds": 7.12
+   }
+  ],
+  "g.land.storm": [
+   {
+    "file": "g.land.storm.1.mp3",
+    "seconds": 8.19
+   }
+  ],
+  "g.takeoff.runway": [
+   {
+    "file": "g.takeoff.runway.1.mp3",
+    "seconds": 4.55
+   }
+  ],
+  "g.takeoff.engines": [
+   {
+    "file": "g.takeoff.engines.1.mp3",
+    "seconds": 4.55
+   }
+  ],
+  "p.takeoff.rb": [
+   {
+    "file": "p.takeoff.rb.1.mp3",
+    "seconds": 1.05
+   }
+  ],
+  "p.land": [
+   {
+    "file": "p.land.1.mp3",
+    "seconds": 2.58
+   },
+   {
+    "file": "p.land.2.mp3",
+    "seconds": 2.51
+   }
+  ],
+  "p.land.gear": [
+   {
+    "file": "p.land.gear.1.mp3",
+    "seconds": 3.57
+   },
+   {
+    "file": "p.land.gear.2.mp3",
+    "seconds": 3.53
+   }
+  ],
+  "g.land.far": [
+   {
+    "file": "g.land.far.1.mp3",
+    "seconds": 6.12
+   }
+  ],
+  "p.land.rb": [
+   {
+    "file": "p.land.rb.1.mp3",
+    "seconds": 1.48
+   }
+  ],
+  "g.airborne": [
+   {
+    "file": "g.airborne.1.mp3",
+    "seconds": 4.08
+   }
+  ],
+  "g.noclear.takeoff": [
+   {
+    "file": "g.noclear.takeoff.1.mp3",
+    "seconds": 4.37
+   }
+  ],
+  "g.noclear.land": [
+   {
+    "file": "g.noclear.land.1.mp3",
+    "seconds": 5.33
+   }
+  ],
+  "g.landed": [
+   {
+    "file": "g.landed.1.mp3",
+    "seconds": 5.78
+   }
+  ],
+  "g.home": [
+   {
+    "file": "g.home.1.mp3",
+    "seconds": 3.62
+   }
+  ],
+  "g.gear": [
+   {
+    "file": "g.gear.1.mp3",
+    "seconds": 3.69
+   }
+  ],
+  "g.goaround": [
+   {
+    "file": "g.goaround.1.mp3",
+    "seconds": 4.32
+   }
+  ],
+  "p.goaround.rb": [
+   {
+    "file": "p.goaround.rb.1.mp3",
+    "seconds": 1.57
+   }
+  ],
+  "g.crash": [
+   {
+    "file": "g.crash.1.mp3",
+    "seconds": 5.15
+   }
+  ],
+  "g.border.near.POL": [
+   {
+    "file": "g.border.near.POL.1.mp3",
+    "seconds": 5.39
+   }
+  ],
+  "g.border.in.POL": [
+   {
+    "file": "g.border.in.POL.1.mp3",
+    "seconds": 5.28
+   }
+  ],
+  "g.border.near.SWE": [
+   {
+    "file": "g.border.near.SWE.1.mp3",
+    "seconds": 5.37
+   }
+  ],
+  "g.border.in.SWE": [
+   {
+    "file": "g.border.in.SWE.1.mp3",
+    "seconds": 5.4
+   }
+  ],
+  "g.border.near.DNK": [
+   {
+    "file": "g.border.near.DNK.1.mp3",
+    "seconds": 5.36
+   }
+  ],
+  "g.border.in.DNK": [
+   {
+    "file": "g.border.in.DNK.1.mp3",
+    "seconds": 5.27
+   }
+  ],
+  "g.border.near.FRG": [
+   {
+    "file": "g.border.near.FRG.1.mp3",
+    "seconds": 6.21
+   }
+  ],
+  "g.border.in.FRG": [
+   {
+    "file": "g.border.in.FRG.1.mp3",
+    "seconds": 6.0
+   }
+  ],
+  "p.border.rb": [
+   {
+    "file": "p.border.rb.1.mp3",
+    "seconds": 1.41
+   }
+  ],
+  "g.border.out": [
+   {
+    "file": "g.border.out.1.mp3",
+    "seconds": 5.44
+   }
+  ],
+  "w.hydBoth": [
+   {
+    "file": "w.hydBoth.1.mp3",
+    "seconds": 1.54
+   }
+  ],
+  "w.fuelLow": [
+   {
+    "file": "w.fuelLow.1.mp3",
+    "seconds": 2.22
+   }
+  ],
+  "w.egtL": [
+   {
+    "file": "w.egtL.1.mp3",
+    "seconds": 1.81
+   }
+  ],
+  "w.egtR": [
+   {
+    "file": "w.egtR.1.mp3",
+    "seconds": 1.87
+   }
+  ],
+  "w.engFailL": [
+   {
+    "file": "w.engFailL.1.mp3",
+    "seconds": 1.66
+   }
+  ],
+  "w.engFailR": [
+   {
+    "file": "w.engFailR.1.mp3",
+    "seconds": 1.79
+   }
+  ],
+  "w.oxygen": [
+   {
+    "file": "w.oxygen.1.mp3",
+    "seconds": 0.91
+   }
+  ],
+  "w.dangerAlt": [
+   {
+    "file": "w.dangerAlt.1.mp3",
+    "seconds": 1.38
+   }
+  ],
+  "w.aoa": [
+   {
+    "file": "w.aoa.1.mp3",
+    "seconds": 1.57
+   }
+  ],
+  "w.canopy": [
+   {
+    "file": "w.canopy.1.mp3",
+    "seconds": 1.14
+   }
+  ],
+  "w.gear": [
+   {
+    "file": "w.gear.1.mp3",
+    "seconds": 1.41
+   }
+  ],
+  "w.seeAekran": [
+   {
+    "file": "w.seeAekran.1.mp3",
+    "seconds": 1.41
+   }
+  ],
+  "w.test": [
+   {
+    "file": "w.test.1.mp3",
+    "seconds": 2.13
+   }
+  ]
+ }
+}

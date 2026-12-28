@@ -123,6 +123,19 @@ The same credits are in the game: main menu → Credits.
 
 - CC BY 4.0: <https://creativecommons.org/licenses/by/4.0/>.
 
+### Radio and warning voices
+
+| Part | Source | Licence | Changes |
+|---|---|---|---|
+| Pilot | Piper voice "dmitri" (ru_RU, medium), trained on recordings of <https://github.com/NabuCasa/voice-datasets> | Recordings CC0 | Pitch and formants changed, headset sound |
+| Ground control | Piper voice "denis" (ru_RU, medium), same recordings project | Recordings CC0 | Pitch and formants changed, radio sound |
+| Voice warnings | Piper voice "irina" (ru_RU, medium), trained on recordings of <https://github.com/RHVoice/RHVoice> | **Unknown** (so the voice's model card) | Pitch and formants changed |
+| Texts, code | Made for this project | — | — |
+
+- Files: `data/radio/`, `tools/radio/`. Synthesised with Piper (GPL-3.0, not included).
+- All three voices were trained further from Piper's English "lessac" voice.
+- Settle these terms, above all of "irina", or replace the voices before any public release.
+
 ### Technical file — fonts, blueprint, photographs
 
 | Part | Author, source | Licence | Changes |

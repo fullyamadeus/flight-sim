@@ -1,4 +1,4 @@
-import { settingsFor, type SettingAction, type SettingDef, type Settings } from '../../settings';
+import { settingsFor, type SettingAction, type SettingDef, type SettingValues, type Settings } from '../../settings';
 import { button, element } from './MenuShell';
 
 /**
@@ -28,7 +28,7 @@ function row(d: SettingDef, settings: Settings, act: (a: SettingAction) => void)
   if (d.kind === 'choice') {
     const box = element('span', 'segments');
     const items = d.options.map((o) => {
-      const b = button(o.label, () => settings.set(d.id, o.id));
+      const b = button(o.label, () => settings.set(d.id, o.id as SettingValues[typeof d.id]));
       box.append(b);
       return { b, id: o.id };
     });

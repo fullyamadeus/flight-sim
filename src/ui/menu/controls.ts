@@ -28,11 +28,11 @@ ${row('Left click', 'Next position, or press a button (held while the mouse butt
 ${row('Right click', 'Previous position')}
 ${row('Click on a knob', 'Turn it up (left) or down (right); hold to keep turning, Shift: ×10')}
 ${row('Wheel', 'Zoom')}
-${row('U · middle click', 'Release the cursor for the kneeboard and the crew menu; the flight goes on. Click in the view to look around again')}
+${row('U · middle click', 'Release the cursor for the kneeboard and the radio menu; the flight goes on. Click in the view to look around again')}
 ${row('Z · Y', 'Zoom in / out · centre the view')}
 ${row('J', 'Hide / show the control stick, which covers part of the panel. It still flies')}
 ${row('K', 'Kneeboard checklist (RU / EN, highlight of the next control, skip)')}
-${row('\\', 'Ground crew: ground power, chocks (keys 1-4)')}
+${row('\\', 'Radio: ground crew and tower (number keys, or a click with the cursor free). The row the checklist asks for is marked')}
 ${row('I', 'Info overlay: status, controls and text warnings')}
 </table>
 <table>
@@ -61,6 +61,10 @@ ${row('Buttons 1-8', 'Brakes, gear, flaps, airbrake, trim down, trim up, chute, 
 <h2>Cold start</h2>
 <p>The default start in the Sandbox is cold and dark on the stand, in front of an open shelter. Open the kneeboard (<b>K</b>): with highlighting on, amber corners
 mark the next control. Put the centre dot on any control for its Russian and English names. The start “Engines running” begins there, ready to taxi.</p>
+<h2>Radio</h2>
+<p><b>\\</b> opens the radio menu. You speak Russian, ground control answers; the subtitles are in Settings. The checklist (<b>K</b>) tells you when each call is due:
+radio check, engine start, taxi, take-off, landing. None of them is required. Without them the aircraft works just the same, and the controller only remarks on a take-off
+or landing without clearance. The tower needs the <b>RADIO</b> switch; the ground crew hears you without it. Your call sign is 521, theirs is Yantar.</p>
 <h2>Finding the way home</h2>
 <p>The large compass instrument left of the stick (HSI) knows the way to the Damgarten beacon beside the runway. No tuning is needed.</p>
 <ol>

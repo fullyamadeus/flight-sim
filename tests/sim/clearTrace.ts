@@ -3,6 +3,7 @@ import { MIG29A } from '../../src/data/aircraft';
 import { MAP } from '../../src/data/map';
 import { Simulation } from '../../src/sim/Simulation';
 import { heightAt } from '../../src/world/heightfield';
+import { CHECKLIST } from '../../src/sim/Checklist';
 import { KeyboardPilot } from './KeyboardPilot';
 import { ProcedurePilot } from './ProcedurePilot';
 
@@ -20,8 +21,11 @@ export function circuitTrace(): string[] {
   return [...out, line(sim)];
 }
 
+/** Without the calls to ground control (M5): waiting for the answers would only shift everything in time. */
+const SILENT = { ...CHECKLIST, steps: CHECKLIST.steps.filter((s) => !s.do.some((a) => 'tower' in a)) };
+
 export function coldStartTrace(): string[] {
-  const p = new ProcedurePilot('cold'), out: string[] = [];
+  const p = new ProcedurePilot('cold', SILENT), out: string[] = [];
   let n = 0;
   p.onStep = () => { if (n++ % EVERY === 0) out.push(line(p.sim)); };
   p.runPhases(['prep', 'start', 'afterStart']);

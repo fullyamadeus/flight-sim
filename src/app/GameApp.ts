@@ -100,7 +100,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     session.input.mouse.enabled = settings.get('mouseStick');
     if (id === 'mouseStick') session.input.centreMouse();
     fps.hidden = !settings.get('fpsCounter');
-    if (id && ['master', 'engines', 'cockpit', 'warnings', 'weather', 'breathing'].includes(id)) audio.preview();
+    if (id && ['master', 'engines', 'cockpit', 'warnings', 'voice', 'weather', 'breathing'].includes(id)) audio.preview();
     if (id === 'graphics') {
       // Antialiasing can only be set when the page starts.
       try {

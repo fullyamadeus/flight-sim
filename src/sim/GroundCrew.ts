@@ -1,9 +1,10 @@
 import { Vector3 } from 'three';
-import type { Bilingual } from '../data/cockpit';
 import type { GroundCrewData } from '../data/map';
 import type { Aircraft } from './Aircraft';
 
 export type CrewAction = 'powerOn' | 'powerOff' | 'chocksIn' | 'chocksOut';
+/** What the crew has to say: request taken, done, or why not. Ground control puts it into words (src/radio). */
+export type CrewReport = CrewAction | 'ack' | 'already' | 'moving' | 'engines' | 'torn' | 'busy';
 
 /**
  * Ground crew: connects ground power and places or removes the chocks on
@@ -15,8 +16,8 @@ export type CrewAction = 'powerOn' | 'powerOff' | 'chocksIn' | 'chocksOut';
  */
 export class GroundCrew {
   pending: { action: CrewAction; t: number } | null = null;
-  /** Latest message and the simulation time it was said. */
-  message: { text: Bilingual; time: number } | null = null;
+  /** Latest report and when it was made. Every report is a new object. */
+  message: { key: CrewReport; time: number } | null = null;
   private readonly anchor = new Vector3();
   time = 0;
 
@@ -29,8 +30,8 @@ export class GroundCrew {
     this.time = 0;
   }
 
-  private say(key: keyof GroundCrewData['phrases']): void {
-    this.message = { text: this.d.phrases[key], time: this.time };
+  private say(key: CrewReport): void {
+    this.message = { key, time: this.time };
   }
 
   /** Ground speed, m/s. */

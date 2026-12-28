@@ -33,9 +33,10 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.4b Main menu | Done; accepted by the user |
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
-| M5 to M7 | Not started |
+| M5 Ground control | Built; to be played by the user |
+| M6, M7 | Not started |
 
-Nothing is open for the user.
+Open for the user: play check of M5.
 
 One milestone at a time. Each ends with passing tests, a play check by the user
 on the target laptop, and a commit.
@@ -1137,46 +1138,81 @@ PC needs Git and Node.js. Where these cannot be installed, a GitHub Pages build
 that opens from a link is the fallback; add it only if needed.
 No export or import of settings or progress.
 
-## M5 — Ground control ☐
+## M5 — Ground control ◐
 
-Goal: a controller who guides the player from start-up to landing.
+Goal: a controller and a pilot who talk on the radio in Russian, in the Sandbox. Vectors, target
+calls and firing orders moved to M6 (user's decision, 2026-12-28).
 
-- Two roles: tower (start, taxi, take-off, landing) and intercept controller
-  (heading, altitude, speed, target range and bearing).
-- Calls are generated from the real positions of player and target. The
-  controller corrects deviations, repeats on request and notices silence.
-- Player replies through a short radio menu, voiced in Russian.
-- Metric units, as in Soviet service: km, m, km/h.
-- One phrase file holds the Russian text, English text and audio reference.
-  Audio and both subtitles always come from the same entry.
-- Subtitles: Russian, English, both or off.
-- Audio is generated offline by a free Russian text-to-speech tool (for example
-  Piper; check each voice's licence), joined from phrases and numbers, then
-  given radio filtering, noise and clicks. No live service is needed.
-- Priority queue so urgent calls interrupt and nothing overlaps.
-- Warns before and on entering foreign airspace, from the M4.4 airspace data.
-- The M3 voice warnings get recorded audio from the same tool.
-
-Sample phrases (draft; to be checked by a Russian speaker)
-
-| Russian | English |
-|---|---|
-| 521-й, запуск разрешаю. | 521, cleared to start. |
-| 521-й, взлёт разрешаю. | 521, cleared for take-off. |
-| 521-й, курс 040, высота 5000. | 521, heading 040, altitude 5,000. |
-| Цель прямо, удаление 30. | Target ahead, range 30. |
-| Цель на запросы не отвечает. | Target is not responding to calls. |
-| Цель уничтожить. Пуск разрешаю. | Destroy the target. Cleared to launch. |
+- `\` opens the radio menu. Ground crew: power on and off, chocks in and out. Tower: radio check,
+  engine start, taxi, take-off, landing, say again.
+- The pilot speaks every request; ground control answers with a copy, a clearance or the reason
+  why not, and reports when the crew is done.
+- Unasked calls: take-off and landing with or without clearance, gear not down on final, go around,
+  foreign airspace before and on entering, welcome back, a call after a crash.
+- No clearance is needed for anything. Ignoring the tower only brings a remark.
+- The checklist has five calls (radio check, start, taxi, take-off, landing), and the menu marks
+  the row it asks for. Each ticks itself off once the flight has gone past it.
+- English subtitles by default; Russian, both or off in the settings. Own volume.
+- The M3 voice warnings speak.
 
 Acceptance
-- The player can fly a full practice intercept of an unarmed target by following
-  GC alone, then be guided home to land. Repeat in cloud once M4.5 is done.
-- Tests confirm that vectors lead to the target from varied start positions.
+- The user plays from cold start to shutdown with the radio menu and accepts voices, wording and
+  loudness.
+- Flight results and crew timings are unchanged; no measurable fps loss.
+
+Status: built 2026-12-28; not yet played by the user in the game. The user approved the voices on a
+listening page. 427 automated tests and the build pass.
+
+As built
+- `data/radio/phrases.json`: 88 lines with Russian and English text; 98 clips, 2.6 MB. Audio and
+  subtitles always come from the same entry. Whole sentences, not joined from numbers: the Sandbox
+  has only five winds and one runway.
+- `src/radio/`: `RadioChannel` (one line at a time, priorities), `GroundControl` (what is said and
+  when), `RadioLink` (reads the simulation in each fixed step), `RadioPlayer`, `subtitle`.
+- One `RadioLink` per flight, in `FlightSession`. It only reads the simulation; the one thing it
+  does is pass a request to the ground crew, at once, as before.
+- `GroundCrew` now reports a key instead of a text; its phrases left `map.json`.
+- The airspace message of M4.4 shows only without a working radio.
+- Tower calls need the RADIO switch and power; the line to the ground crew needs neither.
+- A line cut by a voice warning is said once more; one cut by an urgent call is dropped.
+- `tools/radio/`: phrases and voices (Piper, offline). Stress was checked word by word from the
+  phonemes and corrected where wrong; every clip was checked with a speech recogniser.
+
+Results
+- Full afterburner, cockpit, 500-2,500 Hz: speech about 9 dB above the engines, which step back
+  6 dB while somebody speaks; the voice warnings likewise.
+- Cost, headless Chromium: 0.005 ms per frame. No draw calls.
+- Clear circuit and cold start without the radio calls: bit for bit as before.
+
+Deviations
+- Tests changed because the specification changed what they said: list of settings; the bit for bit
+  cold start leaves out the five calls, because waiting for the answers shifts it in time.
+
+Known limits
+- The Russian is not checked by a Russian speaker. "Yantar" (amber) and 521 are fictional.
+- Clearances name the wind of `data/weather.json`; if those values change, record again. No wind
+  direction is spoken, and the gusts in rain are not mentioned.
+- Synthetic voices: fairly calm in urgent calls too.
+- fps in the user's own browser still to be recorded.
 
 ## M6 — Sensors, missiles and the night intercept ☐
 
 Goal: the main mission, start to finish. Requires night, cloud and rain (M4.5).
 Switches on Missions in the main menu (M4.4b).
+
+To be planned with the user before it is built. Direction given on 2026-12-28: Soviet doctrine of
+absolute centralised control. Ground control is the brain, the aircraft the weapon.
+- The automated guidance link (Lazur) brings the player to the target in silence: commands for
+  heading, altitude and speed appear in the cockpit, with few or no words.
+- The fighter's radar stays off until the end; ground control says when to switch it on and when
+  to fire.
+- Moved here from M5: vectors from the real positions of player and target, corrections, repeats,
+  notice of silence, a practice intercept of an unarmed target, and tests that the vectors lead to
+  the target from varied start positions.
+- To check: which link a Soviet 9-12 had. Forum sources say that domestic aircraft had Biryuza as
+  well as the older Lazur, and that the export 9-12A/B lacked Biryuza.
+- Draft phrases: «521-й, курс 040, высота 5000», «Цель прямо, удаление 30», «Цель на запросы не
+  отвечает», «Цель уничтожить. Пуск разрешаю». Numbers need recordings of their own.
 
 Sensors and weapons
 - N019 radar (search, lock, limits), IRST, helmet sight, HUD symbology, SPO-15
@@ -1310,6 +1346,10 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-26 | Test on a stronger PC and first-run detection moved from M4.5 to M7 | User agreed: neither is needed for the weather, and the first would keep M4.5 open. |
 | 2026-12-27 | Clear night a little brighter; rain and storm darker at every time of day | User's wish after playing M4.5a. |
 | 2026-12-27 | Rain on the canopy is the most important part of the weather; weather gets its own volume | User's priority: immersion. |
+| 2026-12-28 | M5 is tower and ground crew only; intercept control moves to M6 | User's choice: the Sandbox needs only the standard calls, the mission gets its own, larger ground control. |
+| 2026-12-28 | Ground control answers for the ground crew too, on the radio menu (`\`) | User's choice; one menu for everything that is said. |
+| 2026-12-28 | Clearances are spoken, never enforced; the checklist says when they are due | User's choice: an aesthetic matter, but a player without experience should know when to call. |
+| 2026-12-28 | Before any public release, settle the terms of the synthetic voices or replace them | The licence of the warning voice's recordings is unknown. |
 
 ## Log
 
@@ -1429,3 +1469,6 @@ Start only after M7, one at a time, each with its own plan.
   building: single drops clipped at speed, and the warning tone was drowned by near thunder.
   Not yet accepted in play.
 - 2026-12-27 — M4.5b accepted by the user; M4.5 and M4 are complete. M5 is next.
+- 2026-12-28 — M5 (ground control) built: radio menu, Russian voices for pilot, ground control and
+  voice warnings, subtitles, five calls in the checklist. 427 tests and the build pass. Checked in
+  headless Chromium. Not yet played by the user.

@@ -1,9 +1,11 @@
 import type { ClickKind } from '../data/cockpit';
 import { AircraftAudio } from './AircraftAudio';
 import { WeatherAudio } from './WeatherAudio';
-import { SOUNDS, WEATHER_SOUNDS, fetchSound, fetchWeatherSound } from './files';
+import { SOUNDS, WEATHER_SOUNDS, fetchRadioClip, fetchSound, fetchWeatherSound } from './files';
 import type { WeatherSoundState } from './weatherMix';
 import type { Shot, SoundState } from './mix';
+import { RadioPlayer } from '../radio/RadioPlayer';
+import type { Spoken } from '../radio/RadioChannel';
 import { VOLUMES, type SoundSettings } from './settings';
 import { warningTone } from './warningTone';
 
@@ -36,6 +38,8 @@ export class ClickLimiter {
 export class GameAudio {
   readonly player: AircraftAudio | null;
   readonly weather: WeatherAudio | null;
+  readonly radio: RadioPlayer | null;
+  private speech = false;
   private readonly limiter = new ClickLimiter();
   private paused = false;
   private previewUntil = 0;
@@ -49,14 +53,15 @@ export class GameAudio {
     }
     this.player = player;
     this.weather = player && new WeatherAudio(player.ctx, player.output, WEATHER_SOUNDS);
+    this.radio = player && new RadioPlayer(player.ctx, player.buses.voice, player.buses.warnings);
     this.apply(settings);
   }
 
   /** Resolves when the sounds are ready, or when the game should no longer wait for them. Never rejects. `progress`: 0..1. */
   async load(progress: (part: number) => void = () => {}): Promise<void> {
     let files = 0;
-    const all = Object.keys(SOUNDS).length + Object.keys(WEATHER_SOUNDS).length, one = (): void => progress(++files / all);
-    const loaded = Promise.all([this.player?.load(fetchSound, one), this.weather?.load(fetchWeatherSound, one)]).catch((e: unknown) => console.warn('No sound', e));
+    const all = Object.keys(SOUNDS).length + Object.keys(WEATHER_SOUNDS).length + RadioPlayer.files.length, one = (): void => progress(++files / all);
+    const loaded = Promise.all([this.player?.load(fetchSound, one), this.weather?.load(fetchWeatherSound, one), this.radio?.load(fetchRadioClip, one)]).catch((e: unknown) => console.warn('No sound', e));
     await Promise.race([loaded, new Promise((r) => setTimeout(r, LOAD_PATIENCE * 1000))]);
   }
 
@@ -82,6 +87,7 @@ export class GameAudio {
   /** Back to the menu: every sound of the aircraft stops, and only the weather goes on, softly. */
   menu(): void {
     this.previewUntil = 0;
+    this.updateRadio(null);
     this.player?.stop();
     this.weather?.stop(); // no thunder of the last flight
     if (this.weather) this.weather.level = MENU_LEVEL;
@@ -107,6 +113,17 @@ export class GameAudio {
     this.paused = p;
     this.player?.setPaused(p);
     this.weather?.setPaused(p);
+    this.radio?.setPaused(p);
+  }
+
+  /** Once per rendered frame: what is said now. */
+  updateRadio(s: Spoken | null): void {
+    this.radio?.update(s);
+    const speech = s !== null;
+    if (speech === this.speech) return;
+    this.speech = speech;
+    this.player?.speech(speech);
+    this.weather?.speech(speech);
   }
 
   /** Once per rendered frame. */

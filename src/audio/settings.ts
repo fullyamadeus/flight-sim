@@ -4,12 +4,13 @@ export interface SoundSettings {
   engines: number;
   cockpit: number;
   warnings: number;
+  voice: number;
   weather: number;
   breathing: boolean;
 }
 
-export const VOLUMES = ['master', 'engines', 'cockpit', 'warnings', 'weather'] as const;
-export const DEFAULT_SOUND: Readonly<SoundSettings> = { master: 0.8, engines: 1, cockpit: 1, warnings: 1, weather: 1, breathing: true };
+export const VOLUMES = ['master', 'engines', 'cockpit', 'warnings', 'voice', 'weather'] as const;
+export const DEFAULT_SOUND: Readonly<SoundSettings> = { master: 0.8, engines: 1, cockpit: 1, warnings: 1, voice: 1, weather: 1, breathing: true };
 export const SOUND_KEY = 'mig29.sound';
 
 /** Settings from stored text; anything missing or unusable gets its default. */

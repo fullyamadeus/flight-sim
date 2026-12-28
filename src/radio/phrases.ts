@@ -1,0 +1,27 @@
+import phraseData from '../../data/radio/phrases.json';
+import clipData from '../../data/radio/clips.json';
+
+export type Speaker = 'pilot' | 'gc' | 'warning';
+export interface Phrase {
+  id: string;
+  who: Speaker;
+  /** intercom: plug-in line at the stand; radio: over the air; cockpit: voice warning. */
+  ch: 'intercom' | 'radio' | 'cockpit';
+  /** 1 routine, 2 urgent, 3 voice warning. A higher one interrupts a lower one. */
+  prio: number;
+  /** A line that has waited longer than this is dropped: it would no longer be true. */
+  maxAge_s: number;
+  ru: string;
+  en: string;
+}
+export interface Clip { file: string; seconds: number }
+
+export const SPEAKERS = phraseData.speakers as Record<Speaker, { ru: string; en: string }>;
+export const PHRASES = new Map((phraseData.phrases as Phrase[]).map((p) => [p.id, p]));
+export const CLIPS = (clipData as { clips: Record<string, Clip[]> }).clips;
+
+export function phrase(id: string): Phrase {
+  const p = PHRASES.get(id);
+  if (!p) throw new Error(`Unknown radio phrase: ${id}`);
+  return p;
+}

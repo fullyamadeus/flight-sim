@@ -19,7 +19,7 @@ function taxiIn(x: number, z: number, heading: number) {
   a.position.z = z;
   a.orientation.setFromAxisAngle(new Vector3(0, 1, 0), -heading * DEG);
   a.velocity.set(Math.sin(heading * DEG), 0, -Math.cos(heading * DEG)).multiplyScalar(5);
-  const root: ProbeRoot = { sw: a.sys.sw.pos, sys: a.sys, ac: a, sim };
+  const root: ProbeRoot = { sw: a.sys.sw.pos, sys: a.sys, ac: a, sim, gc: {} };
   const list = new Checklist();
   list.jumpToStep('taxiBack');
   const whileMoving: (string | undefined)[] = [];

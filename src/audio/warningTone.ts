@@ -1,7 +1,7 @@
 /** Peak level of the tone on the warnings bus. ESTIMATED: set against the mix at full afterburner, see docs/PLAN.md (M4.2). */
 export const TONE_GAIN = 0.4;
 
-/** The tone that goes with a voice warning, until M5 brings recorded voices. */
+/** The tone before a voice warning; the recorded voice begins 0.3 s later (M5). */
 export function warningTone(ctx: BaseAudioContext, bus: AudioNode, at = ctx.currentTime): void {
   const o = ctx.createOscillator();
   const g = ctx.createGain();

@@ -52,7 +52,7 @@ export function flightCamera(): CameraRig {
  * The flight as the player sees and controls it: cockpit and chase view, HUD,
  * kneeboard, and the mouse. Captured (Pointer Lock), it looks around or flies
  * as the stick, and the dot at the screen centre is the pointer. Free, it is
- * an ordinary cursor for the kneeboard and the crew menu; a click in the view
+ * an ordinary cursor for the kneeboard and the radio menu; a click in the view
  * captures it. `active` is false in the main menu, where nothing here acts.
  */
 export class FlightView {
@@ -90,7 +90,7 @@ export class FlightView {
     this.canvas = world.renderer.domElement;
     this.hud = new Hud(parent, world.width, world.height);
     this.ui = new CockpitUI(parent, session.checklist);
-    this.ui.onCrew = (a) => session.sim.crew.request(a, session.sim.aircraft);
+    this.ui.onRadio = (id) => session.radio.request(id);
     this.ui.onSkip = () => session.checklist.skip();
     this.ui.onPhase = (p) => session.checklist.jumpTo(p);
     this.ui.onMenu = () => this.onPauseMenu();
@@ -172,7 +172,7 @@ export class FlightView {
         this.ui.toggleKneeboard();
         break;
       case 'crew':
-        this.ui.toggleCrew();
+        this.ui.toggleRadio();
         break;
       case 'info':
         this.info = !this.info;
@@ -342,6 +342,7 @@ export class FlightView {
     audio.setPaused((halted && !audio.previewing()) || document.hidden);
     const heard = session.sound.frame(alpha, listener, settings.get('breathing')), { canopy } = sys;
     audio.update(heard);
+    audio.updateRadio(session.radio.speaking);
     world.camera.fov = inCockpit ? rig.fovCockpit : rig.fovChase;
     world.camera.near = 1;
     world.camera.updateProjectionMatrix();
@@ -426,6 +427,6 @@ export class FlightView {
     );
     if (hover?.kind === 'control' && hover !== next) this.bracket(hover, '#fff1d6', 1);
     if (next) this.bracket(next, '#ffb43a', 0.6 + 0.4 * Math.sin((now / 1000) * 2 * Math.PI)); // one pulse per second
-    ui.update(sys, sim.crew.message, sim.airspace.message, now);
+    ui.update(sys, session.radio, sim.airspace.message, settings.get('subtitles'));
   }
 }

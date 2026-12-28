@@ -8,6 +8,7 @@ import { Keyboard } from '../../src/input/Keyboard';
 import { PilotInput, neutralFrame } from '../../src/input/PilotInput';
 import { CHECKLIST, Checklist, actionValue, holds, type ChecklistData, type ProbeRoot, type StepAction, type StepDef } from '../../src/sim/Checklist';
 import { Simulation } from '../../src/sim/Simulation';
+import { RadioLink } from '../../src/radio/RadioLink';
 import { MIG29A } from '../../src/data/aircraft';
 import { MAP } from '../../src/data/map';
 import { heightAt } from '../../src/world/heightfield';
@@ -25,6 +26,7 @@ export class ProcedurePilot {
   readonly input = new PilotInput(this.kb);
   readonly frame = neutralFrame();
   readonly sim: Simulation;
+  readonly radio: RadioLink;
   readonly list: Checklist;
   /** Sampled every step for test assertions. */
   onStep: ((p: ProcedurePilot) => void) | null = null;
@@ -32,6 +34,7 @@ export class ProcedurePilot {
   constructor(start: 'cold' | 'apron' | 'runway' = 'cold', steps: ChecklistData = CHECKLIST) {
     this.list = new Checklist(steps);
     this.sim = new Simulation(MIG29A, MAP, heightAt, start);
+    this.radio = new RadioLink(this.sim, 'clear');
   }
 
   get ac() {
@@ -47,7 +50,7 @@ export class ProcedurePilot {
   }
 
   root(): ProbeRoot {
-    return { sw: this.sys.sw.pos, sys: this.sys, ac: this.ac, sim: this.sim };
+    return { sw: this.sys.sw.pos, sys: this.sys, ac: this.ac, sim: this.sim, gc: this.radio.gc };
   }
 
   /** Simulates `s` seconds, or until `until` returns true. Returns true if `until` was met. */
@@ -56,6 +59,7 @@ export class ProcedurePilot {
     for (let i = 0; i < n; i++) {
       this.input.sample(DT, this.frame);
       this.sim.step(DT, this.frame);
+      this.radio.step(DT);
       this.onStep?.(this);
       if (i % 12 === 0) this.list.update(this.root());
       if (until && i % 12 === 0 && until()) return true;
@@ -79,7 +83,7 @@ export class ProcedurePilot {
       this.run(a.hold[1]);
       sw.release(a.hold[0]);
       this.run(DT);
-    } else if ('crew' in a) this.sim.crew.request(a.crew, this.ac);
+    } else if ('crew' in a || 'tower' in a) this.radio.request('crew' in a ? a.crew : a.tower);
     else if ('wait' in a) this.run(a.wait);
     else if ('lever' in a) {
       const [target, hold] = a.lever;

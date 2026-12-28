@@ -9,6 +9,7 @@ import { TIMES } from '../data/timeOfDay';
 import { isGloomy } from '../data/weather';
 import type { Simulation, StartKind } from '../sim/Simulation';
 import { Sound } from '../sim/Sound';
+import { RadioLink } from '../radio/RadioLink';
 import { DEFAULT_OPTIONS, type FlightOptions } from './sandbox';
 
 export const SIM_DT = 1 / 120; // s
@@ -32,6 +33,8 @@ export class FlightSession {
   readonly checklist = new Checklist();
   readonly sound = new Sound();
   readonly clicker = new ControlClicker(() => this.sim.aircraft.sys.sw);
+  /** Ground control and what is said on the radio. */
+  radio!: RadioLink;
   options: FlightOptions = { ...DEFAULT_OPTIONS };
   /** A flight is on; false while the main menu is open. */
   flying = false;
@@ -75,13 +78,14 @@ export class FlightSession {
   step(dt: number): void {
     this.input.sample(dt, this.frame);
     this.sim.step(dt, this.frame);
+    this.radio.step(dt);
     for (const s of this.sound.step(dt, this.sim)) this.onShot(s);
   }
 
   /** What the checklist reads. */
   root(): ProbeRoot {
     const { aircraft } = this.sim;
-    return { sw: aircraft.sys.sw.pos, sys: aircraft.sys, ac: aircraft, sim: this.sim };
+    return { sw: aircraft.sys.sw.pos, sys: aircraft.sys, ac: aircraft, sim: this.sim, gc: this.radio.gc };
   }
 
   /** `dark`: dusk, night, rain or storm; the lights are set as a pilot would have them, and the checklist asks for them. */
@@ -89,6 +93,7 @@ export class FlightSession {
     this.clicker.release();
     this.sim.start(kind, weather, seed);
     if (dark) Object.assign(this.sim.aircraft.sys.sw.pos, NIGHT_SWITCHES[kind]);
+    this.radio = new RadioLink(this.sim, weather);
     this.sound.reset(this.sim);
     this.sim.aircraft.sys.sw.onMove = (id, back) => this.onMove(id, back);
     this.checklist.reset(dark ? NIGHT_CHECKLIST : CHECKLIST);

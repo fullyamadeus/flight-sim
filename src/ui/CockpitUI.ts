@@ -1,6 +1,8 @@
 import type { Bilingual } from '../data/cockpit';
 import type { Checklist } from '../sim/Checklist';
-import type { CrewAction } from '../sim/GroundCrew';
+import type { RequestId } from '../radio/GroundControl';
+import type { RadioLink } from '../radio/RadioLink';
+import { subtitle, type SubtitleLanguage } from '../radio/subtitle';
 import type { Spot } from '../render/cockpit/spots';
 import type { AircraftSystems } from '../sim/sys/AircraftSystems';
 
@@ -11,8 +13,8 @@ const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 /**
  * DOM overlays of the cockpit: centre dot (the pointer) with a tooltip for
  * the control under it (Russian and English), bar shown with a free cursor,
- * kneeboard checklist (K), ground-crew menu (\) and subtitles for the voice
- * warnings, the ground crew and foreign airspace. Plain HTML over the canvas.
+ * kneeboard checklist (K), radio menu (\) and subtitles for the radio, the voice
+ * warnings and, without a radio, foreign airspace. Plain HTML over the canvas.
  */
 export class CockpitUI {
   readonly tip: HTMLDivElement;
@@ -26,12 +28,11 @@ export class CockpitUI {
   highlight = localStorage.getItem('mig29.highlight') !== '0';
   private kneeKey = '';
   private voiceSerial = 0;
-  private crewTime = -1;
-  private voiceUntil = 0;
-  private crewUntil = 0;
-  private voiceLine = '';
-  private crewLine = '';
-  onCrew: (a: CrewAction) => void = () => {};
+  private radioKey = '';
+  private subsHtml = '';
+  /** The rows of the radio menu as they stand on the screen. */
+  private rows: { id: RequestId; enabled: boolean }[] = [];
+  onRadio: (id: RequestId) => void = () => {};
   onSkip: () => void = () => {};
   onPhase: (phase: string) => void = () => {};
   onMenu: () => void = () => {};
@@ -55,7 +56,7 @@ export class CockpitUI {
     this.bar.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).dataset.a;
       if (a === 'knee') this.toggleKneeboard();
-      else if (a === 'crew') this.toggleCrew();
+      else if (a === 'crew') this.toggleRadio();
       else if (a === 'menu') this.onMenu();
     });
     this.knee.addEventListener('click', (e) => {
@@ -70,28 +71,34 @@ export class CockpitUI {
       this.kneeKey = '';
       e.stopPropagation();
     });
+    this.crew.addEventListener('mousedown', (e) => e.preventDefault());
     this.crew.addEventListener('click', (e) => {
-      const a = (e.target as HTMLElement).dataset.a as CrewAction | undefined;
-      if (a) this.onCrew(a);
+      const row = (e.target as HTMLElement).closest('button')?.dataset.row;
+      if (row) this.choose(Number(row));
       e.stopPropagation();
     });
     addEventListener('keydown', (e) => {
-      if (this.crew.hidden || e.ctrlKey || e.metaKey) return;
-      const k = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
-      if (k < 0) return;
-      this.onCrew((['powerOn', 'powerOff', 'chocksIn', 'chocksOut'] as const)[k]);
-      this.crew.hidden = true;
+      if (this.crew.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+      const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1];
+      if (!digit) return;
+      this.choose((Number(digit) + 9) % 10); // 1 is the first row, 0 the tenth
       e.preventDefault();
     });
-    this.renderCrew();
     this.renderBar();
+  }
+
+  private choose(row: number): void {
+    const r = this.rows[row];
+    if (!r?.enabled) return;
+    this.crew.hidden = true;
+    this.onRadio(r.id);
   }
 
   setLang(l: Lang): void {
     this.lang = l;
     localStorage.setItem('mig29.lang', l);
     this.kneeKey = '';
-    this.renderCrew();
+    this.radioKey = '';
     this.renderBar();
   }
 
@@ -100,8 +107,9 @@ export class CockpitUI {
     this.kneeKey = '';
   }
 
-  toggleCrew(): void {
+  toggleRadio(): void {
     this.crew.hidden = !this.crew.hidden;
+    this.radioKey = '';
   }
 
   /** A flight begins or ends: closes everything and forgets what was said. Language and highlighting stay. */
@@ -109,9 +117,8 @@ export class CockpitUI {
     for (const e of [this.tip, this.knee, this.crew, this.dot, this.stick, this.bar]) e.hidden = true;
     this.kneeKey = '';
     this.voiceSerial = 0;
-    this.crewTime = -1;
-    this.voiceUntil = this.crewUntil = 0;
-    this.voiceLine = this.crewLine = this.subs.innerHTML = '';
+    this.radioKey = this.subsHtml = this.subs.innerHTML = '';
+    this.rows = [];
   }
 
   /**
@@ -130,12 +137,8 @@ export class CockpitUI {
     const ru = this.lang === 'ru';
     this.bar.innerHTML = `<span>${ru ? 'Щёлкните в кабине — обзор мышью' : 'Click in the view to look around'}</span>
       <button data-a="knee">${ru ? 'Карта проверок' : 'Checklist'}</button>
-      <button data-a="crew">${ru ? 'Техник' : 'Ground crew'}</button>
+      <button data-a="crew">${ru ? 'Радио' : 'Radio'} (\\)</button>
       <button data-a="menu">${ru ? 'Меню' : 'Menu'}</button>`;
-  }
-
-  private text(b: Bilingual): string {
-    return this.lang === 'ru' ? b.ru : b.en;
   }
 
   /** Tooltip for the item under the dot, at client position (x, y). */
@@ -174,19 +177,27 @@ export class CockpitUI {
     this.tip.hidden = false;
   }
 
-  private renderCrew(): void {
+  /** The radio menu. The row that the checklist asks for is marked while highlighting is on. */
+  private renderRadio(radio: RadioLink): void {
+    const items = radio.gc.menu();
+    const wish = this.highlight ? this.list.current?.do.map((a) => ('crew' in a ? a.crew : 'tower' in a ? a.tower : null)).find(Boolean) : null;
+    const key = `${this.lang}|${wish}|${items.map((i) => i.id + (i.enabled ? 1 : 0)).join()}`;
+    if (key === this.radioKey) return;
+    this.radioKey = key;
+    this.rows = items;
     const ru = this.lang === 'ru';
-    const items: [CrewAction, string, string][] = [
-      ['powerOn', 'Подключить аэродромное питание', 'Connect ground power'],
-      ['powerOff', 'Отключить аэродромное питание', 'Disconnect ground power'],
-      ['chocksIn', 'Поставить колодки', 'Chocks in'],
-      ['chocksOut', 'Убрать колодки', 'Remove chocks'],
-    ];
-    this.crew.innerHTML = `<h3>${ru ? 'Техник' : 'Ground crew'}</h3>` + items.map(([a, r, e], i) => `<button data-a="${a}">${i + 1}. ${ru ? r : e}</button>`).join('') + `<p class="hint">\\ ${ru ? 'закрыть' : 'close'}</p>`;
+    const titles = { ground: ru ? 'Наземная команда' : 'Ground crew', tower: ru ? 'Руководитель полётов' : 'Tower' };
+    let group = '';
+    const html = items.map((i, n) => {
+      const off = i.group === 'tower' && !radio.powered ? (ru ? ' — РАДИО выключено' : ' — RADIO switch is off') : '';
+      const head = i.group === group ? '' : `<h3>${titles[(group = i.group) as keyof typeof titles]}${off}</h3>`;
+      return `${head}<button data-row="${n}"${i.enabled ? '' : ' disabled'}${i.id === wish ? ' class="next"' : ''}>${(n + 1) % 10}. ${ru ? i.ru : i.en}</button>`;
+    });
+    this.crew.innerHTML = `${html.join('') || `<h3>${ru ? 'Нет связи' : 'No contact'}</h3>`}<p class="hint">\\ ${ru ? 'закрыть' : 'close'}</p>`;
   }
 
-  /** Per frame: kneeboard, subtitles and the warning tone. */
-  update(sys: AircraftSystems, crewMsg: { text: Bilingual; time: number } | null, airspace: Bilingual | null, now: number): void {
+  /** Per frame: kneeboard, radio menu, subtitles and the warning tone. */
+  update(sys: AircraftSystems, radio: RadioLink, airspace: Bilingual | null, language: SubtitleLanguage): void {
     // Kneeboard (re-rendered only when something changes).
     if (!this.knee.hidden) {
       const key = `${this.list.index}|${this.list.state.join('')}|${this.lang}|${this.highlight}`;
@@ -195,24 +206,20 @@ export class CockpitUI {
         this.renderKnee();
       }
     }
-    // Voice warnings: subtitle and a tone (the recorded voice comes with M5).
+    if (!this.crew.hidden) this.renderRadio(radio);
+    // The tone of a voice warning; the voice itself comes over the radio channel.
     const v = sys.voice;
     if (v.serial !== this.voiceSerial && v.current) {
       this.voiceSerial = v.serial;
-      this.voiceLine = `<span class="voice">${esc(v.current.text.ru)}</span><span class="en">${esc(v.current.text.en)}</span>`;
-      this.voiceUntil = now + 2600;
       this.onVoice();
     }
-    if (crewMsg && crewMsg.time !== this.crewTime) {
-      this.crewTime = crewMsg.time;
-      this.crewLine = `<span class="crew">${this.lang === 'ru' ? 'Техник' : 'Crew'}: ${esc(this.text(crewMsg.text))}</span>`;
-      this.crewUntil = now + 4500;
-    }
-    // The simulation decides how long this one stays, in simulated time.
-    const zone = airspace ? `<span class="voice">${esc(airspace.ru)}</span><br><span class="en">${esc(airspace.en)}</span>` : '';
-    const lines = [now < this.voiceUntil ? this.voiceLine : '', zone, now < this.crewUntil ? this.crewLine : ''].filter(Boolean);
-    const html = lines.join('<br>');
-    if (this.subs.innerHTML !== html) this.subs.innerHTML = html;
+    const now = radio.speaking;
+    const said = subtitle(now, language);
+    // Without a radio nobody can warn the pilot, so the message of M4.4 stays.
+    const zone = airspace && !radio.powered ? `<span class="warning">${esc(airspace.ru)}<br>${esc(airspace.en)}</span>` : '';
+    const line = said ? `<span class="${now!.phrase.who}"><b>${esc(said.speaker)}</b> ${said.lines.map(esc).join('<br>')}</span>` : '';
+    const html = [line, zone].filter(Boolean).join('<br>');
+    if (html !== this.subsHtml) this.subs.innerHTML = this.subsHtml = html;
   }
 
   private renderKnee(): void {

@@ -34,6 +34,10 @@ Licence: GNU GPL (${link(soundF16Url, 'version 2 text supplied')}; no version st
 <p>Fast rain on the canopy, part of the open rain, and wind: FlightGear base package, ${link('https://gitlab.com/flightgear/fgdata', 'gitlab.com/flightgear/fgdata')}, commit 9f50a03,
 FlightGear contributors. Licence: GNU GPL, version 2 (${link(weatherSoundUrl, 'full text')}).</p>
 <p>Changed 2026-12-27: cut, filtered, levelled, looped, resonance added, converted to MP3. The hiss of wet wheels is synthesised. No warranty. Clouds, rain and lightning were made for this project.</p>
+<h3>Radio and warning voices</h3>
+<p>Synthesised with ${link('https://github.com/OHF-Voice/piper1-gpl', 'Piper')}. Pilot “dmitri” and ground control “denis”: from the CC0 recordings of
+${link('https://github.com/NabuCasa/voice-datasets', 'NabuCasa/voice-datasets')}. Voice warnings “irina”: from ${link('https://github.com/RHVoice/RHVoice', 'RHVoice')} recordings, licence unknown.
+Changed 2026-12-28: pitch and formants changed, radio sound added.</p>
 <h3>Damgarten airfield</h3>
 <p>Layout: © OpenStreetMap contributors (${link('https://www.openstreetmap.org/copyright', 'openstreetmap.org/copyright')}),
 ${link('https://opendatacommons.org/licenses/odbl/1-0/', 'ODbL 1.0')}; selected, simplified, runway extended. Runway and beacon data: mil-airfields.de.</p>

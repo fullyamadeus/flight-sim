@@ -9,6 +9,7 @@ export type StepAction =
   | { press: string }
   | { hold: [string, number] }
   | { crew: 'powerOn' | 'powerOff' | 'chocksIn' | 'chocksOut' }
+  | { tower: 'check' | 'start' | 'taxi' | 'takeoff' | 'land' }
   | { wait: number }
   | { lever: [number, number] }
   | { brake: number }
@@ -51,6 +52,8 @@ export interface ProbeRoot {
   sys: { events: ReadonlyMap<string, number> } & object;
   ac: object;
   sim: object;
+  /** Ground control: what has been said (`gc.did`). */
+  gc: object;
 }
 
 /** Reads a dotted path ("sys.elec.dcVolts", "ac.engines.0.rpm"); getters work. */

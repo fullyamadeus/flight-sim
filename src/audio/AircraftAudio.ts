@@ -5,10 +5,12 @@ import type { ClickKind } from '../data/cockpit';
 type Meta = Record<string, { loop?: [number, number] }>;
 interface Voice { src: AudioBufferSourceNode; lp: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode }
 export const SHOTS = ['light-off', 'ab-light', 'chute', 'touchdown', 'gear-unlock', 'gear-lock', 'canopy-lock', 'air-release', 'contactor', 'crash'];
+/** Engines and cockpit under radio speech, about −6 dB. ESTIMATED: set by measurement, see docs/PLAN.md (M5). */
+export const BEHIND_SPEECH = 0.5;
 export const CLICKS: ClickKind[] = ['toggle', 'button', 'knob', 'guard', 'lever'];
 
 export class AircraftAudio {
-  /** Connect the M5 radio and voice warnings to buses.voice and buses.warnings. */
+  /** Radio speech goes to buses.voice, voice warnings to buses.warnings (src/radio/RadioPlayer.ts). */
   readonly buses: Record<Group, GainNode>;
   /** What comes last: weather joins here, beside the aircraft's own sounds. */
   readonly output: AudioNode;
@@ -17,6 +19,9 @@ export class AircraftAudio {
   private readonly buffers = new Map<string, { buf: AudioBuffer; start: number }>();
   private readonly voices = new Map<LoopId, Voice>();
   private last = new Map<ClickKind, number>();
+  /** Set volumes of the buses, and how far engines and cockpit step back while somebody speaks. */
+  private readonly levels = { engines: 1, cockpit: 1, warnings: 1, voice: 1 };
+  private behind = 1;
   private volume = 1; private paused = false; private ready = false; private running = false;
   /** One-off sounds that are still playing. */
   private readonly shots = new Set<{ src: AudioBufferSourceNode; end: () => void }>();
@@ -100,6 +105,9 @@ export class AircraftAudio {
     const shot = { src, end: () => { for (const n of [src, g, p]) n.disconnect(); this.shots.delete(shot); } };
     this.shots.add(shot); src.onended = shot.end;
   }
-  setVolume(which: Group | 'master', v: number): void { if (which === 'master') this.volume = v; else this.buses[which].gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); }
+  setVolume(which: Group | 'master', v: number): void { if (which === 'master') { this.volume = v; return; } this.levels[which] = v; this.level(which, 0.02); }
+  /** Radio speech or a voice warning begins or ends: engines and cockpit make room for it. */
+  speech(on: boolean): void { this.behind = on ? BEHIND_SPEECH : 1; for (const g of ['engines', 'cockpit'] as const) this.level(g, on ? 0.05 : 0.15); }
+  private level(g: Group, tau: number): void { this.buses[g].gain.setTargetAtTime(this.levels[g] * (g === 'engines' || g === 'cockpit' ? this.behind : 1), this.ctx.currentTime, tau); }
   setPaused(p: boolean): void { this.paused = p; this.master.gain.setTargetAtTime(p ? 0 : this.volume * 0.9, this.ctx.currentTime, 0.03); }
 }

@@ -50,7 +50,7 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 #kneeboard li.cur { background: rgba(255, 210, 58, 0.35); font-weight: 600; }
 #kneeboard .hint { color: #6c6a5f; font-size: 11px; }
 #crew {
-  position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 4; min-width: 300px;
+  position: fixed; left: 50%; top: 9%; transform: translateX(-50%); z-index: 4; min-width: 300px;
   padding: 10px 16px; background: rgba(12, 14, 16, 0.9); color: #d8dcdf; border-radius: 3px;
   display: flex; flex-direction: column; gap: 5px; font: 14px 'DejaVu Sans', system-ui, sans-serif;
 }
@@ -59,14 +59,20 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
   text-align: left; padding: 6px 10px; background: #24292c; color: #e3e7e9; border: 1px solid #3a4246;
   border-radius: 2px; font: inherit; cursor: pointer;
 }
+#crew h3:not(:first-child) { margin-top: 8px; }
+#crew button:disabled { opacity: 0.45; cursor: default; }
+#crew button.next { border-color: #ffb43a; box-shadow: inset 3px 0 0 #ffb43a; }
 #crew .hint { color: #8f979c; font-size: 12px; margin: 2px 0 0; }
 #subs {
   position: fixed; left: 50%; bottom: 7%; transform: translateX(-50%); z-index: 3; pointer-events: none;
   text-align: center; font: 16px/1.5 'DejaVu Sans', system-ui, sans-serif; color: #f0eee6;
   text-shadow: 0 1px 3px #000, 0 0 6px #000;
 }
-#subs .voice { color: #ffcf6b; font-weight: 600; }
-#subs .en { color: #c9c6bb; font-size: 13px; margin-left: 8px; }
+#subs > span { display: inline-block; max-width: min(760px, 86vw); padding: 4px 14px; background: rgba(8, 10, 12, 0.6); border-radius: 3px; }
+#subs b { font-weight: 600; margin-right: 4px; }
+#subs .pilot b { color: #a9d7a4; }
+#subs .gc b { color: #8fc4ea; }
+#subs .warning, #subs .warning b { color: #ffcf6b; }
 #dot, #mouse-stick { position: fixed; left: 50%; top: 50%; pointer-events: none; border-radius: 50%; box-sizing: border-box; }
 #dot { width: 5px; height: 5px; margin: -2.5px; background: #e9eef0; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); opacity: 0.75; }
 #dot.on { width: 13px; height: 13px; margin: -6.5px; background: none; border: 2px solid #fff1d6; opacity: 1; }

@@ -14,6 +14,8 @@ export class WeatherAudio {
   private readonly master: GainNode;
   /** Steps back while a warning sounds. */
   private readonly behind: GainNode;
+  /** Where `behind` rests: lower while somebody speaks. */
+  private rest = 1;
   /** The canopy: what is outside passes through it. */
   private readonly canopy: { gain: GainNode; lp: BiquadFilterNode };
   private readonly buffers = new Map<string, AudioBuffer>();
@@ -94,7 +96,13 @@ export class WeatherAudio {
 
   /** A warning sounds: the weather, above all thunder, makes room for it. */
   giveWay(at = this.ctx.currentTime): void {
-    this.behind.gain.cancelScheduledValues(at); this.behind.gain.setTargetAtTime(BEHIND, at, 0.012); this.behind.gain.setTargetAtTime(1, at + 0.45, 0.2);
+    this.behind.gain.cancelScheduledValues(at); this.behind.gain.setTargetAtTime(BEHIND, at, 0.012); this.behind.gain.setTargetAtTime(this.rest, at + 0.45, 0.2);
+  }
+
+  /** Radio speech or a voice warning begins or ends. */
+  speech(on: boolean, at = this.ctx.currentTime): void {
+    this.rest = on ? 0.5 : 1;
+    this.behind.gain.cancelScheduledValues(at); this.behind.gain.setTargetAtTime(this.rest, at, on ? 0.05 : 0.15);
   }
 
   /** Lightning at this distance is heard now. */

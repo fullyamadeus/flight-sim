@@ -23,54 +23,12 @@
     }
   },
   "groundCrew": {
-    "_note": "Ground crew timings and behaviour, ESTIMATED. Phrases are our own wording.",
+    "_note": "Ground crew timings and behaviour, ESTIMATED. What they say is in data/radio.",
     "connectTime": 10,
     "disconnectTime": 6,
     "chockTime": 8,
     "chockFriction": 1.2,
     "cableSlack": 3,
-    "maxApproachRpm": 0.75,
-    "phrases": {
-      "ack": {
-        "ru": "Понял, выполняю.",
-        "en": "Understood, doing it."
-      },
-      "powerOn": {
-        "ru": "Аэродромное питание подключено.",
-        "en": "Ground power connected."
-      },
-      "powerOff": {
-        "ru": "Аэродромное питание отключено.",
-        "en": "Ground power disconnected."
-      },
-      "chocksIn": {
-        "ru": "Колодки установлены.",
-        "en": "Chocks in."
-      },
-      "chocksOut": {
-        "ru": "Колодки убраны.",
-        "en": "Chocks removed."
-      },
-      "already": {
-        "ru": "Уже сделано.",
-        "en": "Already done."
-      },
-      "moving": {
-        "ru": "Самолёт движется, подойти не можем.",
-        "en": "The aircraft is moving, we can't approach."
-      },
-      "engines": {
-        "ru": "Убери обороты до малого газа, подойти не можем.",
-        "en": "Bring the engines back to idle, we can't approach."
-      },
-      "torn": {
-        "ru": "Кабель питания оборван!",
-        "en": "The ground power cable has been torn off!"
-      },
-      "busy": {
-        "ru": "Подожди, работаем.",
-        "en": "Wait, we're on it."
-      }
-    }
+    "maxApproachRpm": 0.75
   }
 }

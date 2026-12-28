@@ -42,9 +42,9 @@ position or presses a button (held while the mouse button is down), right click
 moves it back; knobs turn up and down the same way and keep turning while held
 (Shift: ×10). The wheel zooms (**Z** zoom, **Y** centre). **J** hides the stick,
 which covers part of the panel. **U** or a middle click releases the cursor for
-the kneeboard and the crew menu without pausing; a click in the view takes it
+the kneeboard and the radio menu without pausing; a click in the view takes it
 back. With the mouse as stick (**M**), hold **T** to look around.
-**\\** opens the ground crew menu (ground power, chocks), **End** is the
+**\\** opens the radio menu (ground crew and tower, in Russian with subtitles), **End** is the
 throttle idle latch, **I** shows the status overlay.
 
 Key bindings use physical key positions (QWERTY layout); no Ctrl combinations.
