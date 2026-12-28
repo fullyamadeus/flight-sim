@@ -1257,9 +1257,9 @@ As built
 
 Results
 - A scripted pilot who has only the voice and the instruments, and takes over by eye at the end: all of 60
-  approaches in the storm landed (three starting places, 20 gust seeds each), 18 of 18 in rain. Some starts
-  close to the runway needed a second approach. So the storm can stay.
-- It was given an earlier flare in gusts; before that 3 of 41 storm approaches were hard landings.
+  approaches in the storm landed (three starting places, 20 gust seeds each), 18 of 18 in rain. 8 of the 26 airborne
+  starts, close to the runway, needed a second approach. So the storm can stay.
+- It was given an earlier flare in gusts; before that 2 of 41 storm approaches were hard landings.
 
 ### M6.2 — Intruder and guidance ☐
 
