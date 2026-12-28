@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 built, voices and play check open |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 done and accepted; M6.2 is next |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1231,7 +1231,7 @@ Rules
 - Start point and route of the target vary with a seed.
 - The Sandbox stays as it is: same flight results, no weapons there for now.
 
-### M6.1 — Storm landing ◐
+### M6.1 — Storm landing ☑
 
 First, because it decides whether the mission can use the storm at all.
 - Talk-down by radar: ground control calls course, glide path and distance to runway 07. Asked for on
@@ -1240,8 +1240,8 @@ First, because it decides whether the mission can use the storm at all.
   with several gust seeds. Clear weather results unchanged.
 - The user lands in the storm. If it stays unfair, the mission gets less wind, not the Sandbox.
 
-Status: built 2026-12-28 on branch `m6.1`; 454 automated tests and the build pass. Open: 110 voice
-clips (until then the new lines are subtitles only) and the user's play check.
+Status: built 2026-12-28 and accepted by the user the same day, then with subtitles only. The voices were
+recorded afterwards; the user has not judged them yet. 455 automated tests and the build pass.
 
 As built
 - `src/radio/TalkDown.ts`, values in `data/radio/talkdown.json` (all ESTIMATED: no Soviet source for the
@@ -1256,10 +1256,18 @@ As built
 - It only reads the simulation: flights are the same with and without it.
 
 Results
-- A scripted pilot who has only the voice and the instruments, and takes over by eye at the end: all of 60
-  approaches in the storm landed (three starting places, 20 gust seeds each), 18 of 18 in rain. 8 of the 26 airborne
-  starts, close to the runway, needed a second approach. So the storm can stay.
+- A scripted pilot who has only the voice and the instruments, and takes over by eye at the end: 90 of 90
+  approaches in the storm landed (three starting places, 30 gust seeds each), 18 of 18 in rain. 3 of the 36
+  airborne starts, close to the runway, needed a second approach. So the storm can stay.
 - It was given an earlier flare in gusts; before that 2 of 41 storm approaches were hard landings.
+- Found with the recorded voices: nobody warned a pilot who went on sinking after a go-around. The call
+  "dangerously low" now works there too.
+
+Voices
+- 110 clips, 4.2 MB for all radio audio. The short lines of the calls have a milder radio effect and are a
+  little slower than the rest: with the full effect two words alone were hard to understand.
+- Checked with a speech recogniser as whole calls: in 87 of 93 number and side were recognised in full. The
+  weakest are the calls for left and right; the heading to fly and the subtitle say the same.
 
 ### M6.2 — Intruder and guidance ☐
 
@@ -1536,4 +1544,5 @@ Start only after M7, one at a time, each with its own plan.
   headless Chromium. Not yet played by the user.
 - 2026-12-28 — M5 played and accepted by the user. M6 planned with the user in five steps; M6.1 is next.
 - 2026-12-28 — M6.1 built: talk-down by landing radar, on the radio menu in every weather. 454 tests and the
-  build pass. Checked in headless Chromium. Voices not recorded, not yet played by the user.
+  build pass. Checked in headless Chromium.
+- 2026-12-28 — M6.1 accepted by the user and merged; its 110 voice clips recorded. 455 tests. M6.2 is next.

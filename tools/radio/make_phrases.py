@@ -7,7 +7,7 @@ def a(id,who,ch,ru,en,say=None,takes=1,prio=1,maxAge=20):
     P.append(d)
 N="пятьсот двадцать первый"
 # stress that espeak-ng gets wrong, given as phonemes
-ST={"Остановитесь":"ʌstʌnʌvʲˈitʲisʲ","уже":"uʒˈɛ","выруливайте":"vyrˈuɭʲivʌjtʲi","выруливаю":"vyrˈuɭʲivʌju","остановите":"ʌstʌnʌvʲˈitʲi","Измените":"ɪzmʲinʲˈitʲi","Уходите":"uxʌdʲˈitʲi","запустите":"zʌpusʲtʲˈitʲi","запросите":"zʌprʌsʲˈitʲi","Доложите":"dʌɭʌʒˈytʲi","бустерной":"bˈustʲirnʌj"}
+ST={"Остановитесь":"ʌstʌnʌvʲˈitʲisʲ","уже":"uʒˈɛ","выруливайте":"vyrˈuɭʲivʌjtʲi","выруливаю":"vyrˈuɭʲivʌju","остановите":"ʌstʌnʌvʲˈitʲi","Измените":"ɪzmʲinʲˈitʲi","Уходите":"uxʌdʲˈitʲi","уходите":"uxʌdʲˈitʲi","запустите":"zʌpusʲtʲˈitʲi","запросите":"zʌprʌsʲˈitʲi","Доложите":"dʌɭʌʒˈytʲi","бустерной":"bˈustʲirnʌj"}
 import re
 def s(t):
     t=t.replace("521-й",N).replace("07","ноль семь")
@@ -103,7 +103,8 @@ def num(n):
     if n or not w:w.append(ONES[n])
     return " ".join(w)
 def live(id,ru,en,n=None,**k):
-    gc(id,ru,en,say=ru if n is None else ru.replace(str(n),num(n)),maxAge=2,**k);P[-1]["live"]=True
+    # the comma keeps word and number apart; without it "правее сто" runs together
+    gc(id,ru,en,say=ru if n is None else ru.replace(" "+str(n),", "+num(n)),maxAge=2,**k);P[-1]["live"]=True
 pil("p.par","Янтарь, 521-й, прошу заход по радиолокатору.","Yantar, 521, request talk-down.")
 gc("g.par.ack","521-й, Янтарь. Наблюдаю вас. Выполняйте мои команды.","521, Yantar. I have you on radar. Follow my commands.")
 pil("p.par.rb","Понял, выполняю.","Copy, will comply.")

@@ -1,4 +1,4 @@
-import { phrase, takesOf, type Clip, type Phrase } from './phrases';
+import { CLIPS, phrase, type Clip, type Phrase } from './phrases';
 
 export interface Line {
   id: string;
@@ -106,7 +106,7 @@ export class RadioChannel {
       return;
     }
     this.queue.shift();
-    const takes = takesOf(next.p);
+    const takes = CLIPS[next.id];
     const take = ((this.lastTake.get(next.id) ?? -1) + 1) % takes.length;
     this.lastTake.set(next.id, take);
     this.active = next;

@@ -48,15 +48,13 @@ describe('phrase file', () => {
     for (const p of PHRASES.values()) {
       expect(p.ru, p.id).toMatch(/[а-яё]/i);
       expect(p.en, p.id).toMatch(p.id === 'g.par.call' ? /^521/ : /[a-z]/i); // the call sign alone
-      // The talk-down (M6.1) is not recorded yet: until then those lines are subtitles only.
-      if (/^[gp]\.par\./.test(p.id) || p.id === 'p.par') continue;
       expect(CLIPS[p.id]?.length, p.id).toBeGreaterThan(0);
       for (const c of CLIPS[p.id]) {
         expect(c.seconds).toBeGreaterThan(0.5);
         expect(files).toContain(c.file);
       }
     }
-    for (const id of Object.keys(CLIPS)) expect(PHRASES.has(id), id).toBe(true);
+    expect(Object.keys(CLIPS).length).toBe(PHRASES.size);
     expect(files.length).toBe(Object.values(CLIPS).flat().length);
   });
   it('has every voice warning of the cockpit with the same words, short enough for the warning unit', () => {

@@ -60,7 +60,8 @@ export class TalkDownPilot extends KeyboardPilot {
 
   private obey(id: string): void {
     const [, , what, n] = id.split('.');
-    if (id === 'g.goaround' || !id.startsWith('g.par.')) return;
+    if (id === 'g.goaround') return this.goAround();
+    if (!id.startsWith('g.par.')) return;
     if (what === 'h') this.heading = Number(n);
     else if (what === 'alt') this.height = Number(n);
     else if (what === 'config') this.configured = true;
@@ -71,12 +72,15 @@ export class TalkDownPilot extends KeyboardPilot {
       this.correction = s * clamp(Number(n) / 12, 0.6, 5);
       this.sink = clamp(this.sink + 0.12 * s, 2.5, 5.5);
     } else if (what === 'low') this.correction = -8;
-    else if (what === 'again' || what === 'around') {
-      this.descending = false;
-      this.correction = 0;
-      this.height = Math.max(600, this.altimeter);
-      this.setPhase('talkdown');
-    } else if (what === 'end') this.setPhase('final');
+    else if (what === 'again' || what === 'around') this.goAround();
+    else if (what === 'end') this.setPhase('final');
+  }
+
+  private goAround(): void {
+    this.descending = false;
+    this.correction = 0;
+    this.height = Math.max(600, this.altimeter);
+    this.setPhase('talkdown');
   }
 
   protected override flyByVoice(s: ReturnType<KeyboardPilot['state']>): { pitch: number; roll: number } {

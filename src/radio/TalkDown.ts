@@ -102,12 +102,20 @@ export class TalkDown {
     else this.final(dt, f);
   }
 
+  private tooLow(): void {
+    this.sinceLow = 0;
+    this.channel.drop((p) => p.live === true);
+    this.channel.say({ id: 'g.par.low' });
+  }
+
   /** Heading that gives this track in the present wind. */
   private steer(track_deg: number): number {
     return track_deg + clamp(this.drift ?? 0, -15, 15);
   }
 
   private lead(f: RadarFix): void {
+    // Also after a go-around, for a pilot who goes on sinking.
+    if (f.height_m < LEAD.low_m && f.verticalSpeed_mps < -2 && this.sinceLow > FINAL.low.again_s && !this.channel.has('p.goaround.rb')) return this.tooLow();
     const before = f.toAim_m - LEAD.joinBefore_m;
     this.straightIn ||= before > 0 && Math.abs(f.right_m) < before * Math.tan(LEAD.maxAngle_deg / RAD);
     const offLine = Math.abs(wrap180(f.track_deg - this.runway_deg));
@@ -164,12 +172,7 @@ export class TalkDown {
     const above = f.height_m - glideHeight(f.toAim_m), aside = Math.abs(f.right_m);
     const { low, abort } = FINAL;
     if (f.toAim_m < abort.within_m && (aside > abort.aside_m + abort.asideShare * f.toAim_m || above > abort.above_m)) return this.again(f, 'g.par.around');
-    if (f.toAim_m < low.within_m && f.height_m < glideHeight(f.toAim_m) * low.share && f.verticalSpeed_mps < 0 && this.sinceLow > low.again_s) {
-      this.sinceLow = 0;
-      this.channel.drop((p) => p.live === true);
-      this.channel.say({ id: 'g.par.low' });
-      return;
-    }
+    if (f.toAim_m < low.within_m && f.height_m < glideHeight(f.toAim_m) * low.share && f.verticalSpeed_mps < 0 && this.sinceLow > low.again_s) return this.tooLow();
     if (f.toAim_m < FINAL.end_m) {
       this.stop();
       this.channel.say({ id: 'g.par.end' });

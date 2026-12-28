@@ -139,6 +139,12 @@ describe('talk-down', () => {
     expect(r.channel.current?.phrase.id).toBe('g.par.low');
   });
 
+  it('warns a pilot who goes on sinking after a go-around', () => {
+    const r = new Rig(fix(3000, 0, 120, 71));
+    for (let t = 0; t < 12; t += DT) { r.talk.step(DT, { ...r.f, verticalSpeed_mps: -6 }); r.channel.step(DT); if (r.channel.current?.phrase.id === 'g.par.low') return; }
+    expect.unreachable('no warning');
+  });
+
   it('shows the lines of one call as one subtitle, and never repeats one after a voice warning', () => {
     const c = new RadioChannel();
     c.say({ id: 'g.par.km.7' }, { id: 'g.par.right.100' }, { id: 'g.par.below.20' });

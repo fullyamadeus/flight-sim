@@ -8,7 +8,7 @@
     "gate": { "toAim_m": 28000, "aside_m": 8000 },
     "joinBefore_m": 18000, "maxAngle_deg": 40, "lookAhead_m": 3500,
     "fineWithin_m": 800, "change_deg": 7, "every_s": 8, "remind_s": 40, "headingOff_deg": 12, "heightOff_m": 150,
-    "config_m": 22000,
+    "config_m": 22000, "low_m": 250,
     "direct": { "from_m": 7000, "aside_m": 500, "track_deg": 20, "height_m": 130 }
   },
   "final": {
