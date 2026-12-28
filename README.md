@@ -23,7 +23,7 @@ airborne) and the time of day (dawn, day, dusk, night) and the weather (clear, s
 overcast, rain, storm); **Fly** begins.
 **Start → Missions** holds trial flights for the night intercept (M6.2): from the runway, from a cold start, and near
 the target. After take-off the command post takes over, and the HUD shows the heading, speed and height to fly and the
-distance to the target. The caret on the heading tape points the way round. Ask for a talk-down (`\\`) to come home.
+distance to the target. The caret on the heading tape points the way round. Ask for a talk-down (`\`) to come home.
 
 **Settings** holds graphics, brightness, sound, mouse, controls and the
 benchmark; **Aircraft** the technical file; **Credits** the sources.
