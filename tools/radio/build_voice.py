@@ -3,7 +3,8 @@
 
 pip install piper-tts praat-parselmouth scipy numpy soundfile ; ffmpeg on the PATH
 Voices: python -m piper.download_voices ru_RU-dmitri-medium ru_RU-denis-medium ru_RU-irina-medium
-Usage:  python tools/radio/build_voice.py --voices DIR [--only w.gear g.check.1] [--asr DIR]
+Usage:  python tools/radio/build_voice.py --voices DIR [--only w.gear g.check.1 | --missing] [--asr DIR]
+--missing records only the lines that have no clip yet.
 Every run gives slightly different takes (Piper is random). With --asr (pip install sherpa-onnx, and
 the folder sherpa-onnx-nemo-ctc-giga-am-v2-russian-2025-04-19 from the sherpa-onnx releases) up to
 eight takes are made and the one that a speech recogniser understands best is kept.
@@ -36,7 +37,7 @@ def fade(x, s=0.004):
 def click(rng, s, level):
     n = int(s * SR); return level * band(rng.standard_normal(n), 500, 3500, 2) * np.exp(-np.linspace(0, 7, n))
 
-def channel(x, who, ch, rng):
+def channel(x, who, ch, rng, live=False):
     """What the line sounds like in the pilot's headset."""
     if ch == "cockpit":                       # tape-like voice warning, clean
         x = fade(np.tanh(1.5 * norm(band(x, 250, 6000, 2), 0.2)))
@@ -44,6 +45,7 @@ def channel(x, who, ch, rng):
     far = who == "gc" and ch == "radio"       # over the air
     lo, hi, drive, noise = (320, 3400, 2.8, 0.0065) if far else (300, 3600, 2.0, 0.004)
     lead, tail = int((0.16 if far else 0.07) * SR), int((0.20 if far else 0.08) * SR)
+    if live: lead = tail = int(0.03 * SR)      # one call of the talk-down is made of several clips: the key stays pressed
     x = np.concatenate([np.zeros(lead), x, np.zeros(tail)])
     x = np.tanh(drive * norm(band(x, lo, hi), 0.2))
     hiss = band(rng.standard_normal(len(x)), 500, hi, 2); hiss /= np.sqrt(np.mean(hiss ** 2))
@@ -54,6 +56,7 @@ def channel(x, who, ch, rng):
         for i in rng.integers(0, len(x) - 400, max(1, len(x) // SR)):
             hiss[i:i + 300] += rng.uniform(2, 5) * rng.standard_normal(300) * np.exp(-np.linspace(0, 6, 300))
     x = norm(band(x, lo * 0.8, hi * 1.1, 2), 0.15) + noise * hiss
+    if live: return fade(x)
     key = click(rng, 0.012, 0.35 if far else 0.22)
     x[:len(key)] += key
     if far:                                   # squelch tail
@@ -89,16 +92,17 @@ def listener(folder):
     return score
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--voices", required=True); ap.add_argument("--only", nargs="*"); ap.add_argument("--asr")
+    ap = argparse.ArgumentParser(); ap.add_argument("--voices", required=True); ap.add_argument("--only", nargs="*"); ap.add_argument("--missing", action="store_true"); ap.add_argument("--asr")
     a = ap.parse_args()
     phrases = json.load(open(os.path.join(OUT, "phrases.json"), encoding="utf-8"))["phrases"]
     idx = os.path.join(OUT, "clips.json")
-    clips = json.load(open(idx))["clips"] if a.only and os.path.exists(idx) else {}
+    clips = json.load(open(idx))["clips"] if (a.only or a.missing) and os.path.exists(idx) else {}
     os.makedirs(os.path.join(OUT, "audio"), exist_ok=True)
     loaded = {}
     score = listener(a.asr) if a.asr else None
     for p in phrases:
         if a.only and p["id"] not in a.only: continue
+        if a.missing and p["id"] in clips: continue
         name = VOICES[p["who"]][0]
         if name not in loaded:
             loaded[name] = PiperVoice.load(glob.glob(os.path.join(a.voices, "**", f"ru_RU-{name}-medium.onnx"), recursive=True)[0])
@@ -107,9 +111,9 @@ def main():
             seed = int(hashlib.md5(f"{p['id']}{k}".encode()).hexdigest()[:8], 16)
             best = -1
             for _ in range(8 if score else 1):
-                t = channel(speak(loaded[name], p.get("say", p["ru"]), p["who"]), p["who"], p["ch"], np.random.default_rng(seed))
+                t = channel(speak(loaded[name], p.get("say", p["ru"]), p["who"]), p["who"], p["ch"], np.random.default_rng(seed), p.get("live", False))
                 t *= min(1, 0.89 / np.abs(t).max())
-                q = score(t, p["ru"]) if score else 0
+                q = score(t, p["say"] if "[[" not in p.get("say", "[[") else p["ru"]) if score else 0
                 if q > best: best, y = q, t
                 if best > 0.995: break
             if score and best < 0.93: print(p["id"], round(best, 2))

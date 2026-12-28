@@ -12,6 +12,7 @@ const parked: RadioState = {
   weather: 'clear', radioPowered: true, starting: false, enginesRunning: 0, chocksIn: true,
   onGround: true, onRunway: false, onStand: true, gearDown: true, groundSpeed_mps: 0, verticalSpeed_mps: 0,
   heightAboveGround_m: 0, distanceToAirfield_m: 500, onFinal: false, zone: null, zoneAhead: null, crashed: false,
+  radar: { toAim_m: 0, right_m: 0, height_m: 0, verticalSpeed_mps: 0, heading_deg: 71, track_deg: 71 },
 };
 const flying: Partial<RadioState> = {
   onGround: false, onRunway: false, onStand: false, enginesRunning: 2, chocksIn: false, gearDown: false,
@@ -24,7 +25,7 @@ class Rig {
   heard: string[] = [];
   private last = 0;
   constructor(start: StartKind = 'cold', s: Partial<RadioState> = {}) {
-    this.gc = new GroundControl(start);
+    this.gc = new GroundControl(start, 71);
     this.s = { ...parked, ...s };
     this.run(DT);
   }
@@ -46,14 +47,16 @@ describe('phrase file', () => {
   it('has both texts and an existing clip for every line', () => {
     for (const p of PHRASES.values()) {
       expect(p.ru, p.id).toMatch(/[а-яё]/i);
-      expect(p.en, p.id).toMatch(/[a-z]/i);
+      expect(p.en, p.id).toMatch(p.id === 'g.par.call' ? /^521/ : /[a-z]/i); // the call sign alone
+      // The talk-down (M6.1) is not recorded yet: until then those lines are subtitles only.
+      if (/^[gp]\.par\./.test(p.id) || p.id === 'p.par') continue;
       expect(CLIPS[p.id]?.length, p.id).toBeGreaterThan(0);
       for (const c of CLIPS[p.id]) {
         expect(c.seconds).toBeGreaterThan(0.5);
         expect(files).toContain(c.file);
       }
     }
-    expect(Object.keys(CLIPS).length).toBe(PHRASES.size);
+    for (const id of Object.keys(CLIPS)) expect(PHRASES.has(id), id).toBe(true);
     expect(files.length).toBe(Object.values(CLIPS).flat().length);
   });
   it('has every voice warning of the cockpit with the same words, short enough for the warning unit', () => {

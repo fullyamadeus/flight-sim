@@ -44,7 +44,7 @@ moves it back; knobs turn up and down the same way and keep turning while held
 which covers part of the panel. **U** or a middle click releases the cursor for
 the kneeboard and the radio menu without pausing; a click in the view takes it
 back. With the mouse as stick (**M**), hold **T** to look around.
-**\\** opens the radio menu (ground crew and tower, in Russian with subtitles), **End** is the
+**\\** opens the radio menu (ground crew, tower and a talk-down by radar for landing in cloud, in Russian with subtitles), **End** is the
 throttle idle latch, **I** shows the status overlay.
 
 Key bindings use physical key positions (QWERTY layout); no Ctrl combinations.

@@ -91,6 +91,44 @@ for k,(r,e) in Z.items():
     gc("g.border.in."+k,f"521-й, вы нарушили границу {r}! Немедленно возвращайтесь!",f"521, you have violated {e} airspace! Return immediately!",say=f"521-й, вы нарушили границу {sr}! Немедленно возвращайтесь!",prio=2,maxAge=15)
 pil("p.border.rb","Вас понял, отворачиваю.","Copy, turning away.",prio=2,maxAge=8)
 gc("g.border.out","521-й, вы покинули чужое воздушное пространство. Продолжайте полёт.","521, you have left foreign airspace. Continue your flight.",maxAge=15)
+# talk-down by landing radar (M6.1); the numbers come from data/radio/talkdown.json
+T=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","radio","talkdown.json"),encoding="utf-8"))
+ONES="ноль один два три четыре пять шесть семь восемь девять десять одиннадцать двенадцать тринадцать четырнадцать пятнадцать шестнадцать семнадцать восемнадцать девятнадцать".split()
+TENS="- - двадцать тридцать сорок пятьдесят шестьдесят семьдесят восемьдесят девяносто".split()
+HUND="- сто двести триста четыреста пятьсот шестьсот".split()
+def num(n):
+    if n>=1000:return ("" if n<2000 else "три ")+("тысяча" if n<2000 else "тысячи")+(" "+num(n%1000) if n%1000 else "")
+    w=[HUND[n//100]] if n>=100 else [];n%=100
+    if n>=20:w.append(TENS[n//10]);n%=10
+    if n or not w:w.append(ONES[n])
+    return " ".join(w)
+def live(id,ru,en,n=None,**k):
+    gc(id,ru,en,say=ru if n is None else ru.replace(str(n),num(n)),maxAge=2,**k);P[-1]["live"]=True
+pil("p.par","Янтарь, 521-й, прошу заход по радиолокатору.","Yantar, 521, request talk-down.")
+gc("g.par.ack","521-й, Янтарь. Наблюдаю вас. Выполняйте мои команды.","521, Yantar. I have you on radar. Follow my commands.")
+pil("p.par.rb","Понял, выполняю.","Copy, will comply.")
+gc("g.par.far","521-й, вас не наблюдаю. Подойдите ближе к аэродрому.","521, I do not have you on radar. Come closer to the airfield.")
+pil("p.par.off","Янтарь, 521-й, дальше захожу самостоятельно.","Yantar, 521, continuing on my own.")
+gc("g.par.off","Понял вас, 521-й. Выполняйте самостоятельно.","Copy, 521. Continue on your own.")
+gc("g.par.config","521-й, выпустить шасси и закрылки. Скорость 330.","521, gear and flaps down. Speed 330.",say="521-й, выпустить шасси и закрылки. Скорость триста тридцать.")
+gc("g.par.descend","521-й, входите в глиссаду. Снижение четыре метра в секунду.","521, entering the glide path. Descend at 4 metres per second.",maxAge=8)
+gc("g.par.end","Полоса перед вами. Садитесь по огням.","The runway is ahead of you. Land by the lights.",maxAge=4)
+gc("g.par.again","521-й, заход не получился. Повторим, выполняйте мои команды.","521, that approach did not work. We will repeat it, follow my commands.",prio=2,maxAge=8)
+gc("g.par.around","521-й, уходите на второй круг! Повторим заход.","521, go around! We will repeat the approach.",prio=2,maxAge=4)
+gc("g.par.low","521-й, опасно низко! Прекратите снижение!","521, dangerously low! Stop your descent!",prio=2,maxAge=3)
+live("g.par.call","521-й.","521.")
+for h in(T["lead"]["height_m"],T["lead"]["far_height_m"]):live(f"g.par.alt.{h}",f"Высота {h}.",f"Altitude {h}.",h)
+f=T["say"]["fineHeadings_deg"]
+for h in sorted(set(range(10,361,10))|set(range(f["from"],f["to"]+1,f["step"]))):live(f"g.par.h.{h:03d}",f"Курс {h}.",f"Heading {h:03d}.",h)
+for k in T["say"]["distance_km"]:live(f"g.par.km.{k}",f"Удаление {k}.",f"Distance {k}.",k)
+live("g.par.course","На курсе.","On course.")
+for d in T["say"]["aside_m"]:
+    live(f"g.par.left.{d}",f"Левее {d}.",f"{d} left of course.",d)
+    live(f"g.par.right.{d}",f"Правее {d}.",f"{d} right of course.",d)
+live("g.par.glide","На глиссаде.","On glide path.")
+for d in T["say"]["glide_m"]:
+    live(f"g.par.above.{d}",f"Выше {d}.",f"{d} above glide path.",d)
+    live(f"g.par.below.{d}",f"Ниже {d}.",f"{d} below glide path.",d)
 # cockpit voice warnings: the texts of the cockpit data, so that the unit says what it shows
 C=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","aircraft","mig29a-cockpit.json"),encoding="utf-8"))
 for x,t in [(q["id"],q["voice"]) for q in C["warnings"] if "voice" in q]+[(k,C["voice"][k]) for k in("seeAekran","test")]:

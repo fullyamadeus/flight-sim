@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 is next |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 built, voices and play check open |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1231,7 +1231,7 @@ Rules
 - Start point and route of the target vary with a seed.
 - The Sandbox stays as it is: same flight results, no weapons there for now.
 
-### M6.1 — Storm landing ☐
+### M6.1 — Storm landing ◐
 
 First, because it decides whether the mission can use the storm at all.
 - Talk-down by radar: ground control calls course, glide path and distance to runway 07. Asked for on
@@ -1239,6 +1239,27 @@ First, because it decides whether the mission can use the storm at all.
 - Tests: the scripted pilot, following only the calls and its instruments, lands in the storm at night
   with several gust seeds. Clear weather results unchanged.
 - The user lands in the storm. If it stays unfair, the mission gets less wind, not the Sandbox.
+
+Status: built 2026-12-28 on branch `m6.1`; 454 automated tests and the build pass. Open: 110 voice
+clips (until then the new lines are subtitles only) and the user's play check.
+
+As built
+- `src/radio/TalkDown.ts`, values in `data/radio/talkdown.json` (all ESTIMATED: no Soviet source for the
+  procedure was found). Radio menu, in the air: "Request talk-down"; the same row stops it.
+- From anywhere within 120 km: headings to a point 28 km before the runway and 8 km beside it, then onto
+  the runway line at 600 m; gear, flaps and landing clearance; glide path of 2°40' from about 13 km.
+  An aircraft already near the glide path, as in the airborne start, is taken down from there.
+- On the glide path a call every few seconds: distance, metres left or right, heading to fly, metres
+  above or below. The headings allow for the wind. It ends about 1 km before the runway.
+- Too far off close to the runway: sent around and led in again. Dangerously low: an urgent call.
+- The calls are built from short clips; a call shares one subtitle and is never repeated later.
+- It only reads the simulation: flights are the same with and without it.
+
+Results
+- A scripted pilot who has only the voice and the instruments, and takes over by eye at the end: all of 60
+  approaches in the storm landed (three starting places, 20 gust seeds each), 18 of 18 in rain. Some starts
+  close to the runway needed a second approach. So the storm can stay.
+- It was given an earlier flare in gusts; before that 3 of 41 storm approaches were hard landings.
 
 ### M6.2 — Intruder and guidance ☐
 
@@ -1514,3 +1535,5 @@ Start only after M7, one at a time, each with its own plan.
   voice warnings, subtitles, five calls in the checklist. 427 tests and the build pass. Checked in
   headless Chromium. Not yet played by the user.
 - 2026-12-28 — M5 played and accepted by the user. M6 planned with the user in five steps; M6.1 is next.
+- 2026-12-28 — M6.1 built: talk-down by landing radar, on the radio menu in every weather. 454 tests and the
+  build pass. Checked in headless Chromium. Voices not recorded, not yet played by the user.

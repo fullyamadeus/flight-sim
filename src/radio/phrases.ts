@@ -13,12 +13,21 @@ export interface Phrase {
   maxAge_s: number;
   ru: string;
   en: string;
+  /** What is spoken, with numbers as words. */
+  say?: string;
+  /** Part of a talk-down: true only now. The lines of one call share a subtitle, and nothing of it is ever repeated. */
+  live?: boolean;
 }
 export interface Clip { file: string; seconds: number }
 
 export const SPEAKERS = phraseData.speakers as Record<Speaker, { ru: string; en: string }>;
 export const PHRASES = new Map((phraseData.phrases as Phrase[]).map((p) => [p.id, p]));
 export const CLIPS = (clipData as { clips: Record<string, Clip[]> }).clips;
+
+/** The recordings of a line. One that is not recorded yet is silent and lasts as long as it would take to say. */
+export function takesOf(p: Phrase): readonly Clip[] {
+  return CLIPS[p.id] ?? [{ file: '', seconds: (p.live ? 0.3 : 0.9) + (p.say ?? p.ru).length * 0.077 }];
+}
 
 export function phrase(id: string): Phrase {
   const p = PHRASES.get(id);

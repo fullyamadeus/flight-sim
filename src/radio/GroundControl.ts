@@ -4,9 +4,10 @@ import type { Weather } from '../data/weather';
 import type { ZoneId } from '../world/Airspace';
 import { PHRASES } from './phrases';
 import { RadioChannel } from './RadioChannel';
+import { TALKDOWN, TalkDown, type RadarFix } from './TalkDown';
 
 export type ForeignZone = Exclude<ZoneId, 'GDR'>;
-export type TowerRequest = 'check' | 'start' | 'taxi' | 'takeoff' | 'land' | 'again';
+export type TowerRequest = 'check' | 'start' | 'taxi' | 'takeoff' | 'land' | 'par' | 'again';
 export type RequestId = CrewAction | TowerRequest;
 
 /** What the controller can know. Filled from the simulation in each fixed step (RadioLink). */
@@ -33,6 +34,7 @@ export interface RadioState {
   /** Zone at the point reached in 60 s on the present track. */
   zoneAhead: ForeignZone | null;
   crashed: boolean;
+  radar: RadarFix;
 }
 
 export interface MenuItem {
@@ -53,8 +55,11 @@ const ITEMS: Omit<MenuItem, 'enabled'>[] = [
   { id: 'taxi', group: 'tower', ru: 'Прошу руление', en: 'Request taxi' },
   { id: 'takeoff', group: 'tower', ru: 'Прошу взлёт', en: 'Request take-off' },
   { id: 'land', group: 'tower', ru: 'Прошу посадку', en: 'Request landing' },
+  { id: 'par', group: 'tower', ru: 'Прошу заход по радиолокатору', en: 'Request talk-down' },
   { id: 'again', group: 'tower', ru: 'Повторите', en: 'Say again' },
 ];
+
+const PAR_OFF = { ru: 'Прекратить заход по радиолокатору', en: 'Stop the talk-down' };
 
 const CREW: Record<CrewAction, string> = { powerOn: 'power.on', powerOff: 'power.off', chocksIn: 'chocks.in', chocksOut: 'chocks.out' };
 const REFUSAL = { already: 'g.no.already', moving: 'g.no.moving', engines: 'g.no.rpm', busy: 'g.no.busy' } as const;
@@ -76,6 +81,7 @@ const BORDER_REPEAT_S = 45;
  */
 export class GroundControl {
   readonly channel = new RadioChannel();
+  readonly talkDown: TalkDown;
   /**
    * For the checklist: the call was answered, or the flight has gone past the point where it was
    * due. So a player who does not want to talk is never held up.
@@ -97,7 +103,13 @@ export class GroundControl {
   private lastGc: string | null = null;
   private readonly answers = new Map<string, number>();
 
-  constructor(private readonly start: StartKind) {}
+  constructor(private readonly start: StartKind, runway_deg: number) {
+    this.talkDown = new TalkDown(this.channel, runway_deg, () => {
+      if (this.landCleared) return [];
+      this.landCleared = this.did.land = true;
+      return [{ id: `g.land.${this.s!.weather}`, pause: 0.5 }];
+    });
+  }
 
   step(dt: number, s: RadioState): void {
     if (!this.s) this.begin(s);
@@ -108,10 +120,12 @@ export class GroundControl {
       this.watchFlight(dt, s);
       this.watchBorder(dt, s);
     }
+    if (this.talkDown.active && (s.crashed || s.onGround || !s.radioPowered)) this.talkDown.stop();
+    this.talkDown.step(dt, s.radar);
     this.channel.step(dt);
     const now = this.channel.current?.phrase;
     if (now?.who === 'gc') {
-      if (now.id !== 'g.again.none') this.lastGc = now.id;
+      if (now.id !== 'g.again.none' && !now.live) this.lastGc = now.id;
       if (/^g\.check\./.test(now.id)) this.did.check = true;
       if (/^g\.start\./.test(now.id)) this.did.start = true;
       if (/^g\.taxi\.\d/.test(now.id)) this.did.taxi = true;
@@ -124,8 +138,8 @@ export class GroundControl {
     if (!s || s.crashed) return [];
     return ITEMS.filter((i) => {
       if (i.id === 'check' || i.id === 'again') return true;
-      return i.id === 'land' ? !s.onGround : s.onGround;
-    }).map((i) => ({ ...i, enabled: i.group === 'ground' || s.radioPowered }));
+      return i.id === 'land' || i.id === 'par' ? !s.onGround : s.onGround;
+    }).map((i) => ({ ...i, ...(i.id === 'par' && this.talkDown.active ? PAR_OFF : {}), enabled: i.group === 'ground' || s.radioPowered }));
   }
 
   /** The pilot is asking and has no answer yet: one request at a time. */
@@ -173,12 +187,29 @@ export class GroundControl {
         // Cleared from the request on: a pilot who rolls during the answer is not blamed.
         this.takeoffCleared = this.did.takeoff = true;
         return ask('p.takeoff', `g.takeoff.${s.weather}`, 'p.takeoff.rb');
+      case 'par':
+        return this.askTalkDown(s, ask);
       case 'land':
         if (s.onGround) return;
         if (s.distanceToAirfield_m > LAND_REQUEST_MAX_M) return ask('p.land', 'g.land.far');
         this.landCleared = this.did.land = true;
         return ask(s.gearDown ? 'p.land.gear' : 'p.land', `g.land.${s.weather}`, 'p.land.rb');
     }
+  }
+
+  private askTalkDown(s: RadioState, ask: (p: string, g: string, readback?: string) => void): void {
+    if (s.onGround) return;
+    if (this.talkDown.active) {
+      this.talkDown.stop();
+      return ask('p.par.off', 'g.par.off');
+    }
+    if (s.distanceToAirfield_m > TALKDOWN.maxDistance_m) return ask('p.par', 'g.par.far');
+    if (this.talkDown.canJoin(s.radar)) {
+      ask('p.par', 'g.par.descend', 'p.par.rb');
+      return this.talkDown.join(s.radar);
+    }
+    ask('p.par', 'g.par.ack', 'p.par.rb');
+    this.talkDown.begin(s.radar);
   }
 
   /** A voice warning starts. The warning unit has its own order: a new phrase takes the place of the last. */
@@ -250,7 +281,8 @@ export class GroundControl {
     } else if (this.gearCalled && !this.goAroundCalled && s.heightAboveGround_m < GO_AROUND_HEIGHT_M && !this.channel.has('g.gear')) {
       this.goAroundCalled = true;
       this.landCleared = false;
-      this.channel.say({ id: 'g.goaround' }, { id: 'p.goaround.rb', pause: 0.3 });
+      if (this.talkDown.active) this.talkDown.again(s.radar, 'g.goaround');
+      else this.channel.say({ id: 'g.goaround' }, { id: 'p.goaround.rb', pause: 0.3 });
     }
   }
 

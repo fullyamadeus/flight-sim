@@ -13,6 +13,7 @@ const DT = 1 / 120;
 const RAD = 1 / DEG;
 
 export type Phase =
+  | 'talkdown'
   | 'lineup'
   | 'roll'
   | 'rotate'
@@ -101,7 +102,7 @@ export class KeyboardPilot {
 
   private lastTap = new Map<string, number>();
   /** Press and release a key; ignored if the same key was tapped within the last second. */
-  private tap(code: string): void {
+  protected tap(code: string): void {
     if (this.t - (this.lastTap.get(code) ?? -10) < 1) return;
     this.lastTap.set(code, this.t);
     this.tapQueue.push(code);
@@ -124,11 +125,11 @@ export class KeyboardPilot {
   }
 
   // ---- instruments -------------------------------------------------------
-  private get a() {
+  protected get a() {
     return this.sim.aircraft;
   }
 
-  private state() {
+  protected state() {
     const a = this.a;
     const g = this.sim.ground;
     const rc = g.runwayCoords(a.position.x, a.position.z);
@@ -151,22 +152,22 @@ export class KeyboardPilot {
   }
 
   // ---- control laws a human approximates ---------------------------------
-  private pitchTo(pitchCmd: number, s: ReturnType<KeyboardPilot['state']>, gain = 0.07): number {
+  protected pitchTo(pitchCmd: number, s: ReturnType<KeyboardPilot['state']>, gain = 0.07): number {
     return gain * (pitchCmd - s.pitch) - 0.05 * s.q;
   }
 
-  private flightPathTo(gammaCmd: number, s: ReturnType<KeyboardPilot['state']>): number {
+  protected flightPathTo(gammaCmd: number, s: ReturnType<KeyboardPilot['state']>): number {
     // Pitch = flight path + AOA; outer loop corrects with measured flight path.
     const gamma = Math.asin(clamp(s.vs / Math.max(30, this.a.tas), -1, 1)) * RAD;
     return this.pitchTo(s.pitch + (gammaCmd - gamma) * 1.2, s, 0.09);
   }
 
-  private bankTo(bankCmd: number, s: ReturnType<KeyboardPilot['state']>): number {
+  protected bankTo(bankCmd: number, s: ReturnType<KeyboardPilot['state']>): number {
     return 0.035 * (bankCmd - s.bank) - 0.012 * s.p;
   }
 
   /** Bank command to fly a track (relative to the runway heading) and hold a lateral offset. */
-  private trackOffset(trackRel: number, offset: number, s: ReturnType<KeyboardPilot['state']>, maxBank: number, gain = 0.03): number {
+  protected trackOffset(trackRel: number, offset: number, s: ReturnType<KeyboardPilot['state']>, maxBank: number, gain = 0.03): number {
     // Offset is measured right of the runway centreline; sign flips when flying the reciprocal.
     const dir = Math.abs(trackRel) > 90 ? -1 : 1;
     const xErr = (offset - s.across) * dir;
@@ -175,7 +176,7 @@ export class KeyboardPilot {
     return clamp(hdgErr * 2.0, -maxBank, maxBank);
   }
 
-  private speed(target: number, s: ReturnType<KeyboardPilot['state']>): void {
+  protected speed(target: number, s: ReturnType<KeyboardPilot['state']>): void {
     // Lead the speed error with the speed trend, because the engines spool slowly.
     const now = (s.ias - this.lastIas) / DT;
     this.lastIas = s.ias;
@@ -198,7 +199,12 @@ export class KeyboardPilot {
   }
 
   // ---- the flight ----------------------------------------------------------
-  private setPhase(p: Phase): void {
+  /** Flying by the controller's voice alone; see TalkDownPilot. */
+  protected flyByVoice(_s: ReturnType<KeyboardPilot['state']>): { pitch: number; roll: number } {
+    throw new Error('this pilot does not listen');
+  }
+
+  protected setPhase(p: Phase): void {
     if (p !== this.phase) {
       this.phase = p;
       this.phaseT = 0;
@@ -235,6 +241,10 @@ export class KeyboardPilot {
       let useTrim = false;
 
       switch (this.phase) {
+        case 'talkdown':
+          ({ pitch: pitchStick, roll: rollStick } = this.flyByVoice(s));
+          useTrim = true;
+          break;
         case 'lineup':
           this.hold('Space', true);
           this.hold('KeyR', a.throttle.dry < 1);
@@ -339,7 +349,8 @@ export class KeyboardPilot {
           // Final at 330 km/h (DCS: 175 kt minimum); power comes off below 40 m to touch down near 140 kt.
           this.speed(s.h > 120 ? 330 : 280, s);
           useTrim = s.h > 60;
-          if (s.h < 8) this.setPhase('flare'); // DCS: flare at 20-30 ft
+          // DCS: flare at 20-30 ft. In gusts earlier if the aircraft is sinking fast just then.
+          if (s.h < 8 + (a.weather.still ? 0 : 3 * clamp(-s.vs - 3, 0, 3))) this.setPhase('flare');
           break;
         }
         case 'flare': {

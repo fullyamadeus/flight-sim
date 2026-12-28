@@ -1,0 +1,29 @@
+{
+  "_about": "Talk-down by landing radar to runway 07 (M6.1): where the controller leads the aircraft, and when he says what. All values are ESTIMATED; no Soviet source for the procedure was found. The glide path of 2 degrees 40 minutes and the speed of 330 km/h are those of the scripted circuit (M2, speed from the DCS manual).",
+  "maxDistance_m": 120000,
+  "glide_deg": 2.67,
+  "aimPastThreshold_m": 400,
+  "lead": {
+    "far_height_m": 3000, "height_m": 600, "descendWithin_m": 40000,
+    "gate": { "toAim_m": 28000, "aside_m": 8000 },
+    "joinBefore_m": 18000, "maxAngle_deg": 40, "lookAhead_m": 3500,
+    "fineWithin_m": 800, "change_deg": 7, "every_s": 8, "remind_s": 40, "headingOff_deg": 12, "heightOff_m": 150,
+    "config_m": 22000,
+    "direct": { "from_m": 7000, "aside_m": 500, "track_deg": 20, "height_m": 130 }
+  },
+  "final": {
+    "begin_m": 13600, "widest_m": 700, "highest_m": 200, "change_deg": 1.4, "maxAngle_deg": 15, "lookAhead_m": 1500, "lookAheadShare": 0.3,
+    "pause_s": 1, "headingOff_deg": 6,
+    "onCourse_m": 15, "onCourseShare": 0.006, "onGlide_m": 8, "onGlideShare": 0.0035,
+    "end_m": 1400,
+    "low": { "share": 0.55, "within_m": 9000, "again_s": 7 },
+    "abort": { "within_m": 3500, "aside_m": 70, "asideShare": 0.05, "above_m": 60 }
+  },
+  "drift_s": 12,
+  "say": {
+    "distance_km": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+    "aside_m": [20, 50, 100, 200, 300, 500],
+    "glide_m": [10, 20, 30, 50, 100],
+    "fineHeadings_deg": { "from": 46, "to": 98, "step": 2 }
+  }
+}

@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import type { Spoken } from './RadioChannel';
 import { GroundControl, type ForeignZone, type RadioState, type RequestId, type TowerRequest } from './GroundControl';
 import type { CrewAction } from '../sim/GroundCrew';
@@ -5,6 +6,7 @@ import type { Simulation } from '../sim/Simulation';
 import type { Weather } from '../data/weather';
 import { DEG } from '../sim/units';
 import { toRunway } from '../data/map';
+import { TALKDOWN, type RadarFix } from './TalkDown';
 import type { Zone } from '../world/Airspace';
 
 /** Seconds of flight the controller looks ahead for a border, and between two looks. ESTIMATED. */
@@ -29,9 +31,10 @@ export class RadioLink {
   private heardVoice: number;
   private ahead: ForeignZone | null = null;
   private lookIn = 0;
+  private readonly nose = new Vector3();
 
   constructor(private readonly sim: Simulation, private readonly weather: Weather) {
-    this.gc = new GroundControl(sim.startKind);
+    this.gc = new GroundControl(sim.startKind, sim.map.runway.heading_deg);
     this.heardCrew = sim.crew.message;
     this.heardVoice = sim.aircraft.sys.voice.serial;
     this.gc.step(0, this.state(0)); // the menu can be used at once
@@ -75,6 +78,22 @@ export class RadioLink {
     return taken;
   }
 
+  /** The aircraft on the landing radar of runway 07. */
+  get radar(): RadarFix {
+    const a = this.sim.aircraft, { map } = this.sim, v = a.velocity;
+    const { along, right } = toRunway(a.position.x, a.position.z, map);
+    const nose = this.nose.set(0, 0, -1).applyQuaternion(a.orientation); // Aircraft.heading() writes to its workspace
+    const heading_deg = Math.atan2(nose.x, -nose.z) / DEG;
+    return {
+      toAim_m: TALKDOWN.aimPastThreshold_m - map.runway.length / 2 - along,
+      right_m: right,
+      height_m: a.position.y + a.data.gear.left[1] - a.sys.fieldElevation,
+      verticalSpeed_mps: v.y,
+      heading_deg,
+      track_deg: Math.hypot(v.x, v.z) > 1 ? Math.atan2(v.x, -v.z) / DEG : heading_deg,
+    };
+  }
+
   private state(dt: number): RadioState {
     const { sim } = this;
     const a = sim.aircraft;
@@ -107,6 +126,7 @@ export class RadioLink {
       zone: foreign(sim.airspace.current),
       zoneAhead: this.ahead,
       crashed: a.crashed !== null,
+      radar: this.radar,
     };
   }
 }

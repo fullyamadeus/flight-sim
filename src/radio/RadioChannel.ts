@@ -1,4 +1,4 @@
-import { CLIPS, phrase, type Clip, type Phrase } from './phrases';
+import { phrase, takesOf, type Clip, type Phrase } from './phrases';
 
 export interface Line {
   id: string;
@@ -10,8 +10,10 @@ export interface Spoken {
   serial: number;
   phrase: Phrase;
   clip: Clip;
+  /** All lines of this call of a talk-down, for one subtitle. */
+  call?: readonly Phrase[];
 }
-interface Waiting extends Line { p: Phrase; group: number; age: number; again?: boolean }
+interface Waiting extends Line { p: Phrase; call?: readonly Phrase[]; group: number; age: number; again?: boolean }
 
 /** Seconds between two lines that do not belong together. */
 const GAP_S = 0.35;
@@ -39,6 +41,7 @@ export class RadioChannel {
     const group = ++this.groups;
     const added = lines.map((l) => ({ ...l, p: phrase(l.id), group, age: 0 }));
     if (!added.length) return;
+    if (added.every((w) => w.p.live)) for (const w of added) (w as Waiting).call = added.map((x) => x.p);
     const prio = added[0].p.prio;
     let at = this.queue.findIndex((w) => w.p.prio < prio);
     // Never split an exchange of the same or higher priority.
@@ -46,7 +49,8 @@ export class RadioChannel {
     this.queue.splice(at < 0 ? this.queue.length : at, 0, ...added);
     if (this.active && this.active.p.prio < prio) {
       const cut = this.active;
-      if (prio === WARNING && !cut.again) this.queue.splice(added.length, 0, { ...cut, again: true });
+      if (cut.p.live) this.queue = this.queue.filter((w) => !w.p.live); // the rest of that call is out of date as well
+      if (prio === WARNING && !cut.again && !cut.p.live) this.queue.splice(added.length, 0, { ...cut, again: true });
       this.current = null;
       this.active = null;
       this.wait = 0.1;
@@ -102,11 +106,11 @@ export class RadioChannel {
       return;
     }
     this.queue.shift();
-    const takes = CLIPS[next.id];
+    const takes = takesOf(next.p);
     const take = ((this.lastTake.get(next.id) ?? -1) + 1) % takes.length;
     this.lastTake.set(next.id, take);
     this.active = next;
     this.left = takes[take].seconds;
-    this.current = { serial: ++this.serial, phrase: next.p, clip: takes[take] };
+    this.current = { serial: ++this.serial, phrase: next.p, clip: takes[take], call: next.call };
   }
 }
