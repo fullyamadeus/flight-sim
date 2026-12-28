@@ -21,7 +21,7 @@ southern Baltic, 1989-90. The mission itself is fictional.
 
 Legend: ☐ not started · ◐ in progress · ☑ done
 
-**Progress on 2026-12-27**
+**Progress on 2026-12-28**
 
 | Milestone | State |
 |---|---|
@@ -33,10 +33,9 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.4b Main menu | Done; accepted by the user |
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
-| M5 Ground control | Built; to be played by the user |
-| M6, M7 | Not started |
-
-Open for the user: play check of M5.
+| M5 Ground control | Done; accepted by the user |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 is next |
+| M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
 on the target laptop, and a commit.
@@ -1138,7 +1137,7 @@ PC needs Git and Node.js. Where these cannot be installed, a GitHub Pages build
 that opens from a link is the fallback; add it only if needed.
 No export or import of settings or progress.
 
-## M5 — Ground control ◐
+## M5 — Ground control ☑
 
 Goal: a controller and a pilot who talk on the radio in Russian, in the Sandbox. Vectors, target
 calls and firing orders moved to M6 (user's decision, 2026-12-28).
@@ -1160,8 +1159,7 @@ Acceptance
   loudness.
 - Flight results and crew timings are unchanged; no measurable fps loss.
 
-Status: built 2026-12-28; not yet played by the user in the game. The user approved the voices on a
-listening page. 427 automated tests and the build pass.
+Status: built 2026-12-28; played and accepted by the user the same day. 427 automated tests and the build pass.
 
 As built
 - `data/radio/phrases.json`: 88 lines with Russian and English text; 98 clips, 2.6 MB. Audio and
@@ -1195,50 +1193,86 @@ Known limits
 - Synthetic voices: fairly calm in urgent calls too.
 - fps in the user's own browser still to be recorded.
 
-## M6 — Sensors, missiles and the night intercept ☐
+## M6 — The night intercept ☐
 
-Goal: the main mission, start to finish. Requires night, cloud and rain (M4.5).
-Switches on Missions in the main menu (M4.4b).
+Goal: one mission, from a cold cockpit to shutdown, about 25 minutes or more. Planned with the user on
+2026-12-28. Built in five steps, each with tests, a play check by the user and a commit.
 
-To be planned with the user before it is built. Direction given on 2026-12-28: Soviet doctrine of
-absolute centralised control. Ground control is the brain, the aircraft the weapon.
-- The automated guidance link (Lazur) brings the player to the target in silence: commands for
-  heading, altitude and speed appear in the cockpit, with few or no words.
-- The fighter's radar stays off until the end; ground control says when to switch it on and when
-  to fire.
-- Moved here from M5: vectors from the real positions of player and target, corrections, repeats,
-  notice of silence, a practice intercept of an unarmed target, and tests that the vectors lead to
-  the target from varied start positions.
-- To check: which link a Soviet 9-12 had. Forum sources say that domestic aircraft had Biryuza as
-  well as the older Lazur, and that the export 9-12A/B lacked Biryuza.
-- Draft phrases: «521-й, курс 040, высота 5000», «Цель прямо, удаление 30», «Цель на запросы не
-  отвечает», «Цель уничтожить. Пуск разрешаю». Numbers need recordings of their own.
+Philosophy: silent until the end. Ground control is the brain, the aircraft the weapon. The guidance
+link (Lazur) leads the player with cues in the cockpit; the radio stays quiet and the radar off until
+the command post orders otherwise.
 
-Sensors and weapons
-- N019 radar (search, lock, limits), IRST, helmet sight, HUD symbology, SPO-15
-  warning receiver. Simplified, but with realistic limits.
-- Cloud and rain degrade the IRST and infrared seekers.
-- R-27R (radar-guided), R-73 and R-60M (infrared), and the cannon. Launch zones,
-  seeker limits, flares and chaff. Performance figures cited or ESTIMATED.
+Briefing text, written by the user, to be used as it is:
 
-Mission: night, rain, one intruder. Area: the sea between Rügen and Bornholm,
-about 130 km from Damgarten. The intruder first enters East German airspace; an
-aircraft that stayed in international airspace would not be shot down.
-1. Alert in a dark cockpit. GC reports an unidentified aircraft in the airspace.
-2. Cold start, taxi and take-off in rain, cleared by GC.
-3. GC vectors the player through cloud towards the target.
-4. The player finds it on radar, closes in and reports.
-5. The target ignores calls. GC orders it destroyed and clears the launch.
-6. Missile engagement. The target may manoeuvre and use countermeasures.
-7. GC confirms the result and guides the player home to land.
+> Soviet air defense relied on absolute centralized control. The MiG-29 was merely the weapon; Ground
+> Control was the brain.
+>
+> Through the automated Lazur system, controllers dictated the intercept path in total silence—keeping
+> the fighter's radar dark until the final, lethal moment.
 
-- Firing without clearance fails the mission.
-- The start position, route and behaviour of the target vary on each attempt.
-- Debrief: procedure errors, time to intercept, weapon use, landing.
+The mission
+1. Briefing text on black, then a skippable camera shot of the aircraft at its stand in the storm
+   (10-15 s), with a low, melancholic trumpet. Then the cockpit.
+2. Fixed: night, storm, cold start. Ground control reports an unidentified aircraft in East German
+   airspace, now over the Baltic: intercept it, and destroy it if it does not respond.
+3. Start, taxi and take-off as in M5. After take-off the command post takes over with one short call.
+4. Silence. Heading, altitude and speed cues lead through the cloud (300-9,000 m) into clear moonlight.
+   The voice speaks only if the player ignores the cues for long.
+5. The target flies at about 10,500 m, north and east of Rügen, 90-100 km out, inside the 12-mile limit.
+   Between Rügen and Bornholm, the earlier choice, the map has international airspace.
+6. Close to it the player identifies it and rocks the wings. It does not respond.
+7. The command post orders radar on, lock and fire. The target burns and falls into the cloud.
+8. Guidance home, talk-down, landing, taxi, shutdown, debrief.
 
-Acceptance
-- Playable from cold start to shutdown without leaving the cockpit view.
-- 30 fps target on Low, including the missile launch; 24+ near the airfield.
+Rules
+- The target's clock starts at take-off, so that a slow cold start does not spoil the intercept. A
+  separate, generous limit runs from the alert to take-off.
+- Failed: crash; fire without clearance; take-off too late; target leaves East German airspace.
+- Start point and route of the target vary with a seed.
+- The Sandbox stays as it is: same flight results, no weapons there for now.
+
+### M6.1 — Storm landing ☐
+
+First, because it decides whether the mission can use the storm at all.
+- Talk-down by radar: ground control calls course, glide path and distance to runway 07. Asked for on
+  the radio menu; also in the Sandbox, in every weather.
+- Tests: the scripted pilot, following only the calls and its instruments, lands in the storm at night
+  with several gust seeds. Clear weather results unchanged.
+- The user lands in the storm. If it stays unfair, the mission gets less wind, not the Sandbox.
+
+### M6.2 — Intruder and guidance ☐
+
+- RC-135 as the target. Basis to check: the KC-135E of FlightGear (GPL-2.0 or later), with new nose
+  and side fairings. Own quality on Low, Medium and High, within 20k triangles and 20 draw calls on Low
+  together with missiles and effects. Position lights.
+- It flies a route from data, unarmed, without evasion.
+- Guidance from the real positions of player and target; cues on the HUD; a second controller's voice.
+- Check the thrust without afterburner: at 10,500 m the model seems to exceed Mach 1.1, which looks too fast.
+- To check: which link a Soviet 9-12 had. Only forum sources so far (Lazur, Biryuza).
+- Tests: the cues lead to the target from varied starts and in time.
+
+### M6.3 — Radar and missile ☐
+
+- N019 simplified: off, search, lock, with realistic limits. Uses the radar, weapon and SUV controls
+  that the cockpit already has, and the dark repeater screen.
+- R-27R only: launch zone, lock needed until impact. Figures cited or ESTIMATED.
+- Missile, smoke, hit, fire and fall; sounds.
+- Tests: hits inside the limits, misses outside them and when the lock is lost.
+
+### M6.4 — The mission ☐
+
+- Missions in the main menu, briefing, phases as a tested state machine, orders, failures, debrief,
+  checklist phase for the intercept.
+- Tests: the scripted pilot flies the whole mission; every failure has a test.
+
+### M6.5 — Opening and tuning ☐
+
+- Camera shot, trumpet (free licence or an original piece, approved by the user by ear) with its own
+  volume, difficulty, fps on all presets.
+
+Acceptance of M6
+- The user plays from cold start to shutdown without leaving the cockpit view, and accepts it.
+- 30 fps target on Low, including the launch; 24+ near the airfield.
 
 ## M7 — Release polish ☐
 
@@ -1258,6 +1292,7 @@ Start only after M7, one at a time, each with its own plan.
 
 - **Missions:** armed intruders, an intruder that complies and is escorted,
   pairs, patrol. The cheapest additions.
+- **More sensors and weapons:** IRST, helmet sight, SPO-15, R-73, R-60M, cannon, flares and chaff.
 - **Ultra preset** for a stronger PC.
 - **More airfields** on the Baltic map, smaller than Damgarten.
 - **Enemy fighters** that react to a violation of their airspace.
@@ -1350,6 +1385,12 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-28 | Ground control answers for the ground crew too, on the radio menu (`\`) | User's choice; one menu for everything that is said. |
 | 2026-12-28 | Clearances are spoken, never enforced; the checklist says when they are due | User's choice: an aesthetic matter, but a player without experience should know when to call. |
 | 2026-12-28 | Before any public release, settle the terms of the synthetic voices or replace them | The licence of the warning voice's recordings is unknown. |
+| 2026-12-28 | M6 split into M6.1-M6.5, storm landing first | It carries the largest risk. The user has landed in the storm by hand; the scripted pilot never has. |
+| 2026-12-28 | Mission in the storm instead of rain; target above the cloud at about 10,500 m | User's wish for a storm; the storm's cloud ends at 9,000 m, so the target can be seen in clear air. |
+| 2026-12-28 | Target inside the 12-mile limit off Rügen, no longer between Rügen and Bornholm | Only there is it in East German airspace, which also gives the time limit. |
+| 2026-12-28 | Only the radar and the R-27R; other sensors and weapons later | User agreed: the target is unarmed. |
+| 2026-12-28 | Guidance by silent cues on the HUD; voice for the handover, corrections and the final orders | User's philosophy for the mission: silent until the end. |
+| 2026-12-28 | Mission of 25 minutes or more, full cold start | User's choice: more game time. |
 
 ## Log
 
@@ -1472,3 +1513,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-28 — M5 (ground control) built: radio menu, Russian voices for pilot, ground control and
   voice warnings, subtitles, five calls in the checklist. 427 tests and the build pass. Checked in
   headless Chromium. Not yet played by the user.
+- 2026-12-28 — M5 played and accepted by the user. M6 planned with the user in five steps; M6.1 is next.
