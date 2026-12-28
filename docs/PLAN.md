@@ -1218,8 +1218,9 @@ The mission
 3. Start, taxi and take-off as in M5. After take-off the command post takes over with one short call.
 4. Silence. Heading, altitude and speed cues lead through the cloud (300-9,000 m) into clear moonlight.
    The voice speaks only if the player ignores the cues for long.
-5. The target flies at about 10,500 m, north and east of Rügen, 90-100 km out, inside the 12-mile limit.
-   Between Rügen and Bornholm, the earlier choice, the map has international airspace.
+5. The target is an SR-71 that has lost an engine: slow, and down from its usual height to about 10,000 m,
+   just above the cloud. North and east of Rügen, 90-100 km out, inside the 12-mile limit. Between Rügen
+   and Bornholm, the earlier choice, the map has international airspace.
 6. Close to it the player identifies it and rocks the wings. It does not respond.
 7. The command post orders radar on, lock and fire. The target burns and falls into the cloud.
 8. Guidance home, talk-down, landing, taxi, shutdown, debrief.
@@ -1241,7 +1242,7 @@ First, because it decides whether the mission can use the storm at all.
 - The user lands in the storm. If it stays unfair, the mission gets less wind, not the Sandbox.
 
 Status: built 2026-12-28 and accepted by the user the same day, then with subtitles only. The voices were
-recorded afterwards; the user has not judged them yet. 455 automated tests and the build pass.
+recorded afterwards and accepted after several hours of play. 455 automated tests and the build pass.
 
 As built
 - `src/radio/TalkDown.ts`, values in `data/radio/talkdown.json` (all ESTIMATED: no Soviet source for the
@@ -1271,9 +1272,17 @@ Voices
 
 ### M6.2 — Intruder and guidance ☐
 
-- RC-135 as the target. Basis to check: the KC-135E of FlightGear (GPL-2.0 or later), with new nose
-  and side fairings. Own quality on Low, Medium and High, within 20k triangles and 20 draw calls on Low
-  together with missiles and effects. Position lights.
+- SR-71 as the target (user's choice, instead of the RC-135). Model: FlightGear `Lockheed-SR71` by Emmanuel
+  Baranger, folder with the text of the GPL version 2, from `svn.code.sf.net/p/flightgear/fgaddon/trunk/Aircraft`.
+  32,334 triangles in all, but about 10,300 without wheels, gear struts, chute, burner and turbine, and
+  less without the rest of the gear. Texture: one file, 0.4 MB. Check scale, look and texture first and
+  show the user pictures. The other one, `SR71-BlackBird`, is split over several files and was not checked fully.
+- Own quality on Low, Medium and High, within 20k triangles and 20 draw calls on Low together with missiles
+  and effects. Position lights; one engine dead, the other lit.
+- Speed and height: after the real engine failure of 29 June 1987 the SR-71 levelled at 25,000 ft and about
+  380 knots (airandspaceforces.com, "Saving a Blackbird"). That is inside our storm cloud (300-9,000 m), so the
+  game uses about 10,000 m: ESTIMATED.
+- To check: the date of the mission against the retirement of the SR-71 around the turn of 1989-90.
 - It flies a route from data, unarmed, without evasion.
 - Guidance from the real positions of player and target; cues on the HUD; a second controller's voice.
 - Check the thrust without afterburner: at 10,500 m the model seems to exceed Mach 1.1, which looks too fast.
@@ -1420,6 +1429,9 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-28 | Only the radar and the R-27R; other sensors and weapons later | User agreed: the target is unarmed. |
 | 2026-12-28 | Guidance by silent cues on the HUD; voice for the handover, corrections and the final orders | User's philosophy for the mission: silent until the end. |
 | 2026-12-28 | Mission of 25 minutes or more, full cold start | User's choice: more game time. |
+| 2026-12-28 | Target is an SR-71 with a failed engine, not an RC-135 | User's favourite aircraft. A healthy one cannot be caught by a MiG-29; a damaged one over the Baltic is a real event of 1987, though without a MiG-29 and without a shot. |
+| 2026-12-28 | Landing in the storm stays as difficult as it is | User's choice after about 50 tries: it should take a skilled pilot. |
+| 2026-12-28 | Each step of M6 gets its own chat | User's wish; this plan and CLAUDE.md carry what the next one must know. |
 
 ## Log
 
@@ -1546,3 +1558,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-28 — M6.1 built: talk-down by landing radar, on the radio menu in every weather. 454 tests and the
   build pass. Checked in headless Chromium.
 - 2026-12-28 — M6.1 accepted by the user and merged; its 110 voice clips recorded. 455 tests. M6.2 is next.
+- 2026-12-28 — M6.1 with voices played for several hours and accepted by the user, who landed in the storm.
