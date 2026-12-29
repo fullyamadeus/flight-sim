@@ -12,6 +12,12 @@ const EARLY_S = 5, EARLY_TURNING_S = 16;
 const SEARCH_S = 3000, STEP_S = 2;
 /** A plan that changes the heading by more than this must hold for so long before the pilot sees it: between two nearly equal ways round, the cue must not jump. */
 const CHANGE_DEG = 25, CHANGE_S = 5;
+/** Where the cues lead straight to the station: up to so far ahead of the target and beside its course, on a track at most so far off it. */
+const NEAR = { ahead_m: 1500, aside_m: 4000, across_deg: 120 };
+/** Without any plan the player is ahead of where he should be: he flies so far off the target's course, to lose way, until there is one. */
+const LOSE_DEG = 110;
+/** Early by up to this, s, he is still behind the target, and the cues for closing in take over. */
+const AHEAD_S = 20;
 /** Heading errors below this are no turn, degrees. */
 const STEADY_DEG = 4;
 const steps = (v: number, by: number): number => Math.round(v / by) * by;
@@ -81,7 +87,10 @@ export class Guidance {
     /** Behind the target, and to the right of its course, m. */
     const behind = -(dx * s - dz * c), right = dx * c + dz * s;
     const across = Math.abs(wrap180(track - course / DEG));
-    if (this.phase === 'lead' && behind > G.behind_m * 0.5 && behind < G.behind_m * 3 && Math.abs(right) < behind * 0.6 && across < 70) this.phase = 'close';
+    // Near the target there is no room for a planned turn: there the cues lead straight to the station, also from beside it.
+    const near = behind > -NEAR.ahead_m && behind < G.behind_m && Math.abs(right) < Math.max(NEAR.aside_m, behind * 0.6) && across < NEAR.across_deg;
+    const astern = behind >= G.behind_m && behind < G.behind_m * 3 && Math.abs(right) < behind * 0.6 && across < 70;
+    if (this.phase === 'lead' && (near || astern)) this.phase = 'close';
     else if (this.phase === 'close' && (behind < -3000 || Math.abs(right) > Math.max(6000, behind))) this.phase = 'lead';
 
     const air = atmosphere(own.altitude), ias = (tas: number): number => casFromTas(tas, air) / KMH;
@@ -120,23 +129,30 @@ export class Guidance {
 
   /**
    * Track to fly now, rad: towards the point behind the target, on a path that is as long as the target needs to bring that point there.
-   * Such a path always exists sooner or later: for a player in front of the target it is a circle.
+   * There is none for a player who flies ahead of that point on the target's course: he first has to lose way.
    */
   private lead(own: Course, speed: number, target: Track, vt: number, course: number): number {
     const radius = speed ** 2 / (G0 * Math.tan(G.turnBank_deg * DEG)), s = Math.sin(course), c = Math.cos(course);
     const goal: Course = { x: 0, z: 0, heading: course }, early = this.turning ? EARLY_TURNING_S : EARLY_S;
     for (let t = 0; t < SEARCH_S; t += STEP_S) {
       goal.x = target.x + s * (vt * t - G.behind_m); goal.z = target.z - c * (vt * t - G.behind_m);
-      let best: TurnPath | null = null;
+      let best: TurnPath | null = null, spare = Infinity;
       for (const p of turnPaths(own, goal, radius)) {
-        const spare = t - p.length / speed;
-        if (spare >= 0 && spare < early && (!best || p.length < best.length)) best = p;
+        const left = t - p.length / speed;
+        if (left < 0) continue;
+        // The shortest of those in time; without one the least early.
+        if (left < early ? spare >= early || p.length < best!.length : left < spare) { best = p; spare = left; }
       }
       if (!best) continue;
+      // The place comes to him from behind: every way there would be flown far too early. A later one would only begin with minutes straight ahead.
+      if (spare > Math.max(early, AHEAD_S)) break;
       this.side = best.side;
       // The straight part is flown: now the last turn, onto the target's course.
       return best.straight < speed * 3 ? course : best.heading;
     }
-    return course;
+    // Away from the target's course, to the side on which he is already; once begun, the same way round.
+    const right = (own.x - target.x) * c + (own.z - target.z) * s;
+    if (!this.side) this.side = right < 0 ? -1 : 1;
+    return course + this.side * LOSE_DEG * DEG;
   }
 }
