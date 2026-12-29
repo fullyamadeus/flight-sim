@@ -1328,7 +1328,7 @@ Known limits
 - No collision with the target, and no contrail or smoke. Smoke belongs to M6.3.
 - The target makes no sound.
 
-Fix of the guidance (2026-12-29, branch `fix-guidance`, not yet played by the user)
+Fix of the guidance (2026-12-29, branch `fix-guidance`, played and accepted by the user)
 - Fault, reported by the user as a wrong heading: closer than 3 km behind the target, beside it or ahead of it, `Guidance` found no plan and showed the target's own
   course. The player overtook it and was sent straight on for ever, the target up to 180° behind him.
 - Now: near the target the cues lead straight to the station; a player who is ahead is turned away from the target's course by 110° to lose way, then led in behind it.
@@ -1894,4 +1894,4 @@ Start only after M7, one at a time, each with its own plan.
   Checked in headless Chromium with a software renderer. Not yet played by the user.
 - 2026-12-29 — M6.3d played and accepted by the user, merged into `main`. 60 fps on High.
 - 2026-12-29 — M6.3f built on branch `m6.3f`, played and accepted by the user, merged into `main`. 551 tests and the build pass. M6.3e is next.
-- 2026-12-29 — Guidance fixed on branch `fix-guidance`: wrong heading close to, beside and ahead of the target. Not yet played by the user.
+- 2026-12-29 — Guidance fixed on branch `fix-guidance`: wrong heading close to, beside and ahead of the target. Played and accepted by the user, merged into `main`. 554 tests and the build pass. M6.3e is next.
