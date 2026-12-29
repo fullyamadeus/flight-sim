@@ -9,6 +9,7 @@ import type { Spoken } from '../radio/RadioChannel';
 import { VOLUMES, type SoundSettings } from './settings';
 import { warningTone } from './warningTone';
 import { blast, blastMix } from './blast';
+import { launch, type LaunchTimes } from './launch';
 import { radarTone } from './radarTones';
 import type { WeaponTone } from '../weapons/WeaponSystem';
 
@@ -46,6 +47,8 @@ export class GameAudio {
   private readonly limiter = new ClickLimiter();
   private paused = false;
   private previewUntil = 0;
+  /** Launches that are still heard; each stops when called. */
+  private roars: (() => void)[] = [];
 
   constructor(settings: Readonly<SoundSettings>) {
     let player: AircraftAudio | null = null;
@@ -91,6 +94,7 @@ export class GameAudio {
   menu(): void {
     this.previewUntil = 0;
     this.updateRadio(null);
+    this.quietLaunch();
     this.player?.stop();
     this.weather?.stop(); // no thunder of the last flight
     if (this.weather) this.weather.level = MENU_LEVEL;
@@ -158,6 +162,17 @@ export class GameAudio {
   /** The sound of a hit, from this far away, m. */
   blast(distance: number, interior: boolean): void {
     if (this.player?.ctx.state === 'running') blast(this.player.ctx, this.player.buses.cockpit, blastMix(distance, interior));
+  }
+
+  /** A missile leaves the aircraft. */
+  launch(t: LaunchTimes, interior: boolean): void {
+    if (this.player?.ctx.state !== 'running') return;
+    this.roars = [...this.roars.slice(-1), launch(this.player.ctx, this.player.buses.cockpit, t, interior)];
+  }
+
+  quietLaunch(): void {
+    for (const stop of this.roars) stop();
+    this.roars = [];
   }
 
   warning(): void {

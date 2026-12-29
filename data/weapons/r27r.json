@@ -22,7 +22,16 @@
   },
   "launch": {
     "zone_km": { "v": [2, 18], "src": "DERIVED", "note": "shortest shot (DEA) and longest shot from behind (GSR), as in the document below; the game does not change them with height or speed" },
-    "meanSpeed_mps": { "v": 850, "src": "ESTIMATED", "note": "only for the time to impact on the HUD" }
+    "meanSpeed_mps": { "v": 850, "src": "ESTIMATED", "note": "distance over this speed gives the time to impact, on the HUD and for the hit; the missile that one sees arrives then" }
+  },
+  "show": {
+    "_note": "M6.3d: what one sees of the flight. A smooth path from the rail to the target, no forces; hit or miss do not depend on it.",
+    "light_s": { "v": 0.35, "src": "ESTIMATED", "note": "from the release to the motor" },
+    "drop_m": { "v": 3, "src": "ESTIMATED", "note": "how far it sinks under the pylon" },
+    "burn_s": { "v": 3.5, "src": "ESTIMATED", "note": "no source for the burning time was looked for" },
+    "ease": { "v": 1.7, "src": "ESTIMATED", "note": "way against time: slow at first, then faster" },
+    "past_m": { "v": 60, "src": "ESTIMATED", "note": "a shot from outside the launch zone goes past at this distance" },
+    "gone_s": { "v": 45, "src": "ESTIMATED", "note": "no longer drawn so long after the launch" }
   },
   "file": {
     "name": "R-27R",

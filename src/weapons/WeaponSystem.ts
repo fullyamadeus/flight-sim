@@ -1,8 +1,10 @@
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
+import { EXTERIOR } from '../data/exterior';
 import { RADAR } from '../data/radar';
 import type { WeaponData } from '../data/weapon';
 import type { ControlFrame } from '../input/PilotInput';
 import type { Simulation } from '../sim/Simulation';
+import { MissilePath } from './MissilePath';
 import { Radar, type Contact, type RadarEvent, type RadarState } from './Radar';
 
 export type WeaponTone = RadarEvent | 'permit';
@@ -40,14 +42,20 @@ interface Target { position: Vector3; velocity: Vector3 }
  * Stepped before the simulation, so that it sees the presses of cockpit buttons before the aircraft systems consume them.
  *
  * A missile leaves its rail and its time to impact is counted down. It hits if the launch was permitted and the lock has
- * held without a break until then. What it does on the way comes with M6.3d.
+ * held without a break until then. What one sees of it on the way is a `MissilePath`, which ends when the time has run down.
  */
 export class WeaponSystem {
   readonly radar = new Radar(RADAR);
   /** Which missiles are still there, left and right. */
   readonly rails: [boolean, boolean] = [true, true];
   /** Missiles on their way, in the order of launch: seconds to impact, and whether each can still hit. */
-  private shots: { left: number; good: boolean }[] = [];
+  private shots: { left: number; good: boolean; path: MissilePath }[] = [];
+  /** All that can be seen in the air, those that have missed included. */
+  readonly paths: MissilePath[] = [];
+  /** Seconds since the flight began, for smoke and motor. */
+  time = 0;
+  /** A missile leaves its rail. */
+  onLaunch: () => void = () => {};
   /** A missile has hit the target. */
   onHit: () => void = () => {};
   permitted = false;
@@ -83,6 +91,7 @@ export class WeaponSystem {
   step(dt: number, c: Pick<ControlFrame, 'radar' | 'radarLock' | 'fire'>, target: Target | null, link: boolean): WeaponTone[] {
     const { sim, radar, weapon: w } = this, a = sim.aircraft, { sw } = a.sys;
     if (a.crashed) return [];
+    this.time += dt;
     if (c.radar) sw.set('radarMode', sw.get('radarMode') === 2 ? 1 : 2);
     if (c.radarLock) sw.tap('radarLock');
     const tones: WeaponTone[] = radar.step(dt, {
@@ -100,7 +109,7 @@ export class WeaponSystem {
     if (permitted && !this.permitted) tones.push('permit');
     this.permitted = permitted;
 
-    this.fly(dt);
+    this.fly(dt, target);
     // One press, one missile.
     if (!c.fire) this.spent = false;
     if (c.fire && !this.spent) {
@@ -110,15 +119,22 @@ export class WeaponSystem {
     return tones;
   }
 
-  private fly(dt: number): void {
-    const { radar, shots } = this;
+  private fly(dt: number, target: Target | null): void {
+    const { radar, shots, paths, sim } = this;
     for (const s of shots) {
       s.left -= dt;
-      s.good &&= radar.state === 'lock';
+      if (radar.state !== 'lock') { s.good = false; s.path.release(); }
     }
+    for (const p of paths) p.step(dt, target);
     const hit = shots.some((s) => s.left <= 0 && s.good);
     // After a hit there is nothing left for the others to find.
     this.shots = hit ? [] : shots.filter((s) => s.left > 0);
+    for (const s of shots) if (hit && s.left > 0) s.path.release();
+    for (let i = paths.length - 1; i >= 0; i--) {
+      const p = paths[i]!, shot = shots.find((s) => s.path === p);
+      const gone = (hit && !!shot && shot.left <= 0 && shot.good) || p.age > this.weapon.show.gone_s || p.position.y < sim.groundHeight(p.position.x, p.position.z);
+      if (gone) paths.splice(i, 1);
+    }
     if (!hit) return;
     radar.drop();
     this.permitted = false;
@@ -131,7 +147,13 @@ export class WeaponSystem {
     this.sim.aircraft.stores = this.stores();
     // The target flies away from the missile, or towards it: its speed along the line of sight.
     const a = this.sim.aircraft, away = target.velocity.dot(new Vector3().copy(target.position).sub(a.position).normalize());
-    this.shots.push({ left: at.distance / Math.max(100, this.weapon.launch.meanSpeed_mps - away), good: permitted });
+    const left = at.distance / Math.max(100, this.weapon.launch.meanSpeed_mps - away), sign = side ? 1 : -1;
+    const [x, y, z] = this.weapon.mount.position, [ox, oy, oz] = EXTERIOR.offset;
+    const start = { position: new Vector3(sign * x + ox, y + oy, z + oz).applyQuaternion(a.orientation).add(a.position), orientation: new Quaternion().copy(a.orientation) };
+    const path = new MissilePath(this.weapon.show, start, a.velocity, left, sign, !permitted);
+    this.paths.push(path);
+    this.shots.push({ left, good: permitted, path });
+    this.onLaunch();
   }
 
   /** Mass and drag area under the wings now. The pylons stay. */

@@ -51,6 +51,8 @@ export class FlightSession {
   onShot: (s: Shot) => void = () => {};
   /** A tone of the radar starts. */
   onTone: (t: WeaponTone) => void = () => {};
+  /** A missile leaves its rail. */
+  onLaunch: () => void = () => {};
   /** The sound of a hit arrives, from this far away, m. */
   onBlast: (distance: number) => void = () => {};
   /** The pilot moved a control; `back`: switched off or turned down. */
@@ -118,7 +120,7 @@ export class FlightSession {
     this.sim.start(kind, weather, seed, this.weapons?.stores());
     if (kind !== 'cold') this.weapons?.setReady(!!radarOn);
     this.intercept = intercept ? new Intercept(this.sim, intercept, seed) : null;
-    if (this.weapons) this.weapons.onHit = () => this.intercept?.destroy();
+    if (this.weapons) { this.weapons.onHit = () => this.intercept?.destroy(); this.weapons.onLaunch = () => this.onLaunch(); }
     if (dark) Object.assign(this.sim.aircraft.sys.sw.pos, NIGHT_SWITCHES[kind]);
     this.radio = new RadioLink(this.sim, weather);
     this.sound.reset(this.sim);

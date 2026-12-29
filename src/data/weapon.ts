@@ -1,5 +1,6 @@
 import raw from '../../data/weapons/r27r.json';
 import type { AircraftFile } from './aircraftFile';
+import type { ShowData } from '../weapons/MissilePath';
 import { unwrap } from './sourced';
 
 type V3 = [number, number, number];
@@ -12,6 +13,8 @@ export interface WeaponData {
   /** Origin of the right missile in the model frame of the aircraft; the left one is its mirror image. */
   mount: { position: V3; missileCdA_m2: number; pylonCdA_m2: number };
   launch: { zone_km: [number, number]; meanSpeed_mps: number };
+  /** What one sees of its flight. */
+  show: ShowData;
 }
 
 export const R27R = unwrap<WeaponData>(raw);

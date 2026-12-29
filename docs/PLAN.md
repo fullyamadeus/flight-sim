@@ -1341,7 +1341,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 | M6.3a | Missile on the aircraft and in the menu | `m6.3` | Done, accepted by the user on 2026-12-29 |
 | M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Done, accepted by the user on 2026-12-29 |
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Done, accepted by the user on 2026-12-29 |
-| M6.3d | Flight of the missile | `m6.3d` | Not started |
+| M6.3d | Flight of the missile | `m6.3d` | In progress, simple version; see "Progress" in its section |
 | M6.3e | Warning burst of the cannon | `m6.3e` | Not started |
 
 If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
@@ -1420,6 +1420,16 @@ Known limits
 - The flash does not light up cloud or cockpit.
 
 **M6.3d ☐: flight of the missile**
+
+Progress (update with every commit; a new chat starts here: `git checkout m6.3d`)
+- A safety check stopped the first chat. The simple version is the one being built; the full flight model is dropped.
+- [x] Code written: `src/weapons/MissilePath.ts`, `src/render/MissilesInFlight.ts`, `src/audio/launch.ts`, values under `show` in `data/weapons/r27r.json`
+- [ ] Tests: path, misses, two missiles, restart
+- [ ] Look at it in the browser
+- [ ] Triangles and draw calls on Low, Medium and High
+- [ ] As-built notes and log
+- [ ] Played and accepted by the user, then merge into `main`
+
 - First choice: the missile flies as its own object in the fixed step of the game, with published mass and top speed; thrust, drag and
   turning limit are game values, ESTIMATED.
 - If a safety check stops that work: do not try the same again and do not reword it. Tell the user and build the simple version: the shot hits or misses by

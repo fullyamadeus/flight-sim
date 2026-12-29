@@ -8,6 +8,7 @@ import { CameraRig } from '../render/CameraRig';
 import { CockpitModel, EYE } from '../render/cockpit/CockpitModel';
 import type { Spot } from '../render/cockpit/spots';
 import { Hud, HudData } from '../render/Hud';
+import type { MissilesInFlight } from '../render/MissilesInFlight';
 import type { IntruderModel } from '../render/IntruderModel';
 import type { AircraftModel } from '../render/AircraftModel';
 import type { World } from '../render/World';
@@ -17,6 +18,7 @@ import type { Listener } from '../sim/Sound';
 import { standCrew } from '../sim/standCrew';
 import { outsideLights } from '../sim/lights';
 import { DEG } from '../sim/units';
+import { R27R } from '../data/weapon';
 import { WEATHERS } from '../data/weather';
 import { CockpitUI } from '../ui/CockpitUI';
 import { heightAt } from '../world/heightfield';
@@ -37,6 +39,7 @@ export interface FlightViewParts {
   world: World;
   model: AircraftModel;
   intruder: IntruderModel;
+  missiles: MissilesInFlight;
   cockpit: CockpitModel;
   rig: CameraRig;
   session: FlightSession;
@@ -100,6 +103,7 @@ export class FlightView {
     this.ui.reset(); // nothing shows until a flight begins
     session.onShot = (s) => audio.shot(s);
     session.onTone = (t) => audio.radar(t);
+    session.onLaunch = () => audio.launch(R27R.show, rig.mode === 'cockpit');
     session.onBlast = (d) => audio.blast(d, rig.mode === 'cockpit');
     session.onMove = (id, back) => audio.click(COCKPIT.controls.find((c) => c.id === id)?.click ?? 'toggle', this.panOf(id), back);
     session.keyboard.onAppAction = (a) => this.appAction(a);
@@ -131,6 +135,7 @@ export class FlightView {
   /** The flight began again: nothing said or shown before counts. The camera mode stays. */
   restarted(): void {
     const { rig } = this.parts;
+    this.parts.audio.quietLaunch();
     rig.snap();
     rig.centre();
     this.parts.cockpit.rain?.settle(WEATHERS[this.parts.session.options.weather].look.rain * (this.parts.session.options.start === 'airborne' ? 0.4 : 1));
@@ -141,6 +146,7 @@ export class FlightView {
   /** Back to the main menu. */
   close(): void {
     this.parts.intruder.hide();
+    this.parts.missiles.hide();
     this.active = false;
     this.freeCursor();
     this.ui.reset();
@@ -371,6 +377,8 @@ export class FlightView {
     } else drawAircraft(world, model, sim, pose, alpha, session.weapons?.rails ?? null);
     if (session.intercept) this.parts.intruder.update(world, session.intercept.intruder, alpha, world.camera, settings.get('brightness'));
     else this.parts.intruder.hide();
+    if (session.weapons) this.parts.missiles.update(world, session.weapons, alpha, world.camera);
+    else this.parts.missiles.hide();
 
     const r = world.renderer;
     r.info.reset();
