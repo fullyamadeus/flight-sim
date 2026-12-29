@@ -1424,7 +1424,7 @@ Known limits
 Progress (update with every commit; a new chat starts here: `git checkout m6.3d`)
 - A safety check stopped the first chat. The simple version is the one being built; the full flight model is dropped.
 - [x] Code written: `src/weapons/MissilePath.ts`, `src/render/MissilesInFlight.ts`, `src/audio/launch.ts`, values under `show` in `data/weapons/r27r.json`
-- [ ] Tests: path, misses, two missiles, restart
+- [x] Tests: path, misses, two missiles, restart, smoke per preset (`tests/launch.test.ts`)
 - [ ] Look at it in the browser
 - [ ] Triangles and draw calls on Low, Medium and High
 - [ ] As-built notes and log
