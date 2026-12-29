@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 is next |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 specified with the user, not started |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1221,8 +1221,8 @@ The mission
 5. The target is an SR-71 that has lost an engine: slow, and down from its usual height to about 10,000 m,
    just above the cloud. North and east of Rügen, 90-100 km out, inside the 12-mile limit. Between Rügen
    and Bornholm, the earlier choice, the map has international airspace.
-6. Close to it the player identifies it and rocks the wings. It does not respond.
-7. The command post orders radar on, lock and fire. The target burns and falls into the cloud.
+6. Close to it, at 300 m, the player identifies it and rocks the wings. It does not respond.
+7. The cues lead him back to about 3 km. The command post orders radar on, lock and fire. The target burns and falls into the cloud.
 8. Guidance home, talk-down, landing, taxi, shutdown, debrief.
 
 Rules
@@ -1230,7 +1230,7 @@ Rules
   separate, generous limit runs from the alert to take-off.
 - Failed: crash; fire without clearance; take-off too late; target leaves East German airspace.
 - Start point and route of the target vary with a seed.
-- The Sandbox stays as it is: same flight results, no weapons there for now.
+- The Sandbox keeps its flight results by default. From M6.3 it has a Weapons choice (user's decision, 2026-12-29).
 
 ### M6.1 — Storm landing ☑
 
@@ -1329,11 +1329,79 @@ Known limits
 
 ### M6.3 — Radar and missile ☐
 
-- N019 simplified: off, search, lock, with realistic limits. Uses the radar, weapon and SUV controls
-  that the cockpit already has, and the dark repeater screen.
-- R-27R only: launch zone, lock needed until impact. Figures cited or ESTIMATED.
-- Missile, smoke, hit, fire and fall; sounds.
-- Tests: hits inside the limits, misses outside them and when the lock is lost.
+This section is the specification, agreed with the user on 2026-12-29. Nothing is built yet. It is gameplay for a
+single-player game: what the player sees, does and hears in the cockpit.
+
+Order of work. Each step is tested, committed and pushed to branch `m6.3` before the next one begins, so that nothing is lost.
+1. Missile on the aircraft and in the menu
+2. Cockpit, HUD, Sandbox and trial flights
+3. Target: smoke, hit, fire and fall
+4. Flight of the missile
+
+**Step 1: missile on the aircraft and in the menu**
+- Exterior model of the R-27R with its published size, and pylons: our MiG-29 model has none. Built by a script, or a model with a
+  free licence, logged in CREDITS.md. Own quality on Low, Medium and High.
+- Two missiles, on the inner pylons under the wings as on the real aircraft. The place is checked against photographs and is ESTIMATED.
+- They are seen when the player moves round the aircraft in the main menu, always. In flight they are there when the flight has weapons,
+  and one is gone after it has been fired. The menu camera keeps clear of them. They clear the ground, the gear and the flaps.
+- The menu's technical file of the MiG-29A gets a button **Weapons**. It opens a document for the R-27R in the same style: facts and
+  figures with their sources, and a blueprint drawn by a script from our own model, with dimension lines and Russian labels as decoration.
+  A way back to the aircraft. The note "Not yet in the game" under Armament goes for the R-27R and stays for the others.
+- One data file per weapon, so that another weapon needs only another file. Only the R-27R now.
+
+**Step 2: cockpit, HUD, Sandbox and trial flights**
+- Switches: WEAPON (`weapon`) and ACS (`acs`), both already in the ALL ON frame; radar panel ИЗЛ (`controls/RLPK/Izl`); lock button on
+  the throttle (`controls/RUD/ZahvatMRK`); trigger on the stick. The radar warms up after switching on (ESTIMATED).
+- Keys: `` ` `` radar transmit or off, Tab lock or release, Enter held to fire. All letters are taken, and digits choose rows of the radio menu.
+- Radar as a tested state machine: off, warming up, search, locking, lock. The scan follows the guidance link, so the player steers no
+  cursor: he keeps the target inside the scan zone, its mark appears within a few seconds, Tab locks it in 1 to 4 s.
+- HUD, and the same picture on the dark repeater screen: range scale, scan zone, target mark; with a lock a frame on the target,
+  distance, closing speed, a bar with the launch zone, ПР when a launch is permitted, and after the launch the time to impact.
+- Tones for search and lock.
+- Cues: once the radar transmits they hold the player 3 km behind the target instead of 300 m, which is too close for this missile.
+  Measure the added time with the scripted pilot (about 1.5 minutes, ESTIMATED); M6.2 left 3.5 to 6 minutes. If it is too tight, M6.4 makes the route longer.
+- Sandbox: a fourth choice, **Weapons**: None (default, flight results as before) or 2 × R-27R with the SR-71 on its route and the
+  guidance cues. Works with every start, time and weather.
+- The two missiles count with their mass, about 500 kg, and a small drag (ESTIMATED). Repeat the M6.2 tests with them.
+- Trial flights: the four of M6.2 get missiles. Two more start 9 km behind the target with the radar warm: night storm, and clear day.
+
+**Step 3: target**
+- Smoke from the dead engine. After a hit: flash, delayed thud, fire, smoke, a roll to one side and the fall into the cloud. Guidance ends.
+
+**Step 4: flight of the missile**
+- First choice: the missile flies as its own object in the fixed step of the game, with published mass and top speed; thrust, drag and
+  turning limit are game values, ESTIMATED.
+- If a safety check stops that work: do not try the same again and do not reword it. Tell the user and build the simple version: the shot hits or misses by
+  distance and by whether the lock was held, the speed follows a simple curve (ESTIMATED), and the missile moves on a smooth path.
+  If that is stopped too, leave the flight out and say so; steps 1 to 3 stand on their own.
+- The same for the player in both versions: without a lock it stays on the rail; outside the launch zone it can be fired and misses;
+  the lock must hold until impact, within the radar's limits, or it misses. The real missile's internal guidance is not modelled.
+- Launch: thump, roar, bright motor that burns out, smoke trail. Every effect has its own quality per preset.
+
+Figures found on 2026-12-29, all secondary sources; read them again before use
+
+| | Value | Source |
+|---|---|---|
+| Mass, length, diameter, span | 253 kg, 4.08 m, 0.23 m, 0.772 m | Wikipedia, R-27 (air-to-air missile) |
+| Top speed | Mach 4.5 | Wikipedia; deagel.com |
+| Longest shot, head-on / from behind | 60 / 18 km | globalsecurity.org, R-27R1 |
+| Shortest shot | 2 km | deagel.com |
+| Radar finds a fighter from behind, high up | 25-35 km, holds it 20-35 km | toad-design.com, N019 Radar |
+| Lock from behind | 1-4 s | the same |
+| Antenna limits | 65° to each side, 56° up, 36° down | the same |
+| Scan zone from behind, below 20 km | 40° wide, 16.5° high | the same |
+
+Tests
+- Hits inside the limits; misses outside them and when the lock is lost; no launch without power, switches or lock.
+- Sandbox without weapons: same flight results as before. Presets change nothing in the simulation.
+- Document: a source for every figure, size of the model against the published size.
+
+Acceptance
+- The user plays it and compares the fps with M6.2: about 60 on Medium and 42 on High. Triangles and draw calls are measured on all presets;
+  within the 20k triangles and 20 draw calls that Low has for target, missiles and effects.
+- Merge into `main` only after the user has played and accepted it.
+
+Not in M6.3: the order to fire, and the penalty for firing without it. Both belong to M6.4.
 
 ### M6.4 — The mission ☐
 
@@ -1474,6 +1542,11 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-28 | The target flies west along the coast instead of staying north-east of Rügen | About 115 km of East German airspace instead of a corner of it: room for a fair time limit. Accepted with M6.2. |
 | 2026-12-28 | Dry thrust reduced above 4,000 m | The aircraft flew supersonic without afterburner. Accepted with M6.2. |
 | 2026-12-28 | Command post spoken by the pilot's voice, much deeper | The fourth Russian Piper voice, "ruslan", is not known to be free. |
+| 2026-12-29 | Fire from about 3 km, not from the 300 m of the identification | The shortest shot of the R-27R is about 2 km. 4 km would cost more of the time before the target leaves. |
+| 2026-12-29 | No manual steering of the radar scan | User agreed: with one target it adds work but no decision. |
+| 2026-12-29 | Weapons in the Sandbox, as a choice; None stays the default | User's wish; earlier flight results stay comparable. |
+| 2026-12-29 | Missiles always shown on the aircraft in the main menu, and a Weapons document in its technical file | User's wish. One data file per weapon, only the R-27R for now. |
+| 2026-12-29 | Missile's flight first as its own object, the simple version only if a safety check stops that | User's wish for realism. Done last, so that the rest of M6.3 does not depend on it. |
 
 ## Log
 
@@ -1605,3 +1678,5 @@ Start only after M7, one at a time, each with its own plan.
   pass. Checked in headless Chromium with a software renderer: menu, all four trials, restart, return. Not yet played by the user.
 - 2026-12-29 — M6.2 played and accepted by the user, who found the HUD cues clear and helpful and landed back at Damgarten.
   Merged into `main`. About 60 fps on Medium and 42 on High close to the target. M6.3 is next.
+- 2026-12-29 — M6.3 specified with the user, including weapons in the Sandbox, missiles on the aircraft in the menu and a Weapons
+  document. Nothing built: a safety check stopped a reply in the first chat, before any code was committed. It continues in a new chat.
