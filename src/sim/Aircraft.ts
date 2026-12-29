@@ -50,6 +50,8 @@ export class Aircraft {
   private flowShare = 1;
 
   fuel: number;
+  /** What hangs under the wings: kg, and drag area in m². It acts at the CG. */
+  stores = { mass: 0, cdA: 0 };
   /** Pitch trim, stabilator radians (negative = trailing edge up = nose up). */
   trim = 0;
   readonly stick = { pitch: 0, roll: 0, yaw: 0 };
@@ -105,7 +107,7 @@ export class Aircraft {
   }
 
   get mass(): number {
-    return this.data.mass.operatingEmpty + this.fuel;
+    return this.data.mass.operatingEmpty + this.fuel + this.stores.mass;
   }
 
   /** Inertia (roll, pitch, yaw), kg m², scaled with mass. */
@@ -349,6 +351,8 @@ export class Aircraft {
     if (this.sys.canopy.lost && this.tas > 1) {
       fw.addScaledVector(this.airVelocity(this.tmp2).normalize(), -this.qbar * this.data.geometry.wingArea * this.data.canopy.lostDeltaCd);
     }
+
+    if (this.stores.cdA > 0 && this.tas > 1) fw.addScaledVector(this.airVelocity(this.tmp2).normalize(), -this.qbar * this.stores.cdA);
 
     if (ground) ground.apply(this, dt, fw, m);
 

@@ -50,6 +50,8 @@ export interface Cues {
 export class Guidance {
   phase: 'lead' | 'close' = 'lead';
   cues: Cues | null = null;
+  /** The radar is on the air: hold the distance of the shot, not that of the identification. */
+  firing = false;
   private drift: number | null = null;
   private wait = 0;
   /** The turn onto the target's course is being flown, and the side it goes to. */
@@ -62,7 +64,7 @@ export class Guidance {
     this.phase = 'lead';
     this.cues = this.drift = null;
     this.wait = this.side = 0;
-    this.turning = false;
+    this.turning = this.firing = false;
     this.shown = null;
   }
 
@@ -90,9 +92,9 @@ export class Guidance {
       this.turning = false;
       this.shown = null;
       want = course / DEG - clamp(Math.atan((right - S.right_m) / C.lookAhead_m) / DEG, -C.maxAngle_deg, C.maxAngle_deg);
-      const to = behind - S.behind_m;
+      const to = behind - (this.firing ? S.fire_m : S.behind_m);
       // The same speed over the ground as the target, and a little more; the wind is the difference between ground and air.
-      tas = own.tas - speed + vt + Math.sign(to) * Math.min(to > 0 ? C.max_mps : 12, Math.sqrt(2 * C.decel_mps2 * Math.abs(to)));
+      tas = own.tas - speed + vt + Math.sign(to) * Math.min(to > 0 ? C.max_mps : this.firing ? C.back_mps : 12, Math.sqrt(2 * C.decel_mps2 * Math.abs(to)));
     } else {
       want = this.lead({ x: own.x, z: own.z, heading: track * DEG }, Math.max(speed, G.planSpeed_mps), target, vt, course) / DEG;
       const last = this.shown;
@@ -103,7 +105,7 @@ export class Guidance {
       tas = G.cruiseMach * air.speedOfSound;
     }
     const distance = Math.hypot(dx, dz, own.altitude - target.altitude);
-    const below = this.phase === 'close' && distance < S.from_m ? S.below_m : G.below_m;
+    const below = this.phase === 'close' && distance < S.from_m && !this.firing ? S.below_m : G.below_m;
     const heading = ((Math.round(want + clamp(this.drift, -15, 15)) % 360) + 360) % 360, error = wrap180(heading - own.heading_deg);
     if (Math.abs(error) > 90 && this.side) this.turning = true;
     else this.side = 0; // the shorter way is the right one

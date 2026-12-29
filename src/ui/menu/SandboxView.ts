@@ -1,9 +1,9 @@
 import { CHOICES, UNAVAILABLE_HINT, choose, type FlightOptions, type OptionGroup } from '../../app/sandbox';
 import { button, element } from './MenuShell';
 
-const TITLES: Record<OptionGroup, string> = { start: 'Start', time: 'Time of day', weather: 'Weather' };
+const TITLES: Record<OptionGroup, string> = { start: 'Start', time: 'Time of day', weather: 'Weather', weapons: 'Weapons' };
 
-/** The Sandbox screen: one choice in each of three groups, and Fly. `onChange`: a choice was made, but not yet flown. */
+/** The Sandbox screen: one choice in each group, and Fly. `onChange`: a choice was made, but not yet flown. */
 export function sandboxView(initial: FlightOptions, onFly: (o: FlightOptions) => void, onChange: (o: FlightOptions) => void = () => {}): HTMLElement {
   let options = initial;
   const root = element('div', 'sandbox');

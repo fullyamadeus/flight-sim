@@ -19,8 +19,8 @@ const fly = (s: FlightSession, seconds: number, until: () => boolean = () => fal
   for (let i = 0; i < seconds / SIM_DT && !until(); i++) s.step(SIM_DT);
 };
 
-/** State that did not exist when the fixture was written: the air mass and the tyres that hold on in wind (M4.5b). All of it rests in clear weather. */
-const NEW = ['weather', 'flowShare', 'hold', 'startWeather', 'seed'];
+/** State that did not exist when the fixture was written: the air mass the tyres that hold on in wind (M4.5b), and the weapons (M6.3b). All of it rests in clear weather without weapons. */
+const NEW = ['weather', 'flowShare', 'hold', 'startWeather', 'seed', 'stores', 'radarMode', 'radarLock'];
 const old = (sim: Simulation) => rounded(snapshot(sim, NEW));
 
 /** The one thing changed on purpose since the fixture, in M4.5a: the course arrow starts along runway 07 instead of at 0. */
@@ -170,10 +170,12 @@ describe('sandbox choices', () => {
     expect(open('weather')).toEqual(['clear', 'scattered', 'overcast', 'rain', 'storm']);
     expect(CHOICES.time).toHaveLength(4);
     expect(CHOICES.weather).toHaveLength(5);
+    expect(open('weapons')).toEqual(['none', 'r27r']);
+    expect(DEFAULT_OPTIONS.weapons).toBe('none');
   });
 
   it('refuses greyed-out and unknown choices', () => {
-    for (const g of ['start', 'time', 'weather'] as const) {
+    for (const g of ['start', 'time', 'weather', 'weapons'] as const) {
       for (const c of [...CHOICES[g], { id: 'nonsense', available: false }]) {
         const o = choose({ ...DEFAULT_OPTIONS }, g, c.id);
         expect(o[g], c.id).toBe(c.available ? c.id : DEFAULT_OPTIONS[g]);

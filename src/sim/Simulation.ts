@@ -45,6 +45,7 @@ export class Simulation {
   startKind: StartKind = 'runway';
   private startWeather: Weather = 'clear';
   private seed = 0;
+  private stores = { mass: 0, cdA: 0 };
 
   constructor(
     readonly data: AircraftData,
@@ -68,12 +69,14 @@ export class Simulation {
     return { threshold, dir, elevation };
   }
 
-  /** `seed`: of gusts and turbulence; the same seed gives the same flight. */
-  start(kind: StartKind, weather: Weather = 'clear', seed = 1): void {
+  /** `seed`: of gusts and turbulence; the same seed gives the same flight. `stores`: see `Aircraft.stores`. */
+  start(kind: StartKind, weather: Weather = 'clear', seed = 1, stores = { mass: 0, cdA: 0 }): void {
+    this.stores = stores;
     this.startKind = kind;
     this.startWeather = weather;
     this.seed = weather === 'clear' ? 0 : seed;
     this.aircraft = new Aircraft(this.data);
+    this.aircraft.stores = { ...stores };
     const air = new AirMass(weather, this.map.runway.heading_deg, seed);
     this.ground = new GearGround(this.map, this.groundHeight);
     const a = this.aircraft;
@@ -176,7 +179,7 @@ export class Simulation {
   }
 
   reset(): void {
-    this.start(this.startKind, this.startWeather, this.seed);
+    this.start(this.startKind, this.startWeather, this.seed, this.stores);
   }
 
   private snapshot(): void {

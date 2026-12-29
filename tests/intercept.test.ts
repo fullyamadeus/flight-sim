@@ -105,7 +105,7 @@ describe('what a flight without a mission has', () => {
     expect(loadOptions({ getItem: () => 'near' }).intercept).toBeUndefined();
   });
   it('a target changes nothing about the flight, and is gone after it', () => {
-    const plain = session(), s = session(), o = { start: 'runway', time: 'night', weather: 'storm' } as const;
+    const plain = session(), s = session(), o = { start: 'runway', time: 'night', weather: 'storm', weapons: 'none' } as const;
     plain.begin(o, 3); s.begin({ ...o, intercept: 'full' }, 3);
     run(plain, 20); run(s, 20);
     expect(s.intercept).not.toBeNull();
@@ -116,7 +116,7 @@ describe('what a flight without a mission has', () => {
   });
   it('the target waits for the take-off', () => {
     const s = session();
-    s.begin({ start: 'cold', time: 'night', weather: 'storm', intercept: 'full' }, 3);
+    s.begin({ start: 'cold', time: 'night', weather: 'storm', weapons: 'none', intercept: 'full' }, 3);
     run(s, 30);
     expect(s.intercept!.phase).toBe('waiting');
     expect(s.intercept!.intruder.time).toBe(0);

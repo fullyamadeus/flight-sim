@@ -28,12 +28,14 @@
     "below_m": { "v": 250, "src": "ESTIMATED", "note": "on the way: clear of the cloud top, under the target" },
     "station": {
       "behind_m": { "v": 300, "src": "ESTIMATED", "note": "where the cues hold the player for identification" },
+      "fire_m": { "v": 3000, "src": "ESTIMATED", "note": "the same once the radar is on the air: the shortest shot is 2 km" },
       "right_m": { "v": 20, "src": "ESTIMATED" },
       "below_m": { "v": 30, "src": "ESTIMATED" },
       "from_m": { "v": 3000, "src": "ESTIMATED", "note": "nearer than this the height cue goes to that of the station" }
     },
     "closing": {
       "max_mps": { "v": 55, "src": "ESTIMATED", "note": "faster than the target by this much at most" },
+      "back_mps": { "v": 25, "src": "ESTIMATED", "note": "slower than the target by this much at most, when falling back to fire_m" },
       "decel_mps2": { "v": 0.2, "src": "ESTIMATED", "note": "overtaking speed is bled off at this rate" },
       "lookAhead_m": { "v": 4500, "src": "ESTIMATED" },
       "maxAngle_deg": { "v": 40, "src": "ESTIMATED" }

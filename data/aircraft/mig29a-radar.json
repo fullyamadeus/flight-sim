@@ -1,0 +1,23 @@
+{
+  "_about": "M6.3b: the radar of the MiG-29A as the game shows it. One target, seen from behind and high up; no ground echoes, no jamming. Every number is {v, src[, note]}.",
+  "sources": {
+    "TOAD": "toad-design.com, 'N019 Radar' (toad-design.com/migalley/?p=128), scan limits and scan zone read again 2026-12-29. Secondary; it quotes the manual of the export version N-019EB."
+  },
+  "warmUp_s": { "v": 90, "src": "ESTIMATED", "note": "after ACS power" },
+  "gimbal_deg": { "side": { "v": 65, "src": "TOAD" }, "up": { "v": 56, "src": "TOAD" }, "down": { "v": 36, "src": "TOAD" } },
+  "scan": {
+    "width_deg": { "v": 40, "src": "TOAD", "note": "led by ground control, at ranges up to 30 km" },
+    "height_deg": { "v": 16.5, "src": "TOAD" },
+    "period_s": { "v": 3, "src": "ESTIMATED", "note": "one sweep of the zone: the mark appears after it and is renewed by it" },
+    "memory_s": { "v": 5, "src": "ESTIMATED", "note": "how long a mark stays after the target has left the zone" }
+  },
+  "range_km": {
+    "find": { "v": 30, "src": "TOAD", "note": "a fighter from behind, high up: 25-35 km" },
+    "hold": { "v": 35, "src": "TOAD", "note": "20-35 km; the upper end, because a lock must not end where the search still finds the target" }
+  },
+  "lock": {
+    "time_s": { "v": [1, 4], "src": "TOAD", "note": "from behind; the game gives the short time close by and the long one at the greatest range" },
+    "grace_s": { "v": 1, "src": "ESTIMATED", "note": "the target may be outside the limits this long before the lock is lost" }
+  },
+  "scales_km": { "v": [5, 10, 20, 40], "src": "ESTIMATED", "note": "range scales of the picture" }
+}

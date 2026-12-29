@@ -17,7 +17,7 @@ describe('rain on the three presets', () => {
     const ends = PRESET_NAMES.map((name) => {
       savePresetName(name);
       const s = new FlightSession(new Simulation(MIG29A, MAP, heightAt));
-      s.begin({ start: 'airborne', time: 'night', weather: 'rain' }, 77);
+      s.begin({ start: 'airborne', time: 'night', weather: 'rain', weapons: 'none' }, 77);
       for (let i = 0; i < 30 / SIM_DT; i++) s.step(SIM_DT);
       return snapshot(s.sim);
     });

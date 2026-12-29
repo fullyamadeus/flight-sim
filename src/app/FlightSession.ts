@@ -11,7 +11,9 @@ import type { Simulation, StartKind } from '../sim/Simulation';
 import { Sound } from '../sim/Sound';
 import { Intercept } from '../intercept/Intercept';
 import { RadioLink } from '../radio/RadioLink';
-import { DEFAULT_OPTIONS, type FlightOptions } from './sandbox';
+import { R27R } from '../data/weapon';
+import { WeaponSystem, type WeaponTone } from '../weapons/WeaponSystem';
+import { DEFAULT_OPTIONS, targetOf, type FlightOptions } from './sandbox';
 
 export const SIM_DT = 1 / 120; // s
 
@@ -36,8 +38,10 @@ export class FlightSession {
   readonly clicker = new ControlClicker(() => this.sim.aircraft.sys.sw);
   /** Ground control and what is said on the radio. */
   radio!: RadioLink;
-  /** The target and the command post; null in the Sandbox. */
+  /** The target and the command post; null in a Sandbox flight without weapons. */
   intercept: Intercept | null = null;
+  /** Radar and missiles; null in a flight without weapons. */
+  weapons: WeaponSystem | null = null;
   options: FlightOptions = { ...DEFAULT_OPTIONS };
   /** A flight is on; false while the main menu is open. */
   flying = false;
@@ -45,6 +49,8 @@ export class FlightSession {
   paused = false;
   /** A one-off sound starts. */
   onShot: (s: Shot) => void = () => {};
+  /** A tone of the radar starts. */
+  onTone: (t: WeaponTone) => void = () => {};
   /** The pilot moved a control; `back`: switched off or turned down. */
   onMove: (id: ControlDef['id'], back: boolean) => void = () => {};
   private readonly frame = neutralFrame();
@@ -80,10 +86,19 @@ export class FlightSession {
   /** One fixed step with the pilot's input as it is now. */
   step(dt: number): void {
     this.input.sample(dt, this.frame);
+    this.stepWeapons(dt);
     this.sim.step(dt, this.frame);
     this.intercept?.step(dt, this.radio);
     this.radio.step(dt);
     for (const s of this.sound.step(dt, this.sim)) this.onShot(s);
+  }
+
+  private stepWeapons(dt: number): void {
+    const { weapons: w, intercept: i } = this;
+    if (!w) return;
+    const target = i && i.phase !== 'waiting' ? i.intruder : null;
+    for (const t of w.step(dt, this.frame, target, !!i?.cues(this.radio))) this.onTone(t);
+    if (i) i.guidance.firing = w.radar.transmitting;
   }
 
   /** What the checklist reads. */
@@ -93,9 +108,12 @@ export class FlightSession {
   }
 
   /** `dark`: dusk, night, rain or storm; the lights are set as a pilot would have them, and the checklist asks for them. */
-  private reset({ start: kind, weather, intercept }: FlightOptions, dark = false, seed = 1): void {
+  private reset(options: FlightOptions, dark = false, seed = 1): void {
+    const { start: kind, weather, weapons, radarOn } = options, intercept = targetOf(options);
     this.clicker.release();
-    this.sim.start(kind, weather, seed);
+    this.weapons = weapons === 'none' ? null : new WeaponSystem(this.sim, R27R);
+    this.sim.start(kind, weather, seed, this.weapons?.stores());
+    if (kind !== 'cold') this.weapons?.setReady(!!radarOn);
     this.intercept = intercept ? new Intercept(this.sim, intercept, seed) : null;
     if (dark) Object.assign(this.sim.aircraft.sys.sw.pos, NIGHT_SWITCHES[kind]);
     this.radio = new RadioLink(this.sim, weather);

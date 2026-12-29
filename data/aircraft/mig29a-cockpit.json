@@ -15,8 +15,10 @@
     {"id":"gyroMain","kind":"toggle","click":"toggle","working":true,"ru":"ГИРО\nОСН.","en":"GYRO MAIN","tipRu":"Основная курсовертикаль","tipEn":"Main heading and attitude gyro","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/KVosn","values":[0,1]},"cold":0,"ready":1},
     {"id":"gyroStby","kind":"toggle","click":"toggle","working":true,"ru":"ГИРО\nРЕЗ.","en":"GYRO STBY","tipRu":"Резервная курсовертикаль","tipEn":"Standby heading and attitude gyro","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/KVzap","values":[0,1]},"cold":0,"ready":1},
     {"id":"nav","kind":"toggle","click":"toggle","working":true,"ru":"НАВИГ.","en":"NAVIGATION","tipRu":"Питание навигационного комплекса","tipEn":"Navigation system power","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/navigation","values":[0,1]},"cold":0,"ready":1},
-    {"id":"weapon","kind":"toggle","click":"toggle","working":false,"ru":"ОРУЖИЕ","en":"WEAPON","tipRu":"Цепи оружия (не моделируется до M6)","tipEn":"Weapon circuits (inert until M6)","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/weapon","values":[0,1]},"cold":0,"ready":0},
-    {"id":"acs","kind":"toggle","click":"toggle","working":false,"ru":"СУВ","en":"ACS","tipRu":"Система управления вооружением (не моделируется до M6)","tipEn":"Armament control system (inert until M6)","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/SUV","values":[0,1]},"cold":0,"ready":0},
+    {"id":"weapon","kind":"toggle","click":"toggle","working":true,"ru":"ОРУЖИЕ","en":"WEAPON","tipRu":"Цепи оружия: без них нет пуска","tipEn":"Weapon circuits: no launch without them","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/weapon","values":[0,1]},"cold":0,"ready":0},
+    {"id":"acs","kind":"toggle","click":"toggle","working":true,"ru":"СУВ","en":"ACS","tipRu":"Система управления вооружением: питание РЛС, прогрев 1,5 мин","tipEn":"Armament control system: powers the radar, which warms up for 1.5 min","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/SUV","values":[0,1]},"cold":0,"ready":0},
+    {"id":"radarMode","kind":"toggle","click":"toggle","working":true,"ru":"РЛПК\nИЗЛ","en":"RADAR TRANSMIT","tipRu":"РЛС: излучение / эквивалент / откл. Клавиша `. Действует в полёте с оружием","tipEn":"Radar: transmit / dummy load (silent) / off. Key `. Works in flights with weapons, not on the ground","positions":[["ОТКЛ","OFF"],["ЭКВ","SILENT"],["ИЗЛ","TRANSMIT"]],"model":{"control":"controls/RLPK/Izl","values":[0,1,2]},"cold":0,"ready":1},
+    {"id":"radarLock","kind":"button","click":"button","working":true,"ru":"ЗАХВАТ","en":"LOCK","tipRu":"Захват цели и сброс захвата. Клавиша Tab","tipEn":"Locks the target on the radar, or releases it. Key Tab","model":{"control":"controls/RUD/ZahvatMRK","values":[0,1]},"cold":0,"ready":0},
     {"id":"afcs","kind":"toggle","click":"toggle","working":true,"ru":"САУ","en":"AFCS","tipRu":"Система автоматического управления: демпферы, СОС. Включать после запуска","tipEn":"Automatic flight control: dampers and AOA limiting (COC). Switch on after engine start","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/SAU","values":[0,1]},"cold":0,"ready":1},
     {"id":"iff","kind":"toggle","click":"toggle","working":false,"ru":"ОПОЗН.","en":"IFF","tipRu":"Ответчик опознавания (не моделируется)","tipEn":"IFF transponder (inert)","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/SRO_SO","values":[0,1]},"cold":0,"ready":0},
     {"id":"record","kind":"toggle","click":"toggle","working":true,"ru":"РЕГИСТР.","en":"RECORD","tipRu":"Бортовой регистратор полётных данных","tipEn":"Flight data recorder","positions":[["ВЫКЛ","OFF"],["ВКЛ","ON"]],"model":{"control":"switches/regist","values":[0,1]},"cold":0,"ready":1},
@@ -146,7 +148,6 @@
 
   "inert": {
     "comm/ptt": {"ru":"Кнопка радиопередачи","en":"Radio push-to-talk"},
-    "controls/RUD/ZahvatMRK": {"ru":"Захват / МРК","en":"Lock-on / MRK"},
     "controls/gear/emer_brake": {"ru":"Аварийное торможение","en":"Emergency brake"},
     "controls/Canopy/ASF": {"ru":"Автономный сброс фонаря","en":"Canopy jettison"},
     "controls/flight/elevator-trim": {"ru":"Триммер стабилизатора","en":"Stabilator trim"},
@@ -183,7 +184,6 @@
     "controls/PU-189/traek_upr": {"ru":"Траекторное управление","en":"Flight path control"},
     "controls/RLPK/dH": {"ru":"РЛПК: превышение цели ΔH","en":"Radar: target height difference"},
     "controls/RLPK/mode_I": {"ru":"РЛПК: режим","en":"Radar: mode"},
-    "controls/RLPK/Izl": {"ru":"РЛПК: излучение / эквивалент / откл.","en":"Radar: transmit / dummy load / off"},
     "controls/RLPK/komp": {"ru":"РЛПК: компенсация","en":"Radar: compensation"},
     "controls/RLPK/SNP": {"ru":"РЛПК: СНП, ППС / ЗПС","en":"Radar: track-while-scan, front / rear aspect"},
     "controls/RLPK/f": {"ru":"РЛПК: АП / откл. / АПК","en":"Radar: AP / off / APK"},

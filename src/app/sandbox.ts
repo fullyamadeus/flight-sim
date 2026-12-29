@@ -5,15 +5,24 @@ import type { Weather } from '../data/weather';
 import type { InterceptStart } from '../intercept/Intercept';
 import type { StartKind } from '../sim/Simulation';
 
+/** What hangs under the wings. */
+export type WeaponChoice = 'none' | 'r27r';
+
 /** How a flight begins. */
 export interface FlightOptions {
   start: StartKind;
   time: TimeOfDay;
   weather: Weather;
-  /** Mission trial (M6.2): there is a target, and the command post leads to it. Never set by the Sandbox. */
+  weapons: WeaponChoice;
+  /** Trial flight: where the target and the player begin. The Sandbox never sets it; with weapons it has a target too, see `targetOf`. */
   intercept?: InterceptStart;
+  /** Trial flight: the radar is on the air from the start. */
+  radarOn?: boolean;
 }
-export type OptionGroup = Exclude<keyof FlightOptions, 'intercept'>;
+export type OptionGroup = Exclude<keyof FlightOptions, 'intercept' | 'radarOn'>;
+
+/** How the target of this flight begins; null without one. Weapons always come with a target. */
+export const targetOf = (o: FlightOptions): InterceptStart | null => o.intercept ?? (o.weapons === 'none' ? null : 'full');
 
 export interface Choice {
   id: string;
@@ -22,14 +31,14 @@ export interface Choice {
   available: boolean;
 }
 
-export const CHOICES: Readonly<Record<OptionGroup, readonly Choice[]>> = { start: raw.start, time: raw.time, weather: raw.weather };
+export const CHOICES: Readonly<Record<OptionGroup, readonly Choice[]>> = { start: raw.start, time: raw.time, weather: raw.weather, weapons: raw.weapons };
 export const DEFAULT_OPTIONS = raw.default as Readonly<FlightOptions>;
 export const UNAVAILABLE_HINT = raw.unavailableHint;
 /** The trial flights of M6.2 on the Missions screen. M6.4 puts the mission in their place. */
 export const TRIALS = raw.trials as readonly { label: string; hint: string; options: FlightOptions }[];
 const GROUPS = Object.keys(CHOICES) as OptionGroup[];
 /** `mig29.start` is older than this screen. */
-const KEYS: Record<OptionGroup, string> = { start: 'mig29.start', time: 'mig29.time', weather: 'mig29.weather' };
+const KEYS: Record<OptionGroup, string> = { start: 'mig29.start', time: 'mig29.time', weather: 'mig29.weather', weapons: 'mig29.weapons' };
 
 export function isAvailable(group: OptionGroup, id: unknown): boolean {
   return CHOICES[group].some((c) => c.id === id && c.available);
@@ -59,13 +68,13 @@ export function saveOptions(o: FlightOptions, storage: Pick<Storage, 'setItem'>)
   }
 }
 
-/** `?start=runway` opens a flight directly, `&time=night` at that time of day, `&weather=rain` in that weather, `&intercept=full` or `near` with a target, for checks in the browser. Null: open the menu. */
+/** `?start=runway` opens a flight directly, `&time=night` at that time of day, `&weather=rain` in that weather, `&weapons=r27r` with missiles, `&intercept=full` or `near` with a target, for checks in the browser. Null: open the menu. */
 export function optionsFromAddress(search: string): FlightOptions | null {
   const asked = new URLSearchParams(search);
   const start = asked.get('start');
   if (start === null || !isAvailable('start', start)) return null;
   const at = choose(choose({ ...DEFAULT_OPTIONS }, 'start', start), 'time', asked.get('time') ?? '');
-  const o = choose(at, 'weather', asked.get('weather') ?? '');
+  const o = choose(choose(at, 'weather', asked.get('weather') ?? ''), 'weapons', asked.get('weapons') ?? '');
   const intercept = asked.get('intercept');
   return intercept === 'full' || (intercept === 'near' && start === 'airborne') ? { ...o, intercept } : o;
 }
