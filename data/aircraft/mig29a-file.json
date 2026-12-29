@@ -68,11 +68,10 @@
     },
     {
       "title": "Armament",
-      "note": "Not yet in the game",
       "rows": [
-        { "label": "Gun", "value": { "v": "one 30 mm GSh-30-1, 150 rounds", "src": "WPS" } },
+        { "label": "Gun", "value": { "v": "one 30 mm GSh-30-1, 150 rounds", "src": "WPS" }, "absent": true },
         { "label": "Medium range", "value": { "v": "R-27R", "src": "WPS" } },
-        { "label": "Short range", "value": { "v": "R-73, R-60M", "src": "WPS" } }
+        { "label": "Short range", "value": { "v": "R-73, R-60M", "src": "WPS" }, "absent": true }
       ]
     }
   ],

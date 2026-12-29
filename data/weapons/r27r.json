@@ -1,0 +1,80 @@
+{
+  "_about": "Everything the game knows about one weapon: one file per weapon. Every number is {v, src[, note]}. Missile frame: x right, y up, z aft, metres, origin on the axis at half the length. The model is made from 'size' by tools/weapons/build_missile.py.",
+  "sources": {
+    "WPR": "Wikipedia, 'R-27 (air-to-air missile)', specifications, read 2026-12-29. Secondary; for the family, not for one variant.",
+    "WPT": "Wikipedia, 'R-27 (air-to-air missile)', text and variants, read 2026-12-29. Secondary.",
+    "GSR": "GlobalSecurity.org, 'R-27 AA-10 Alamo', figures of the R-27R1, read 2026-12-29. Secondary; the export model.",
+    "DEA": "Deagel.com, 'R-27', entry R-27R / R-27R1, read 2026-12-29. Secondary.",
+    "GAME": "Setting of this game: docs/PLAN.md."
+  },
+  "id": "r27r",
+  "size": {
+    "length": { "v": 4.08, "src": "WPR", "note": "m; the row for the R-27R at Deagel says 3.8" },
+    "diameter": { "v": 0.23, "src": "WPR", "note": "m" },
+    "span": { "v": 0.772, "src": "WPR", "note": "m, tip to tip of the fixed wings at the tail" },
+    "finSpan": { "v": 0.97, "src": "GSR", "note": "m, tip to tip of the movable fins" }
+  },
+  "mass": { "v": 253, "src": "WPR", "note": "kg" },
+  "mount": {
+    "position": { "v": [2.75, -0.6, 1.24], "src": "ESTIMATED", "note": "origin of the right missile in the model frame of the aircraft, inner pylon; compared with photographs. Clear of the ground, the gear and the flaps, see tests/weapons.test.ts" }
+  },
+  "file": {
+    "name": "R-27R",
+    "summary": "Medium-range radar-guided missile",
+    "form": "Form 29-12/T-W",
+    "sheet": "Weapons, sheet 1",
+    "title": "Weapons",
+    "subtitle": "Missile R-27R",
+    "stamps": ["For training use", "773 FAR · Damgarten"],
+    "disclaimer": "Game reference sheet, not an official document",
+    "sections": [
+      {
+        "title": "General",
+        "rows": [
+          { "label": "Kind", "value": { "v": "Air-to-air, medium range", "src": "WPT" } },
+          { "label": "NATO name", "value": { "v": "AA-10 Alamo-A", "src": "WPT" } },
+          { "label": "Guidance", "value": { "v": "Semi-active radar homing", "src": "WPT" }, "remark": "The fighter's radar must hold the target until impact" },
+          { "label": "Maker", "value": { "v": "Vympel", "src": "WPT" } },
+          { "label": "In service", "value": { "v": "1983", "src": "WPR" } }
+        ]
+      },
+      {
+        "title": "Dimensions",
+        "rows": [
+          { "label": "Length", "ref": "size.length", "unit": "m", "digits": 2 },
+          { "label": "Diameter", "ref": "size.diameter", "unit": "m", "digits": 2 },
+          { "label": "Span of the wings", "ref": "size.span", "unit": "m", "digits": 3 },
+          { "label": "Span of the fins", "ref": "size.finSpan", "unit": "m", "digits": 2 }
+        ]
+      },
+      {
+        "title": "Masses",
+        "rows": [
+          { "label": "At launch", "ref": "mass", "unit": "kg" },
+          { "label": "Warhead", "value": { "v": 39, "src": "WPR" }, "unit": "kg" }
+        ]
+      },
+      {
+        "title": "Performance",
+        "note": "Sources differ",
+        "rows": [
+          { "label": "Top speed", "value": { "v": 4.5, "src": "DEA" }, "prefix": "Mach ", "digits": 1 },
+          { "label": "Longest shot, head-on", "value": { "v": 60, "src": "GSR" }, "unit": "km" },
+          { "label": "Longest shot, from behind", "value": { "v": 18, "src": "GSR" }, "unit": "km" },
+          { "label": "Shortest shot", "value": { "v": 2, "src": "DEA" }, "unit": "km" }
+        ]
+      },
+      {
+        "title": "On the aircraft",
+        "rows": [
+          { "label": "Number", "value": { "v": 2, "src": "GAME" } },
+          { "label": "Place", "value": { "v": "inner pylons, one under each wing", "src": "GAME" } }
+        ]
+      }
+    ],
+    "photos": [
+      { "file": "pylon.jpg", "caption": "1. On the inner pylon" },
+      { "file": "pair.jpg", "caption": "2. Both missiles, on the stand" }
+    ]
+  }
+}

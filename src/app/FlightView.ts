@@ -366,7 +366,7 @@ export class FlightView {
       world.exterior.setBeam(outsideLights(sim.aircraft, sim.time), world.origin.toLocal(pose.position, this.local), pose.orientation);
       cockpit.setSpill(world.floodAt(pose.position).k);
       world.sunShadow?.update(world.camera.position, world.look.toLight);
-    } else drawAircraft(world, model, sim, pose, alpha);
+    } else drawAircraft(world, model, sim, pose, alpha, null);
     if (session.intercept) this.parts.intruder.update(world, session.intercept.intruder, alpha, world.camera, settings.get('brightness'));
     else this.parts.intruder.hide();
 

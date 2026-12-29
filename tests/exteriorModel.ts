@@ -2,6 +2,10 @@ import { Bone, Matrix4, Mesh, SkinnedMesh, Texture, Vector3, type Object3D } fro
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import glb from '../data/aircraft/mig29a-exterior/mig29a.glb?inline';
 import rig from '../data/aircraft/mig29a-exterior/mig29a-rig.json';
+import weaponGlb from '../data/weapons/r27r/r27r.glb?inline';
+import { preset } from '../src/Graphics';
+import { R27R } from '../src/data/weapon';
+import { WeaponLoad } from '../src/render/WeaponModel';
 import { AircraftModel } from '../src/render/AircraftModel';
 import { exteriorRest, type ExteriorState } from '../src/sim/Exterior';
 import type { Simulation } from '../src/sim/Simulation';
@@ -14,7 +18,7 @@ export async function loadScene(url: string = glb): Promise<Object3D> {
   delete json.images;
   delete json.textures;
   delete json.extensionsRequired; // WebP pictures, left out as well
-  for (const m of json.materials) delete m.pbrMetallicRoughness.baseColorTexture;
+  for (const m of json.materials) if (m.pbrMetallicRoughness.baseColorTexture) delete m.pbrMetallicRoughness.baseColorTexture;
   // Same length as before, padded with spaces, so the headers stay valid.
   const text = new TextEncoder().encode(JSON.stringify(json));
   new Uint8Array(file, 20, n).fill(0x20).set(text);
@@ -32,8 +36,8 @@ export class ModelProbe {
   private readonly m = new Matrix4();
   private readonly v = new Vector3();
 
-  constructor(readonly scene: Object3D) {
-    this.model = new AircraftModel(scene, new Texture());
+  constructor(readonly scene: Object3D, weapons: WeaponLoad | null = null) {
+    this.model = new AircraftModel(scene, new Texture(), weapons);
     this.bones = rig.joints.map((_, i) => scene.getObjectByName(`j${i}`) as Bone);
     scene.traverse((o) => {
       if (!(o instanceof SkinnedMesh)) return;
@@ -47,8 +51,10 @@ export class ModelProbe {
     });
   }
 
-  static async load(): Promise<ModelProbe> {
-    return new ModelProbe(await loadScene());
+  /** `armed`: with the two missiles, as in the menu. */
+  static async load(armed = false): Promise<ModelProbe> {
+    const weapons = armed ? new WeaponLoad(await loadScene(weaponGlb), R27R, preset('high').weapons) : null;
+    return new ModelProbe(await loadScene(), weapons);
   }
 
   pose(s: Partial<ExteriorState>): void {

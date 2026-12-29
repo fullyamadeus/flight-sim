@@ -11,6 +11,7 @@ import { TIMES, type TimeLook } from '../data/timeOfDay';
 import type { ExteriorState } from '../sim/Exterior';
 import type { PoseSnapshot } from '../sim/Simulation';
 import { Afterburner, DragChute, makeGroundShadow } from './exterior/mig29Fx';
+import type { WeaponLoad } from './WeaponModel';
 import { FLOOD_LIGHT } from './airfield/fieldLights';
 import { Mig29Rig, type RigData } from './exterior/mig29Rig';
 
@@ -40,14 +41,18 @@ export class AircraftModel {
   /** Flood lights of the stand on the skin: colour times strength, and the direction to them as the camera sees it. */
   private readonly flood = { uFlood: { value: new Color(0) }, uFloodDir: { value: new Vector3(0, 1, 0) } };
 
-  /** `scene`: the loaded mig29a.glb, in the model frame. */
-  constructor(scene: Object3D, shadowTexture: Texture) {
+  /** `scene`: the loaded mig29a.glb, in the model frame. `weapons`: pylons and missiles, shown when asked for. */
+  constructor(scene: Object3D, shadowTexture: Texture, readonly weapons: WeaponLoad | null = null) {
     const data = rigJson as RigData;
     this.rig = new Mig29Rig(scene, data);
     this.canopyBones = data.joints.flatMap((j, i) => (j.ops.some((o) => o.ch === 'canopy') ? [scene.getObjectByName(`j${i}`) as Bone] : []));
     // The one place where the model frame meets the body frame.
     scene.position.set(...EXTERIOR.offset);
     scene.add(...this.flames, this.chute);
+    if (weapons) {
+      scene.add(weapons);
+      this.floodLit(weapons.material);
+    }
     scene.traverse((o) => {
       const map = o instanceof Mesh ? (o.material as MeshStandardMaterial).map : null;
       if (map) map.anisotropy = ANISOTROPY;
@@ -67,9 +72,9 @@ export class AircraftModel {
     this.shadowMaterial = shadow.material;
   }
 
-  static async load(): Promise<AircraftModel> {
-    const [gltf, tex] = await Promise.all([new GLTFLoader().loadAsync(glbUrl), new TextureLoader().loadAsync(shadowUrl)]);
-    return new AircraftModel(gltf.scene, tex);
+  static async load(weapons: Promise<WeaponLoad> | null = null): Promise<AircraftModel> {
+    const [gltf, tex, load] = await Promise.all([new GLTFLoader().loadAsync(glbUrl), new TextureLoader().loadAsync(shadowUrl), weapons]);
+    return new AircraftModel(gltf.scene, tex, load);
   }
 
   /** The model's textures by material name; the cockpit's outer skin uses them too. */

@@ -147,6 +147,16 @@ The same credits are in the game: main menu → Credits.
 - All three voices were trained further from Piper's English "lessac" voice.
 - Settle these terms, above all of "irina", or replace the voices before any public release.
 
+### Weapons (M6.3)
+
+| Part | Source | Licence | Changes |
+|---|---|---|---|
+| R-27R and its pylon, `data/weapons/r27r/r27r.glb` | Made for this project by `tools/weapons/build_missile.py`, from the published size | — | — |
+| Blueprint `data/weapons/r27r/blueprint.svg` | Drawn by `tools/weapons/build_blueprint.py` from that model and the MiG-29 above | GPL-3.0 or later, as the aircraft | — |
+| Photographs `data/weapons/r27r/*.jpg` | Taken in the game by `tools/weapons/photos.py` | As the parts they show | — |
+
+- Figures: Wikipedia, GlobalSecurity.org and Deagel.com, named one by one in `data/weapons/r27r.json`.
+
 ### Technical file — fonts, blueprint, photographs
 
 | Part | Author, source | Licence | Changes |

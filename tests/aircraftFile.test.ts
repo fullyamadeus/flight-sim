@@ -32,7 +32,8 @@ describe('technical file', () => {
 
   it('is marked as a game sheet, and the armament as not yet there', () => {
     expect(MIG29A_FILE.disclaimer).toBe('Game reference sheet, not an official document');
-    expect(MIG29A_FILE.sections.find((s) => s.title === 'Armament')!.note).toMatch(/not yet in the game/i);
+    // All but the R-27R, which has a document of its own since M6.3 (tests/weapons.test.ts).
+    expect(MIG29A_FILE.sections.find((s) => s.title === 'Armament')!.rows.filter((r) => r.absent)).toHaveLength(2);
   });
 
   it('has its photographs', () => {

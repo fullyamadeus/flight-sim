@@ -27,6 +27,8 @@ Licence: GNU General Public License, version 3 or later (${link(cockpitLicenceUr
 <p>From the FlightGear Lockheed-SR71 by Emmanuel Baranger, ${link('https://svn.code.sf.net/p/flightgear/fgaddon/trunk/Aircraft/Lockheed-SR71', 'FGAddon')}.
 Licence: GNU General Public License (${link(sr71LicenceUrl, 'version 2 text supplied')}). No warranty.</p>
 <p>Changed 2026-12-28: converted to glTF, wheels, struts, brake chute and interior left out, gear doors closed, fins turned, a simpler version added.</p>
+<h3>R-27R missile</h3>
+<p>Model and pylons made for this project from the published size. Its blueprint also shows the MiG-29 above and is under the same licence as that model.</p>
 <h3>Aircraft sound</h3>
 <p>Engine recordings: FlightGear MiG-29 (9-12), ${link('https://github.com/alexeijd/MiG-29_9-12', 'github.com/alexeijd/MiG-29_9-12')}, commit 7aefb8c,
 S. Salov and contributors. Licence: GNU GPL, version 3 or later (${link(soundMig29Url, 'full text')}).</p>

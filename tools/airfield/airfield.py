@@ -407,7 +407,7 @@ VS=dict(uaz=(1.1,2.2,2.1),ural=(1.4,3.7,3.2),mig=(5.7,8.3,4.4))
 add('uaz',at(-19,15),Y+130,solid=VS['uaz']); add('ural_apa',at(-13.5,1.5),Y+8,solid=VS['ural']); add('ural_fuel',at(-25,-4),Y+20,solid=VS['ural']); 
 add('crew_nose',at(-7.6,11.5),Y+140); add('crew_power',at(-9.6,5.2),Y+75)
 add('crew_sit',at(-10.6,-5.2),Y+80); add('bench',at(-10.45,-5.2)-0*d,Y+80)
-add('crew_chocks',at(-3.1,-1.0),Y+100,group='chocksIn'); add('crew_nose',at(-9.0,-1.6),Y+60,group='chocksOut')
+add('crew_chocks',at(-2.2,-2.6),Y+17,group='chocksIn'); add('crew_nose',at(-9.0,-1.6),Y+60,group='chocksOut')
 add('extinguisher',at(8.6,-7),Y+30); add('drums',at(9.8,-13),Y)
 used={st['id']}; pk=0
 for s in SH:

@@ -19,8 +19,9 @@ const body = (w: Vector3) => w.clone().sub(sim.prev.position).applyQuaternion(in
 const camera = () => new MenuCamera(sim.prev, (p) => field.at(p), boxes, heightAt);
 
 beforeAll(async () => {
-  const probe = await ModelProbe.load();
+  const probe = await ModelProbe.load(true); // with the missiles, as the menu shows it
   probe.pose(sim.exterior.curr);
+  probe.model.weapons!.show([true, true], 10);
   probe.model.group.updateMatrixWorld(true);
   field = new ClearanceField(probe.model.group, atAircraft(MAP, sim.prev));
   skin = surfacePoints(probe.model.group);

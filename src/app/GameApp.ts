@@ -1,9 +1,13 @@
 import { Vector3 } from 'three';
+import blueprintUrl from '../../data/aircraft/mig29a-file/blueprint.svg?url';
+import weaponBlueprintUrl from '../../data/weapons/r27r/blueprint.svg?url';
 import { preset } from '../Graphics';
 import { GameAudio } from '../audio/GameAudio';
 import { MIG29A } from '../data/aircraft';
 import { MIG29A_FILE } from '../data/aircraftFile';
 import { MAP } from '../data/map';
+import { R27R, R27R_FILE, R27R_RAW } from '../data/weapon';
+import { WeaponLoad } from '../render/WeaponModel';
 import { IntruderModel } from '../render/IntruderModel';
 import { AircraftModel } from '../render/AircraftModel';
 import { ClearanceField } from '../render/ClearanceField';
@@ -34,13 +38,15 @@ import { TRIALS, loadOptions, optionsFromAddress, saveOptions, type FlightOption
 /** Names on `window` for the scripts in tools/: in development, and in the production build made to be measured (`vite build --mode measure`). */
 const DEBUG_NAMES = import.meta.env.DEV || import.meta.env.MODE === 'measure';
 
-type MainPage = 'main' | 'modes' | 'sandbox' | 'missions' | 'settings' | 'aircraft' | 'file' | 'credits' | 'controls' | 'loading';
+type MainPage = 'main' | 'modes' | 'sandbox' | 'missions' | 'settings' | 'aircraft' | 'file' | 'weapon' | 'credits' | 'controls' | 'loading';
 type PausePage = 'pause' | 'settings' | 'controls' | 'confirm';
 
 /** Set before the page reloads for another graphics preset: open Settings again. */
 const RETURN_KEY = 'mig29.returnToSettings';
 /** Radians the menu camera turns per pixel of drag, at a window 720 high. */
 const TURN_PER_PX = 0.006;
+/** The parked aircraft of the menu always carries its missiles. */
+const BOTH = [true, true] as const;
 /** Seconds between two drawings of the shadow map in the menu, while the camera moves. */
 const SHADOW_EVERY = 0.25;
 
@@ -54,13 +60,13 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   await loadHeights(mapFile); // the simulation starts on this ground
   const session = new FlightSession(new Simulation(MIG29A, MAP, heightAt, 'cold'));
   const { sim } = session;
-  const [model] = await Promise.all([AircraftModel.load(), world.loadAirfield(), world.loadLandscape()]);
+  const [model] = await Promise.all([AircraftModel.load(WeaponLoad.load(R27R, world.preset.weapons)), world.loadAirfield(), world.loadLandscape()]);
   model.group.add(world.exterior.lamps.points);
   world.scene.add(model.group, model.shadow);
 
   // The parked aircraft, as the menu shows it, and what the camera keeps away from.
   const stand = sim.interpolate(1, { position: sim.prev.position.clone(), orientation: sim.prev.orientation.clone() });
-  drawAircraft(world, model, sim, stand, 1);
+  drawAircraft(world, model, sim, stand, 1, BOTH);
   model.group.updateMatrixWorld(true);
   const skin = new ClearanceField(model.group, atAircraft(MAP, stand));
   const menuCamera = new MenuCamera(stand, (p) => skin.at(p), standBoxes(MAP), heightAt);
@@ -164,7 +170,8 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     missions: { title: 'Missions', el: list(...TRIALS.map((t) => button(t.label, () => void fly(t.options, false), { hint: t.hint }))) },
     settings: { title: 'Settings', el: settingsView('main', settings, (a) => act(a, main)) },
     aircraft: { title: 'Aircraft', el: list(button(MIG29A_FILE.name, () => main.go('file'), { hint: MIG29A_FILE.summary })) },
-    file: { title: `${MIG29A_FILE.name} · ${MIG29A_FILE.title}`, el: aircraftFileView(MIG29A_FILE), covers: true },
+    file: { title: `${MIG29A_FILE.name} · ${MIG29A_FILE.title}`, el: aircraftFileView(MIG29A_FILE, { blueprint: blueprintUrl, drawing: 'МиГ-29 (изделие 9-12), общий вид', links: [button('Weapons', () => main.go('weapon'), { hint: R27R_FILE.name })] }), covers: true },
+    weapon: { title: `${MIG29A_FILE.name} · ${R27R_FILE.title} · ${R27R_FILE.name}`, el: aircraftFileView(R27R_FILE, { data: R27R_RAW, blueprint: weaponBlueprintUrl, drawing: 'Р-27Р, общий вид', links: [button('Back to the aircraft', () => main.back())] }), covers: true },
     credits: { title: 'Credits', el: element('div', 'text credits', CREDITS_HTML) },
     controls: { title: 'Controls', el: element('div', 'text controls', CONTROLS_HTML) },
     loading: { title: 'Sandbox', el: bar },
@@ -375,7 +382,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     audio.updateWeather(heard);
     for (const t of world.weather.heard) audio.thunder(t.distance, 0, heard);
     world.camera.quaternion.copy(menuCamera.orientation);
-    drawAircraft(world, model, sim, stand, 1);
+    drawAircraft(world, model, sim, stand, 1, BOTH);
     // Nothing moves here, so the shadow map stays valid. Only which trees are drawn in detail depends on the camera.
     shadowAge += dt;
     if (shadowAge > SHADOW_EVERY && !shadowFrom.equals(menuCamera.world)) {

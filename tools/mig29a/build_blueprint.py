@@ -33,9 +33,13 @@ EPS = 0.035             # m a line may lie behind the surface beside it and stil
 SHORTEST = 0.05         # m; shorter leftovers are not drawn
 
 
-def load():
+JOIN = 125              # ends this close (1/125 m) are one point
+WELD = 0.002            # m
+
+
+def load(glb=GLB, mesh=0):
     """Welded vertices and triangles, without decals."""
-    b = GLB.read_bytes()
+    b = glb.read_bytes()
     n = struct.unpack('<I', b[12:16])[0]
     j = json.loads(b[20:20 + n])
     data = b[28 + n:]
@@ -48,13 +52,13 @@ def load():
         return np.frombuffer(data, dt, a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k)
     P, F = [], []
     base = 0
-    for p in j['meshes'][0]['primitives']:
+    for p in j['meshes'][mesh]['primitives']:
         if j['materials'][p['material']]['name'] == 'decals':
             continue
         v = acc(p['attributes']['POSITION']).astype(float)
         P.append(v); F.append(acc(p['indices']).reshape(-1, 3).astype(int) + base); base += len(v)
     P, F = np.vstack(P), np.vstack(F)
-    _, first, inv = np.unique(np.round(P / 0.002).astype(int), axis=0, return_index=True, return_inverse=True)
+    _, first, inv = np.unique(np.round(P / WELD).astype(int), axis=0, return_index=True, return_inverse=True)
     F = inv.ravel()[F]
     F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
     return P[first], np.unique(F, axis=0)
@@ -107,6 +111,7 @@ def lines(P, F, n, faces, M):
     far = np.pad(z, 1, constant_values=-1e9)
     far = np.min([far[1 + i:1 + i + z.shape[0], 1 + k:1 + k + z.shape[1]] for i in (-1, 0, 1) for k in (-1, 0, 1)], axis=0)
     facing = n @ M[2]
+    facing[np.abs(facing) < 1e-6] = -1e-6       # seen exactly edge-on counts as facing away
     out = []
     for (a, b), fs in faces.items():
         if len(fs) == 2:
@@ -117,7 +122,7 @@ def lines(P, F, n, faces, M):
                 continue
         pa, pb = q[a], q[b]
         L = np.hypot(*(pb - pa)[:2])
-        if L < 0.004:
+        if L < SHORTEST * 0.08:
             continue
         steps = max(2, int(L * PX / 2) + 1)
         t = np.linspace(0, 1, steps)
@@ -137,7 +142,7 @@ def lines(P, F, n, faces, M):
 
 def chains(segments):
     """Joins the pieces end to end; drops doubles and what is too short to matter."""
-    key = lambda p: (round(p[0] * 125), round(p[1] * 125))   # 8 mm
+    key = lambda p: (round(p[0] * JOIN), round(p[1] * JOIN))
     seen, ends = set(), {}
     for a, b in segments:
         k, m = key(a), key(b)
@@ -160,8 +165,8 @@ def chains(segments):
             left.discard(frozenset((here, nxt[0]))); c.append(nxt[0])
     for k in sorted(ends, key=lambda k: len(ends[k]) != 1):
         while any(frozenset((k, m)) in left for m in ends[k]):
-            out.append(np.array(walk(k)) / 125)
-    return [simplify(c) for c in out if np.hypot(*np.diff(c, axis=0).T).sum() >= SHORTEST]
+            out.append(np.array(walk(k)) / JOIN)
+    return [simplify(c, .75 / JOIN) for c in out if np.hypot(*np.diff(c, axis=0).T).sum() >= SHORTEST]
 
 
 def simplify(c, tol=0.006):
@@ -284,4 +289,5 @@ def main():
     print(OUT.relative_to(ROOT), len(svg.encode()) // 1024, 'KB')
 
 
-main()
+if __name__ == '__main__':
+    main()

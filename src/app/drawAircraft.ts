@@ -6,11 +6,12 @@ import { outsideLights } from '../sim/lights';
 
 const state = exteriorRest();
 
-/** Places and poses the exterior model with its shadow; `world.place` comes first. */
-export function drawAircraft(world: World, model: AircraftModel, sim: Simulation, pose: PoseSnapshot, alpha: number): void {
+/** Places and poses the exterior model with its shadow; `world.place` comes first. `rails`: missiles on the pylons, see `WeaponLoad.show`. */
+export function drawAircraft(world: World, model: AircraftModel, sim: Simulation, pose: PoseSnapshot, alpha: number, rails: readonly [boolean, boolean] | null): void {
   world.origin.toLocal(pose.position, model.group.position);
   model.group.quaternion.copy(pose.orientation);
   model.show(true);
+  model.weapons?.show(rails, model.group.position.distanceTo(world.camera.position));
   model.setFlood(world.floodAt(pose.position), world.camera.quaternion);
   const l = outsideLights(sim.aircraft, sim.time), { exterior } = world;
   exterior.setBeam(l, model.group.position, pose.orientation);

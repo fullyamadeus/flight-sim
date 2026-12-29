@@ -35,6 +35,8 @@ export interface WeatherQuality {
 }
 /** The target of the intercept: full model, simpler model and flame, and lamps up to these distances. 0 = level not used. */
 export interface IntruderQuality { full_m: number; reach_m: number; lamps_m: number }
+/** Missiles, on the aircraft and in flight: full model and simpler model up to these distances. */
+export interface WeaponQuality { full_m: number; reach_m: number }
 export interface GraphicsPreset {
   /** 0 x 0 = the size of the window. `shrinkToWindow`: never larger than the window, same aspect ratio. */
   render: { width: number; height: number; shrinkToWindow?: boolean; antialias: boolean; anisotropy: number };
@@ -45,6 +47,7 @@ export interface GraphicsPreset {
   lights: { stars: number; townLights: number };
   weather: WeatherQuality;
   intruder: IntruderQuality;
+  weapons: WeaponQuality;
   budget: { triangles: number; drawCalls: number; airfieldTriangles: number; airfieldDrawCalls: number; landscapeTriangles: number; landscapeDrawCalls: number };
 }
 export const PRESET_NAMES: readonly PresetName[] = ['low', 'medium', 'high'];
