@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-e: M6.3a, M6.3b and M6.3c done and accepted, M6.3d is next; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-e: M6.3a to M6.3d done and accepted, M6.3e is next; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1341,7 +1341,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 | M6.3a | Missile on the aircraft and in the menu | `m6.3` | Done, accepted by the user on 2026-12-29 |
 | M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Done, accepted by the user on 2026-12-29 |
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Done, accepted by the user on 2026-12-29 |
-| M6.3d | Flight of the missile | `m6.3d` | Built (simple version) on 2026-12-29, waiting for the user's play test |
+| M6.3d | Flight of the missile | `m6.3d` | Done (simple version), accepted by the user on 2026-12-29 |
 | M6.3e | Warning burst of the cannon | `m6.3e` | Not started |
 
 If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
@@ -1419,7 +1419,7 @@ Known limits
 - The aircraft does not break up, and no pilot leaves it. The smoke does not drift with the wind.
 - The flash does not light up cloud or cockpit.
 
-**M6.3d ☐: flight of the missile**
+**M6.3d ☑: flight of the missile**
 
 Progress (update with every commit; a new chat starts here: `git checkout m6.3d`)
 - A safety check stopped the first chat. The simple version is the one being built; the full flight model is dropped.
@@ -1428,7 +1428,7 @@ Progress (update with every commit; a new chat starts here: `git checkout m6.3d`
 - [x] Look at it in the browser (`tools/intercept/launch.py`)
 - [x] Triangles and draw calls on Low, Medium and High
 - [x] As-built notes and log
-- [ ] Played and accepted by the user, then merge into `main`
+- [x] Played and accepted by the user, merged into `main`
 
 As built (2026-12-29)
 - The picture of the shot only: a smooth path from the rail to the target that takes exactly the time to impact on the HUD. It knows no forces. Hit or miss is
@@ -1436,7 +1436,7 @@ As built (2026-12-29)
 - Without the lock it falls away. Fired outside the launch zone it goes past the target at about 60 m. All values under `show` in `data/weapons/r27r.json`, ESTIMATED.
 - Drop from the rail, motor for 3.5 s, smoke trail, thump and roar. Puffs of smoke per preset 100 / 180 / 320; the model gets simpler with the distance.
 - Cost of one missile in the air, measured in the cockpit: at most 2 draw calls, and 930 / 1,090 / 1,370 triangles on Low / Medium / High.
-- fps not measured: built in the cloud without a graphics chip.
+- fps: 60 on High, reported by the user on 2026-12-29.
 - Picture: `docs/m6.3d-launch/launch-medium.jpg`.
 
 Known limits
@@ -1869,3 +1869,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-29 — M6.3c played and accepted by the user, merged into `main`. No fps figure given. M6.3d is next.
 - 2026-12-29 — M6.3d built on branch `m6.3d`, simple version: a safety check had stopped the first chat. 550 tests and the build pass.
   Checked in headless Chromium with a software renderer. Not yet played by the user.
+- 2026-12-29 — M6.3d played and accepted by the user, merged into `main`. 60 fps on High.
