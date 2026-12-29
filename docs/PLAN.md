@@ -1309,7 +1309,8 @@ Results
   0 to 5 minutes late, 5 in clear weather), 10 to 12 minutes after take-off, without afterburner, with about 3,000 kg of fuel left.
   Between 3.5 and 6 minutes were left before the target would have been gone. Reached over the sea, between Rügen and Darss.
 - Target against no target, same picture: +3 draw calls on every preset; +5,100 triangles on Low, +5,100 to +6,700 on Medium and High.
-- fps not measured: this step was built in the cloud without a graphics chip. The user gave no figure with the acceptance; still to be recorded.
+- fps not measured: this step was built in the cloud without a graphics chip. Reported by the user on 2026-12-29, close to the target:
+  about 60 fps on Medium and 42 on High. Low not reported. This is the figure to compare M6.3 with.
 
 Checked, as asked above
 - Date: the SR-71s in England stopped operating on 22 November 1989, the last left on 18 January 1990 (thesr71blackbird.com). So the
@@ -1603,4 +1604,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-28 — M6.2 built on branch `m6.2`: damaged SR-71, guidance cues, command post, trial flights. 488 tests and the build
   pass. Checked in headless Chromium with a software renderer: menu, all four trials, restart, return. Not yet played by the user.
 - 2026-12-29 — M6.2 played and accepted by the user, who found the HUD cues clear and helpful and landed back at Damgarten.
-  Merged into `main`. No fps figure given. M6.3 is next.
+  Merged into `main`. About 60 fps on Medium and 42 on High close to the target. M6.3 is next.
