@@ -1411,7 +1411,7 @@ As built (2026-12-29)
   Per preset 120 / 220 / 400 puffs, 10 / 18 / 30 of them for each explosion, and plain, billowing or finer smoke.
 - The thud is synthesised (`src/audio/blast.ts`) and arrives with the speed of sound: from 3 km about 6 s after the flash, because the player flies towards it. Measured in
   the cockpit: about 8 dB louder than the rest below 200 Hz from 3 km, 6 dB from 8 km.
-- Smoke, fire and explosion add 1 draw call and 250 to 900 triangles; after the hit flame and lamps go, so there are fewer draw calls than before it.
+- Smoke, fire and explosion add 1 draw call and 250 to 810 triangles; after the hit flame and lamps go, so there are fewer draw calls than before it.
   fps not measured: built in the cloud without a graphics chip.
 - Pictures: `docs/m6.3c-target/hit-high.jpg`, made by `tools/intercept/hit.py`.
 
