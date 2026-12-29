@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-d: M6.3a done and accepted, M6.3b built, not yet played by the user |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-e: M6.3a and M6.3b done and accepted, M6.3c is next; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1221,14 +1221,15 @@ The mission
 5. The target is an SR-71 that has lost an engine: slow, and down from its usual height to about 10,000 m,
    just above the cloud. North and east of Rügen, 90-100 km out, inside the 12-mile limit. Between Rügen
    and Bornholm, the earlier choice, the map has international airspace.
-6. Close to it, at 300 m, the player identifies it and rocks the wings. It does not respond.
+6. Close to it, at 300 m, the player identifies it, rocks the wings, calls it and fires a warning burst. It does not respond.
 7. The cues lead him back to about 3 km. The command post orders radar on, lock and fire. The target burns and falls into the cloud.
+   The full script with stages, lines and rules is in M6.4; where the two differ, M6.4 counts.
 8. Guidance home, talk-down, landing, taxi, shutdown, debrief.
 
 Rules
 - The target's clock starts at take-off, so that a slow cold start does not spoil the intercept. A
   separate, generous limit runs from the alert to take-off.
-- Failed: crash; fire without clearance; take-off too late; target leaves East German airspace.
+- Failed: see M6.4.
 - Start point and route of the target vary with a seed.
 - The Sandbox keeps its flight results by default. From M6.3 it has a Weapons choice (user's decision, 2026-12-29).
 
@@ -1332,15 +1333,16 @@ Known limits
 This section is the specification, agreed with the user on 2026-12-29. It is gameplay for a
 single-player game: what the player sees, does and hears in the cockpit.
 
-Split into four steps (user's decision, 2026-12-29). Each has its own branch, is tested and pushed, and is merged into `main`
+Split into four steps (user's decision, 2026-12-29), and a fifth for the warning shot. Each has its own branch, is tested and pushed, and is merged into `main`
 once the user has played and accepted it. Only then does the next one begin, so that nothing is lost.
 
 | Step | Content | Branch | State |
 |---|---|---|---|
 | M6.3a | Missile on the aircraft and in the menu | `m6.3` | Done, accepted by the user on 2026-12-29 |
-| M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Built, waits for the user's play check |
+| M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Done, accepted by the user on 2026-12-29 |
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Not started |
 | M6.3d | Flight of the missile | `m6.3d` | Not started |
+| M6.3e | Warning burst of the cannon | `m6.3e` | Not started; its form is a proposal, see there |
 
 If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
 timer, the shot decided by distance and lock, the missile on a smooth path) is the fallback only if all else fails.
@@ -1356,7 +1358,7 @@ timer, the shot decided by distance and lock, the missile on a smooth path) is t
   A way back to the aircraft. The note "Not yet in the game" under Armament goes for the R-27R and stays for the others.
 - One data file per weapon, so that another weapon needs only another file. Only the R-27R now.
 
-**M6.3b ☐: cockpit, HUD, Sandbox and trial flights**
+**M6.3b ☑: cockpit, HUD, Sandbox and trial flights**
 - Switches: WEAPON (`weapon`) and ACS (`acs`), both already in the ALL ON frame; radar panel ИЗЛ (`controls/RLPK/Izl`); lock button on
   the throttle (`controls/RUD/ZahvatMRK`); trigger on the stick. The radar warms up after switching on (ESTIMATED).
 - Keys: `` ` `` radar transmit or off, Tab lock or release, Enter to fire. All letters are taken, and digits choose rows of the radio menu.
@@ -1432,14 +1434,111 @@ Acceptance
   within the 20k triangles and 20 draw calls that Low has for target, missiles and effects.
 - Merge into `main` only after the user has played and accepted it.
 
-Not in M6.3: the order to fire, and the penalty for firing without it. Both belong to M6.4.
+**M6.3e ☐: warning burst of the cannon**
+
+The warning shot is part of the mission and comes before M7 (user's decision, 2026-12-29). Proposed form, for the user to confirm before this step begins:
+the real cannon, GSh-30-1 with 150 rounds in the left wing root, but only as far as a warning needs it. After M6.3c and M6.3d, whose flash, smoke and sound it can use.
+- One key of its own, held (proposal: `'`), so that a warning can never launch a missile. Needs the WEAPON switch and power. Count of rounds on the HUD.
+- What one sees and hears: muzzle flash at the left wing root, tracers that fly straight ahead and burn out, a short hard rattle. Own quality per preset.
+- Drawn as a stream of lights, not as single shells with ballistics. No gun sight, no damage model, no recoil on the flight.
+- One simple check: was the target in the line of fire? Then the burst counts as an attack on it, not as a warning. The simulation says so; M6.4 judges it.
+- To look up: rate of fire and muzzle velocity (Wikipedia: 1,500-1,800 rounds per minute, 900 m/s; secondary), and whether the belt had tracers. In 1983 the
+  burst before the shot at KAL 007 had none and was not seen. Without a source the tracers are ESTIMATED.
+- Not this: the cannon as a weapon (sight, hits, ground targets). That stays in the Future section.
+
+Not in M6.3: the orders of the command post, and the penalty for firing without them. Both belong to M6.4.
 
 ### M6.4 — The mission ☐
 
-- The date is autumn 1989 (see M6.2).
-- Missions in the main menu, briefing, phases as a tested state machine, orders, failures, debrief,
-  checklist phase for the intercept.
-- Tests: the scripted pilot flies the whole mission; every failure has a test.
+Three steps (user's decision, 2026-12-29), each with its own branch, play check and merge, as in M6.3. All three follow the script below.
+
+| Step | Content | Branch | State |
+|---|---|---|---|
+| M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Not started |
+| M6.4b | Voices of all new lines | `m6.4b` | Not started |
+| M6.4c | Failures and debrief | `m6.4c` | Not started |
+
+**Script of the mission** (settled with the user on 2026-12-29)
+
+Fixed: autumn 1989 (see M6.2), night, storm, cold start, two R-27R, 150 rounds. The mission button starts exactly this: no choice of start, time or weather.
+Granit is the command post, Yantar the tower, 521 the player. The target never answers and never reacts: whether its crew refuses or cannot answer stays open.
+
+Pattern: what Soviet pilots were expected to do before a shot, as told in accounts of KAL 007 (1983): rock the wings, call on the emergency frequency, fire a warning
+burst, then an order from the ground, fall back, lock, launch (theweek.com, secondary). A T-39 over East Germany in 1964: signals and a warning shot,
+according to Moscow (Wikipedia, secondary). The shot at an SR-71 is fiction.
+
+Times are ESTIMATED. "Contact" is the moment when the player has come within 1 km behind the target.
+
+| # | Stage | Time | What the player does | What leads on |
+|---|---|---|---|---|
+| 1 | Briefing | | Reads the text; opening shot (M6.5) | Click |
+| 2 | Alert | 0 | In the cold cockpit. Yantar: line A1 | At once |
+| 3 | Start | about 10 min | Cold start, taxi, take-off, as in M5 | Lift-off. The clock of the target starts |
+| 4 | Climb | lift-off + 25 s | Granit takes over: A2. Cues through the cloud, radar silent, radio silent | Contact |
+| 5 | Identify | contact | B1. Goes to 300 m, looks at it, reports: B2 | Within 500 m for 10 s, and the report |
+| 6 | Signal | + 0:45 | B3. Rocks the wings beside it and calls it on 121.5: B4 | Wings rocked and call made, then 30 s of silence |
+| 7 | No answer | + 2:00 | Reports: B5 | The report |
+| 8 | Warning | + 2:10 | C1. Moves out beside the target, fires a burst past it, reports: C2 | A burst that does not hit, and the report |
+| 9 | Fall back | + 3:00 | C3. The cues change to 3 km behind | More than 2.3 km |
+| 10 | Lock | + 5:10 | D1. Radar on, Tab, reports the lock: D2 | Lock |
+| 11 | Fire | + 5:30 | D3. Enter | Launch |
+| 12 | Hit | + 5:45 | Sees it burn and fall, reports: D4 | Hit. A miss: D5, and again with the second missile |
+| 13 | Home | | E1. Direction, talk-down, landing, taxi, shutdown | Engines off at the stand |
+| 14 | Debrief | | Result, times, what went wrong | |
+
+Lines. Draft: the Russian is not checked by a Russian speaker; short, as on the radio
+
+| Line | Who | Russian | English subtitle |
+|---|---|---|---|
+| A1 | Yantar | 521-й, я Янтарь. Тревога! Неопознанный самолёт над Балтикой, идёт к границе ГДР. Запуск и вылет немедленно. | 521, this is Yantar. Alert! Unidentified aircraft over the Baltic, heading for the East German border. Start and take off at once. |
+| A2 | Granit | (exists: `c.takeover`) | I have control. Follow the guidance cues. Keep radio silence. |
+| B1 | Granit | 521-й, цель перед вами. Сблизиться и опознать. | 521, target ahead of you. Close in and identify. |
+| B2 | 521 | Гранит, цель опознал: SR-71, американский. Правый двигатель не работает. | Granit, target identified: SR-71, American. Right engine dead. |
+| B3 | Granit | 521-й, подать сигнал «следуй за мной». Вызвать на аварийной частоте. | 521, signal "follow me". Call it on the emergency frequency. |
+| B4 | 521 | (English, Russian accent) | American aircraft, you are in East German airspace. Follow me and land. |
+| B5 | 521 | Гранит, цель не отвечает, на сигналы не реагирует. | Granit, target does not answer, no reaction to signals. |
+| C1 | Granit | 521-й, предупредительная очередь. По цели не стрелять. | 521, warning burst. Do not fire at the target. |
+| C2 | 521 | Гранит, очередь выполнил. Цель курс не меняет. | Granit, burst fired. Target holds its course. |
+| C3 | Granit | 521-й, отойти на три километра. Ждать команды. | 521, fall back to three kilometres. Wait for orders. |
+| D1 | Granit | 521-й, включить излучение. Захват цели. | 521, radar on. Lock the target. |
+| D2 | 521 | Захват есть. | Locked. |
+| D3 | Granit | 521-й, цель уничтожить! | 521, destroy the target! |
+| D4 | 521 | Пуск произвёл. Цель уничтожена. | Missile launched. Target destroyed. |
+| D5 | Granit | 521-й, промах. Повторить пуск. | 521, missed. Fire again. |
+| E1 | Granit | 521-й, задание выполнено. Возвращайтесь на аэродром. | 521, mission accomplished. Return to the airfield. |
+| X1 | Granit | 521-й, выключить излучение! Команды не было. | 521, radar off! You had no order. |
+| X2 | Granit | (exists: `c.gone`) | The target has left our airspace. Break off, return to the airfield. |
+
+Rules
+- The orders lead the cues, not the radar switch. The switch still works: radar on before D1 brings X1 and a remark in the debrief, but does not change the cues.
+  In the trials and the Sandbox the switch goes on leading the cues, as built in M6.3b.
+- The player's reports are rows of the radio menu, as in M5; the row that is due is marked. D2 and D4 come by themselves.
+- Granit repeats an order that is not followed, a few times and not without end.
+- Orders to shoot are given only while the target is in East German airspace. Identification may begin before it enters.
+
+Failed
+- Crash. Take-off too late. The target leaves East German airspace.
+- A missile before D3, or a burst that hits the target.
+- Both missiles gone without a hit.
+- A burst before C1 is no failure, but is noted in the debrief.
+
+Time at the target
+- Measured on 2026-12-29 with the scripted pilot, storm, seeds 1 to 8, player at 300 m: the target leaves 4:14 to 5:39 later. It is in East German airspace for 9:39 to 9:54,
+  but the player reaches it more than 4 minutes after it has entered.
+- The script needs about 6 minutes from contact to hit without a mistake. Aim: at least 8 minutes from contact to the border, for every seed.
+- So the two must meet earlier: a longer way in before the border for the target, a later start of its clock, or another route. To be measured in M6.4a.
+
+**M6.4a ☐: course of the mission**
+- Mission button in the place of the trials, which move out of the main menu (they stay reachable by address for tests).
+- Stages as a tested state machine, data in `data/missions/`, all lines as subtitles, checklist phase for the intercept, time at the target.
+- Tests: the scripted pilot flies the whole mission; every stage waits for its condition; at least 8 minutes at the target.
+
+**M6.4b ☐: voices**
+- All new lines with the tools of M5 (`tools/radio/`). B4 is the first English line: try the Russian voice on English text written in Cyrillic, and let the user judge it by ear.
+- Audio and subtitle from the same entry, checked with a speech recogniser as in M5.
+
+**M6.4c ☐: failures and debrief**
+- Every failure of the list, with its line and its test; the debrief screen; restart from there.
 
 ### M6.5 — Opening and tuning ☐
 
@@ -1468,7 +1567,7 @@ Start only after M7, one at a time, each with its own plan.
 
 - **Missions:** armed intruders, an intruder that complies and is escorted,
   pairs, patrol. The cheapest additions.
-- **More sensors and weapons:** IRST, helmet sight, SPO-15, R-73, R-60M, cannon, flares and chaff.
+- **More sensors and weapons:** IRST, helmet sight, SPO-15, R-73, R-60M, the cannon as a weapon (its warning burst is M6.3e), flares and chaff.
 - **Ultra preset** for a stronger PC.
 - **More airfields** on the Baltic map, smaller than Damgarten.
 - **Enemy fighters** that react to a violation of their airspace.
@@ -1579,6 +1678,10 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-29 | Missiles always shown on the aircraft in the main menu, and a Weapons document in its technical file | User's wish. One data file per weapon, only the R-27R for now. |
 | 2026-12-29 | M6.3 split into M6.3a-d, each with its own branch and acceptance; full radar kept | User's decision after safety checks stopped several replies: nothing gets lost. The simple version only if all else fails. |
 | 2026-12-29 | Missile's flight first as its own object, the simple version only if a safety check stops that | User's wish for realism. Done last, so that the rest of M6.3 does not depend on it. |
+| 2026-12-29 | The target never answers | User's choice; it fits the briefing, and leaves open whether the crew refuses or cannot. |
+| 2026-12-29 | A warning shot before the missile, already in M6 and not after M7 | User's decision: it belongs to a realistic interception. Not a missile, because only two are carried. |
+| 2026-12-29 | In the mission the orders lead the cues, not the radar switch | User's wish: ground control leads first to the identification, then to the shot. |
+| 2026-12-29 | M6.4 split into M6.4a-c; the mission button always starts at night, in the storm, cold and dark | User's decision. The voices come last but one, because they depend on the script. |
 
 ## Log
 
@@ -1716,3 +1819,5 @@ Start only after M7, one at a time, each with its own plan.
   501 tests and the build pass. M6.3 is split into M6.3a-d; M6.3b is next.
 - 2026-12-29 — M6.3b built on branch `m6.3b`: radar, lock, launch, HUD and repeater screen, tones, Weapons in the Sandbox, two radar trials.
   525 tests and the build pass. Checked in headless Chromium with a software renderer. Not yet played by the user.
+- 2026-12-29 — M6.3b played and accepted by the user, merged into `main`. 527 tests and the build pass. Script of the mission settled and written into M6.4.
+  M6.3c is next, in a new chat.
