@@ -1341,7 +1341,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 | M6.3a | Missile on the aircraft and in the menu | `m6.3` | Done, accepted by the user on 2026-12-29 |
 | M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Done, accepted by the user on 2026-12-29 |
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Done, accepted by the user on 2026-12-29 |
-| M6.3d | Flight of the missile | `m6.3d` | In progress, simple version; see "Progress" in its section |
+| M6.3d | Flight of the missile | `m6.3d` | Built (simple version) on 2026-12-29, waiting for the user's play test |
 | M6.3e | Warning burst of the cannon | `m6.3e` | Not started |
 
 If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
@@ -1425,10 +1425,22 @@ Progress (update with every commit; a new chat starts here: `git checkout m6.3d`
 - A safety check stopped the first chat. The simple version is the one being built; the full flight model is dropped.
 - [x] Code written: `src/weapons/MissilePath.ts`, `src/render/MissilesInFlight.ts`, `src/audio/launch.ts`, values under `show` in `data/weapons/r27r.json`
 - [x] Tests: path, misses, two missiles, restart, smoke per preset (`tests/launch.test.ts`)
-- [ ] Look at it in the browser
-- [ ] Triangles and draw calls on Low, Medium and High
-- [ ] As-built notes and log
+- [x] Look at it in the browser (`tools/intercept/launch.py`)
+- [x] Triangles and draw calls on Low, Medium and High
+- [x] As-built notes and log
 - [ ] Played and accepted by the user, then merge into `main`
+
+As built (2026-12-29)
+- The picture of the shot only: a smooth path from the rail to the target that takes exactly the time to impact on the HUD. It knows no forces. Hit or miss is
+  decided as in M6.3c, by launch permission and lock.
+- Without the lock it falls away. Fired outside the launch zone it goes past the target at about 60 m. All values under `show` in `data/weapons/r27r.json`, ESTIMATED.
+- Drop from the rail, motor for 3.5 s, smoke trail, thump and roar. Puffs of smoke per preset 100 / 180 / 320; the model gets simpler with the distance.
+- Cost of one missile in the air, measured in the cockpit: at most 2 draw calls, and 930 / 1,090 / 1,370 triangles on Low / Medium / High.
+- fps not measured: built in the cloud without a graphics chip.
+- Picture: `docs/m6.3d-launch/launch-medium.jpg`.
+
+Known limits
+- The sound was tested by nobody's ear yet. The motor does not light up cloud, aircraft or cockpit. The smoke does not drift with the wind.
 
 - First choice: the missile flies as its own object in the fixed step of the game, with published mass and top speed; thrust, drag and
   turning limit are game values, ESTIMATED.
@@ -1855,3 +1867,5 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-29 — M6.3c built on branch `m6.3c`: smoke of the dead engine, hit or miss, flash, fire, fall, delayed thud. 541 tests and the build pass.
   Checked in headless Chromium with a software renderer. Not yet played by the user.
 - 2026-12-29 — M6.3c played and accepted by the user, merged into `main`. No fps figure given. M6.3d is next.
+- 2026-12-29 — M6.3d built on branch `m6.3d`, simple version: a safety check had stopped the first chat. 550 tests and the build pass.
+  Checked in headless Chromium with a software renderer. Not yet played by the user.
