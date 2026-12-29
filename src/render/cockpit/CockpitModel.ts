@@ -17,6 +17,8 @@ import { Occluder, Picker } from './Picker';
 import { CockpitRig, type CockpitRigData } from './cockpitRig';
 import { Spots, lampBounds, type Spot } from './spots';
 import { CanopyRain } from './CanopyRain';
+import { RadarScreen } from './RadarScreen';
+import type { ScreenQuality } from '../../Graphics';
 
 const ANISOTROPY = 8;
 /** Seconds for a switch or a lever to move from one position to another. */
@@ -99,6 +101,8 @@ export class CockpitModel {
   private stick = true;
   /** Drops on the canopy glass; `addRain` makes them. */
   rain: CanopyRain | null = null;
+  /** The repeater screen; `addRadarScreen` makes it. */
+  radarScreen: RadarScreen | null = null;
   private readonly glass: SkinnedMesh | null;
 
   /**
@@ -161,16 +165,24 @@ export class CockpitModel {
     if (this.glass) this.rain = new CanopyRain(this.glass, quality);
   }
 
+  /** Makes the repeater screen at the quality of the preset. Before `warmUp`. */
+  addRadarScreen(quality: ScreenQuality): void {
+    this.radarScreen = new RadarScreen(quality);
+    this.scene.add(this.radarScreen.mesh);
+  }
+
   /** Draws once, so that shaders and textures are ready before the first real frame. */
   warmUp(renderer: WebGLRenderer): void {
     // With the flood lamps and without: each number of lights has its own shaders, and both are kept.
-    const { rain } = this;
+    const { rain, radarScreen } = this;
+    if (radarScreen) radarScreen.mesh.visible = true;
     if (rain) { rain.mesh.visible = true; rain.grab(renderer); }
     for (const level of [1, 0]) {
       this.setFlood(level);
       renderer.render(this.scene, this.camera);
     }
     if (rain) rain.mesh.visible = false;
+    if (radarScreen) radarScreen.mesh.visible = false;
   }
 
   /** The light of the time of day. Values only, so nothing is compiled. */

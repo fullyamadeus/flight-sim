@@ -1,4 +1,6 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import type { RadarPicture } from '../weapons/WeaponSystem';
+import { HUD_BOX, drawRadarPicture } from './radarPicture';
 
 /** Everything the temporary HUD shows. Metric, as in Soviet service. */
 export interface HudData {
@@ -26,6 +28,10 @@ export interface HudData {
   mouseStick: boolean;
   /** Orders of the command post (M6.2): heading, height (as `altitude`), speed in km/h, distance to the target in km. */
   cues: { heading: number; turn: -1 | 0 | 1; altitude: number; ias: number; distance: number } | null;
+  /** Radar and missiles (M6.3b); null without weapons or power. */
+  radar: RadarPicture | null;
+  /** Direction of the locked target in world frame, for the frame around it. */
+  target: Vector3;
   warnings: string[];
   message: string | null;
   /** Velocity vector in world frame, for the flight path marker. */
@@ -51,6 +57,8 @@ const COL = 'rgba(150, 235, 160, 0.92)';
 const COL_DIM = 'rgba(150, 235, 160, 0.55)';
 /** More, less, or right. */
 const mark = (d: number, near: number): string => (d > near ? '▲' : d < -near ? '▼' : '=');
+/** The radar is on the air: its picture takes the lower part of the glass. */
+const scanning = (r: RadarPicture | null): boolean => r !== null && r.state !== 'warmup' && r.state !== 'standby';
 const WARN = 'rgba(255, 120, 95, 0.95)';
 
 /**
@@ -146,7 +154,7 @@ export class Hud {
       this.box(lx, cy, 'V', `${Math.round(h.ias * 3.6)}`, 'km/h');
       g.fillText(`M ${h.mach.toFixed(2)}`, lx, cy + 28);
       g.fillText(`α ${h.aoa.toFixed(1)}°`, lx, cy + 50);
-      g.fillText(`n ${h.g.toFixed(1)}`, lx, cy + 72);
+      if (!small || !scanning(h.radar)) g.fillText(`n ${h.g.toFixed(1)}`, lx, cy + 72); // its place goes to the radar picture
       g.textAlign = 'left';
       this.box(rx, cy, 'H', `${Math.round(h.altitude)}`, 'm');
       g.fillText(`Vy ${h.verticalSpeed >= 0 ? '+' : ''}${h.verticalSpeed.toFixed(1)} m/s`, rx, cy + 28);
@@ -156,6 +164,14 @@ export class Hud {
       g.fillText(`${String(Math.round(h.heading) % 360).padStart(3, '0')}°`, ax + aw / 2, ay + 26);
       this.headingTape(h.heading, ax + aw / 2, ay, Math.min(400, aw * 0.6));
       if (h.cues) this.drawCues(h, h.cues, ax + aw / 2, ay, Math.min(400, aw * 0.6), lx, rx, cy);
+      if (h.radar) {
+        g.save();
+        // In the lower part of the glass; outside at the right, clear of the aircraft.
+        if (small) g.translate(ax + aw / 2 - HUD_BOX.w / 2, cy + (scanning(h.radar) ? 63 : 104)); // one line, while it is silent
+        else g.translate(rx - 6, cy + 74);
+        drawRadarPicture(g, h.radar, HUD_BOX, COL, COL_DIM);
+        g.restore();
+      }
       g.restore();
     }
     if (!o.info) {
@@ -247,11 +263,13 @@ export class Hud {
     g.lineWidth = 1.5;
     g.textAlign = 'center';
     g.fillText(`${beyond ? (side > 0 ? '→' : '←') : '·'} ${String(c.heading).padStart(3, '0')}°`, cx, top + 86);
-    g.fillText(`Д ${c.distance < 10 ? c.distance.toFixed(1) : Math.round(c.distance)} km`, cx, cy + 96);
+    const distance = `Д ${c.distance < 10 ? c.distance.toFixed(1) : Math.round(c.distance)} km`;
+    if (!scanning(h.radar)) g.fillText(distance, cx, cy + 96);
     g.textAlign = 'right';
     g.fillText(`${mark(c.ias - h.ias * 3.6, 15)} ${c.ias}`, lx - 4, cy - 44);
     g.textAlign = 'left';
     g.fillText(`${c.altitude} ${mark(c.altitude - h.altitude, 40)}`, rx, cy - 44);
+    if (scanning(h.radar)) g.fillText(distance, rx, cy + 50);
   }
 
   private headingTape(hdg: number, cx: number, top: number, width: number): void {
@@ -310,7 +328,7 @@ export class Hud {
     // Pitch ladder: lines every 5° near the horizon, every 10° beyond.
     g.save();
     g.beginPath();
-    g.rect(ax + aw * 0.12, ay + ah * 0.12, aw * 0.76, ah * 0.8);
+    g.rect(ax + aw * 0.12, ay + ah * 0.12, aw * 0.76, ah * (scanning(h.radar) ? 0.53 : 0.8)); // the radar picture has the lower part
     g.clip();
     g.strokeStyle = COL;
     g.font = '13px "DejaVu Sans Mono", ui-monospace, monospace';
@@ -356,6 +374,16 @@ export class Hud {
     g.moveTo(W / 2, H / 2 - 5);
     g.lineTo(W / 2, H / 2 - 12);
     g.stroke();
+
+    // The locked target.
+    if (h.radar?.launchZone) {
+      const t = this.project(this.d.copy(h.target), camera);
+      if (t.ok) {
+        g.lineWidth = 2;
+        g.strokeRect(t.x - 13, t.y - 13, 26, 26);
+        g.lineWidth = 1.5;
+      }
+    }
 
     // Flight path marker.
     if (h.velocity.lengthSq() > 25) {

@@ -138,6 +138,8 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 .choices { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; }
 .choices-start { grid-template-columns: 1fr; }
 .choices button { padding: 5px 12px; line-height: 1.35; }
+/* Four groups are higher than a 720p window: Fly stays in sight while the choices scroll. */
+.sandbox > .primary { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 8px rgb(24, 28, 30); }
 .sandbox .primary { width: 100%; margin-top: 18px; }
 
 .settings { display: flex; flex-direction: column; gap: 3px; }

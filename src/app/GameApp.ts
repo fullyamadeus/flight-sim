@@ -86,6 +86,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
       audio.load((p) => (progress.sounds = p)),
     ]);
     cockpit.addRain(world.preset.weather.canopy);
+    cockpit.addRadarScreen(world.preset.radarScreen);
     await world.renderer.compileAsync(cockpit.scene, cockpit.camera); // without holding up the menu
     cockpit.warmUp(world.renderer);
     world.scene.add(intruder.group);

@@ -15,7 +15,7 @@ export function hudFromSim(sim: Simulation, mouseStick: boolean, out?: HudData, 
   const heading = (((-e.y * RAD) % 360) + 360) % 360;
   const field = sim.runwayFrame().elevation;
   const t = a.throttle;
-  const h: HudData = out ?? ({ velocity: new Vector3(), nose: new Vector3() } as HudData);
+  const h: HudData = out ?? ({ velocity: new Vector3(), nose: new Vector3(), target: new Vector3(), radar: null } as unknown as HudData);
   h.ias = a.ias;
   h.mach = a.mach;
   h.altitude = a.position.y - field + a.data.gear.left[1];

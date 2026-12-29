@@ -8,6 +8,8 @@ import { RadioPlayer } from '../radio/RadioPlayer';
 import type { Spoken } from '../radio/RadioChannel';
 import { VOLUMES, type SoundSettings } from './settings';
 import { warningTone } from './warningTone';
+import { radarTone } from './radarTones';
+import type { WeaponTone } from '../weapons/WeaponSystem';
 
 /** A held knob clicks at most this often, per second. */
 export const KNOB_CLICKS = 14;
@@ -146,6 +148,10 @@ export class GameAudio {
 
   click(kind: ClickKind, pan: number, back: boolean): void {
     if (this.limiter.allow(kind, performance.now() / 1000)) this.player?.click(kind, pan, back);
+  }
+
+  radar(t: WeaponTone): void {
+    if (this.player?.ctx.state === 'running') radarTone(this.player.ctx, this.player.buses.warnings, t);
   }
 
   warning(): void {

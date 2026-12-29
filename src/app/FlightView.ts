@@ -99,6 +99,7 @@ export class FlightView {
     this.ui.onVoice = () => audio.warning();
     this.ui.reset(); // nothing shows until a flight begins
     session.onShot = (s) => audio.shot(s);
+    session.onTone = (t) => audio.radar(t);
     session.onMove = (id, back) => audio.click(COCKPIT.controls.find((c) => c.id === id)?.click ?? 'toggle', this.panOf(id), back);
     session.keyboard.onAppAction = (a) => this.appAction(a);
     addEventListener('resize', () => {
@@ -366,7 +367,7 @@ export class FlightView {
       world.exterior.setBeam(outsideLights(sim.aircraft, sim.time), world.origin.toLocal(pose.position, this.local), pose.orientation);
       cockpit.setSpill(world.floodAt(pose.position).k);
       world.sunShadow?.update(world.camera.position, world.look.toLight);
-    } else drawAircraft(world, model, sim, pose, alpha, null);
+    } else drawAircraft(world, model, sim, pose, alpha, session.weapons?.rails ?? null);
     if (session.intercept) this.parts.intruder.update(world, session.intercept.intruder, alpha, world.camera, settings.get('brightness'));
     else this.parts.intruder.hide();
 
@@ -382,6 +383,7 @@ export class FlightView {
       cam.updateMatrixWorld();
       this.sunBody.copy(world.look.toLight).applyQuaternion(this.inv.copy(pose.orientation).invert());
       cockpit.update(sim, this.sunBody, now / 1000, dt);
+      cockpit.radarScreen?.update(session.weapons?.picture() ?? null, world.look.hud, now / 1000);
       if (cockpit.rain) {
         const { drops } = this, { look, weather } = world;
         drops.sky.copy(look.horizon); drops.ground.copy(look.hemisphere.ground).multiplyScalar(look.hemisphere.intensity * 0.12);
@@ -412,6 +414,8 @@ export class FlightView {
     });
 
     const data = (this.hudData = hudFromSim(sim, input.mouse.enabled, this.hudData, session.intercept?.cues(session.radio) ?? null));
+    data.radar = session.weapons?.picture() ?? null;
+    if (data.radar?.launchZone && session.intercept) data.target.copy(session.intercept.intruder.position).sub(sim.aircraft.position).normalize();
     if (session.paused) data.message = 'PAUSED — P to resume';
     world.camera.updateMatrixWorld();
     // HUD symbology on the combiner glass, projected through the cockpit camera.

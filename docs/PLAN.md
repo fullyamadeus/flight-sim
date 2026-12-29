@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-d: M6.3a done and accepted, M6.3b in work |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-d: M6.3a done and accepted, M6.3b built, not yet played by the user |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1338,7 +1338,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 | Step | Content | Branch | State |
 |---|---|---|---|
 | M6.3a | Missile on the aircraft and in the menu | `m6.3` | Done, accepted by the user on 2026-12-29 |
-| M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | In work |
+| M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Built, waits for the user's play check |
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Not started |
 | M6.3d | Flight of the missile | `m6.3d` | Not started |
 
@@ -1371,6 +1371,25 @@ timer, the shot decided by distance and lock, the missile on a smooth path) is t
   guidance cues. Works with every start, time and weather.
 - The two missiles count with their mass, about 500 kg, and a small drag (ESTIMATED). Repeat the M6.2 tests with them.
 - Trial flights: the four of M6.2 get missiles. Two more start 9 km behind the target with the radar warm: night storm, and clear day.
+
+As built (2026-12-29)
+- `src/weapons/Radar.ts` (state machine), `src/weapons/WeaponSystem.ts` (switches, launch, missiles left, picture), values in
+  `data/aircraft/mig29a-radar.json` and `launch` in `data/weapons/r27r.json`. One drawing for HUD and repeater screen: `src/render/radarPicture.ts`.
+- `session.weapons` is null in a flight without weapons: the three keys then do nothing, and the flight is the same as before (tested).
+- Firing already works: the missile leaves its rail, the aircraft gets lighter, the time to impact counts down. **Nothing hits yet**: the hit is M6.3c,
+  the missile in the air M6.3d. Until then the time to impact is distance / mean speed (ESTIMATED).
+- The radar warms up for 90 s (ESTIMATED) once ACS has power, whatever the radar switch says, so that nobody waits for it at the target.
+  Cold start: cold. Other starts: ACS and WEAPON on, radar warm and silent. On the ground it never transmits.
+- The scan zone follows the height of the target by the guidance link; sideways the player points the nose.
+- Trials: the four of M6.2 have a warm, silent radar (identify first). The two new ones have it on the air from the start, with the cues at 3 km.
+- Tones are synthesised (ESTIMATED). Weather, start and time of the Sandbox work with weapons; the target sets out at take-off.
+- Scripted pilot, storm, three seeds: from the 300 m station to a shot at 2.3 km takes 130-137 s, more than the 90 s expected. After the shot
+  the target is in East German airspace for another 103-150 s: enough, the route stays as it is.
+- Measured without a graphics chip, same picture with and without weapons: 0 to +2 draw calls on Low, Medium and High, triangles unchanged. fps not measured.
+
+Deviations
+- The trigger on the stick cannot be clicked: it is hidden from the pilot's eye. Enter only. No gamepad or joystick button yet (rebinding is M7).
+- One range limit (18 km, from behind) for the launch zone, also head-on, where the real one is longer.
 
 **M6.3c ☐: target**
 - Smoke from the dead engine. After a hit: flash, delayed thud, fire, smoke, a roll to one side and the fall into the cloud. Guidance ends.
@@ -1690,3 +1709,5 @@ Start only after M7, one at a time, each with its own plan.
   document. Nothing built: a safety check stopped a reply in the first chat, before any code was committed. It continues in a new chat.
 - 2026-12-29 — M6.3a (missile on the aircraft, in the menu, Weapons document) built, seen and accepted by the user, merged into `main`.
   501 tests and the build pass. M6.3 is split into M6.3a-d; M6.3b is next.
+- 2026-12-29 — M6.3b built on branch `m6.3b`: radar, lock, launch, HUD and repeater screen, tones, Weapons in the Sandbox, two radar trials.
+  525 tests and the build pass. Checked in headless Chromium with a software renderer. Not yet played by the user.

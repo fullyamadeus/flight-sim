@@ -37,6 +37,8 @@ export interface WeatherQuality {
 export interface IntruderQuality { full_m: number; reach_m: number; lamps_m: number }
 /** Missiles, on the aircraft and in flight: full model and simpler model up to these distances. */
 export interface WeaponQuality { full_m: number; reach_m: number }
+/** The repeater screen in the cockpit: width of its picture in pixels, and how often it is drawn anew. */
+export interface ScreenQuality { width: number; rate_hz: number }
 export interface GraphicsPreset {
   /** 0 x 0 = the size of the window. `shrinkToWindow`: never larger than the window, same aspect ratio. */
   render: { width: number; height: number; shrinkToWindow?: boolean; antialias: boolean; anisotropy: number };
@@ -48,6 +50,7 @@ export interface GraphicsPreset {
   weather: WeatherQuality;
   intruder: IntruderQuality;
   weapons: WeaponQuality;
+  radarScreen: ScreenQuality;
   budget: { triangles: number; drawCalls: number; airfieldTriangles: number; airfieldDrawCalls: number; landscapeTriangles: number; landscapeDrawCalls: number };
 }
 export const PRESET_NAMES: readonly PresetName[] = ['low', 'medium', 'high'];

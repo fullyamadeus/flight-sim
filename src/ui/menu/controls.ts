@@ -26,6 +26,12 @@ ${row('N', 'Position lights on / off (red left, green right, white tail)')}
 ${row('▽ and · 077°', 'Heading ordered by the command post, on the tape at the top of the HUD. » or «: turn that way')}
 ${row('Above V and H', 'Speed (km/h) and height (m) ordered; ▲ more, ▼ less, = right')}
 ${row('Д', 'Distance to the target, km')}
+<tr><th colspan="2">Radar and missiles (flights with weapons)</th></tr>
+${row('`', 'Radar on the air / silent. It needs the ACS switch and 1.5 min to warm up, and works only in the air. The cues then lead you to 3 km behind the target')}
+${row('Tab', 'Lock the target once its mark is on the picture (1-4 s). Again: release')}
+${row('Enter (hold)', 'Fire. One missile for each pull; needs a lock and the WEAPON switch')}
+${row('ОБЗОР · ЗАХВАТ · АТАКА', 'Radar searches · is locking · holds the target. ЭКВ: silent. ПРОГРЕВ: warming up, s')}
+${row('ПР', 'Launch permitted: the caret is inside the bar, 2-18 km. After the launch: seconds to impact')}
 <tr><th colspan="2">Cockpit</th></tr>
 ${row('Mouse', 'Look around. The dot in the centre is the pointer: names and clicks act on the control under it')}
 ${row('Left click', 'Next position, or press a button (held while the mouse button is down)')}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Euler, Quaternion, Vector3 } from 'three';
 import { FlightSession, SIM_DT } from '../src/app/FlightSession';
 import { DEFAULT_OPTIONS, TRIALS, targetOf, type FlightOptions } from '../src/app/sandbox';
+import { PRESET_NAMES, preset } from '../src/Graphics';
 import { MIG29A } from '../src/data/aircraft';
 import { MAP } from '../src/data/map';
 import { RADAR, RADAR_RAW } from '../src/data/radar';
@@ -17,6 +18,11 @@ import { snapshot } from './snapshot';
 const DEG = Math.PI / 180;
 
 it('names a source for every number of the radar', () => expect(checkSources(RADAR_RAW)).toEqual([]));
+
+it('the repeater screen has its own quality on every preset', () => {
+  const q = PRESET_NAMES.map((n) => preset(n).radarScreen);
+  for (let i = 1; i < q.length; i++) { expect(q[i]!.width).toBeGreaterThan(q[i - 1]!.width); expect(q[i]!.rate_hz).toBeGreaterThan(q[i - 1]!.rate_hz); }
+});
 
 /** A radar that flies north at 200 m/s, and a target ahead of it. */
 class Bench {
