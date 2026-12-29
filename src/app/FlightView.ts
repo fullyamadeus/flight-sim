@@ -88,7 +88,7 @@ export class FlightView {
   private readonly clip: { x: number; y: number }[] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }));
 
   constructor(private readonly parts: FlightViewParts) {
-    const { parent, world, session, audio, cockpit } = parts;
+    const { parent, world, session, audio, cockpit, rig } = parts;
     this.canvas = world.renderer.domElement;
     this.hud = new Hud(parent, world.width, world.height);
     this.ui = new CockpitUI(parent, session.checklist);
@@ -100,6 +100,7 @@ export class FlightView {
     this.ui.reset(); // nothing shows until a flight begins
     session.onShot = (s) => audio.shot(s);
     session.onTone = (t) => audio.radar(t);
+    session.onBlast = (d) => audio.blast(d, rig.mode === 'cockpit');
     session.onMove = (id, back) => audio.click(COCKPIT.controls.find((c) => c.id === id)?.click ?? 'toggle', this.panOf(id), back);
     session.keyboard.onAppAction = (a) => this.appAction(a);
     addEventListener('resize', () => {

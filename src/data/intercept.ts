@@ -5,6 +5,7 @@ import { unwrap } from './sourced';
 /** Plain-number view of data/missions/intercept.json (sources stripped). */
 export interface InterceptData {
   target: { speed_kt: number; altitude_m: number; altitudeSpread_m: number; bank_deg: number; trimBank_deg: number; route_km: Point2[]; routeSpread_km: Point2[] };
+  hit: { roll_dps: number; rollBuild_s: number; liftGone_s: number; terminal_mps: number };
   guidance: {
     every_s: number; takeOver_s: number; cruiseMach: number; cruiseIas_kmh: number; planSpeed_mps: number; turnBank_deg: number; behind_m: number; below_m: number;
     station: { behind_m: number; fire_m: number; right_m: number; below_m: number; from_m: number };

@@ -4,12 +4,13 @@ import { INTERCEPT } from '../data/intercept';
 import type { PoseSnapshot } from '../sim/Simulation';
 import { DEG, G0, KT } from '../sim/units';
 
-const { target: T } = INTERCEPT;
+const { target: T, hit: H } = INTERCEPT;
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
  * The damaged SR-71. It follows a route from the data at constant height and speed, unarmed and without evasion;
  * a seed varies the route. No aerodynamics: it banks and turns like an aircraft, and that is all one sees of it.
+ * After a hit it leaves the route, rolls to the right and falls until it meets the ground or the sea.
  */
 export class Intruder {
   readonly position = new Vector3();
@@ -22,7 +23,12 @@ export class Intruder {
   heading: number;
   /** Seconds it has flown. */
   time = 0;
+  /** When it was hit, and when it reached the surface, on its own clock; null: not yet. */
+  struck: number | null = null;
+  down: number | null = null;
   private bank = 0;
+  /** Angle of the flight path, rad, up positive. */
+  private climb = 0;
   private next = 1;
   private readonly prev: PoseSnapshot = { position: new Vector3(), orientation: new Quaternion() };
   private readonly euler = new Euler(0, 0, 0, 'YXZ');
@@ -33,8 +39,14 @@ export class Intruder {
     const [a, b] = this.route as [[number, number], [number, number]];
     this.position.set(a[0], T.altitude_m + r.between(-1, 1) * T.altitudeSpread_m, a[1]);
     this.heading = Math.atan2(b[0] - a[0], -(b[1] - a[1]));
+    this.velocity.set(Math.sin(this.heading), 0, -Math.cos(this.heading)).multiplyScalar(this.speed);
     this.pose();
     this.snapshot();
+  }
+
+  /** A missile has hit it. */
+  hit(): void {
+    this.struck ??= this.time;
   }
 
   private snapshot(): void {
@@ -43,14 +55,16 @@ export class Intruder {
   }
 
   private pose(): void {
-    this.velocity.set(Math.sin(this.heading), 0, -Math.cos(this.heading)).multiplyScalar(this.speed);
     // The right engine is dead: the left wing, with the running one, hangs a little.
-    this.orientation.setFromEuler(this.euler.set(0.05, -this.heading, -(this.bank - T.trimBank_deg * DEG)));
+    this.orientation.setFromEuler(this.euler.set(0.05 + this.climb, -this.heading, -(this.bank - T.trimBank_deg * DEG)));
   }
 
-  step(dt: number): void {
+  /** `ground`: height of the surface under a point; only a falling target asks for it. */
+  step(dt: number, ground: (x: number, z: number) => number = () => 0): void {
     this.snapshot();
     this.time += dt;
+    if (this.down !== null) return;
+    if (this.struck !== null) { this.fall(dt, this.time - this.struck, ground); return; }
     const radius = this.speed ** 2 / (G0 * Math.tan(T.bank_deg * DEG));
     let want = 0;
     while (this.next < this.route.length) {
@@ -64,8 +78,28 @@ export class Intruder {
     }
     this.bank += Math.max(-4 * DEG * dt, Math.min(4 * DEG * dt, want - this.bank));
     this.heading = wrap(this.heading + ((G0 * Math.tan(this.bank)) / this.speed) * dt);
+    this.velocity.set(Math.sin(this.heading), 0, -Math.cos(this.heading)).multiplyScalar(this.speed);
     this.pose();
     this.position.addScaledVector(this.velocity, dt);
+  }
+
+  /** A point mass that loses its lift, `t` seconds after the hit. */
+  private fall(dt: number, t: number, ground: (x: number, z: number) => number): void {
+    const v = this.velocity.length(), lift = Math.max(0, 1 - t / H.liftGone_s);
+    this.bank += H.roll_dps * DEG * (1 - Math.exp(-t / H.rollBuild_s)) * dt;
+    // Falling steeply, the direction means little; the cosine is kept away from zero.
+    const flat = Math.max(0.05, Math.cos(this.climb));
+    this.heading = wrap(this.heading + ((G0 * lift * Math.sin(this.bank)) / (v * flat)) * dt);
+    this.climb = Math.max(-1.5, this.climb + ((G0 * (lift * Math.cos(this.bank) - Math.cos(this.climb))) / v) * dt);
+    const next = v - (G0 * Math.sin(this.climb) + G0 * (v / H.terminal_mps) ** 2 - G0 * (this.speed / H.terminal_mps) ** 2 * lift) * dt;
+    this.velocity.set(Math.sin(this.heading) * Math.cos(this.climb), Math.sin(this.climb), -Math.cos(this.heading) * Math.cos(this.climb)).multiplyScalar(next);
+    this.pose();
+    this.position.addScaledVector(this.velocity, dt);
+    const floor = ground(this.position.x, this.position.z);
+    if (this.position.y > floor) return;
+    this.position.y = floor;
+    this.velocity.set(0, 0, 0);
+    this.down = this.time;
   }
 
   interpolate(alpha: number, out: PoseSnapshot): PoseSnapshot {

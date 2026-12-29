@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three';
 import { INTERCEPT } from '../data/intercept';
 import type { RadioLink } from '../radio/RadioLink';
 import { atmosphere } from '../sim/atmosphere';
@@ -35,10 +36,16 @@ class Neglect {
 export class Intercept {
   readonly intruder: Intruder;
   readonly guidance = new Guidance();
-  /** waiting: not in the air yet. handover: the tower still has him. guiding. over: the target has left East German airspace. */
+  /** waiting: not in the air yet. handover: the tower still has him. guiding. over: the target has left East German airspace, or was destroyed. */
   phase: 'waiting' | 'handover' | 'guiding' | 'over' = 'waiting';
   /** The target has been in East German airspace. */
   entered = false;
+  /** The target was hit. */
+  destroyed = false;
+  /** The sound of the hit reaches the player in this step: how far away it was, m. */
+  heard: number | null = null;
+  /** The sound of the hit on its way: where it began, and how far it has come. */
+  private blast: { at: Vector3; reach: number } | null = null;
   private airborne = 0;
   private look = 0;
   private outside = 0;
@@ -67,6 +74,16 @@ export class Intercept {
     return this.phase === 'guiding' && radio.powered && !radio.gc.talkDown.active ? this.guidance.cues : null;
   }
 
+  /** A missile has hit the target. That ends the guidance; the target falls. */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.phase = 'over';
+    this.guidance.reset();
+    this.intruder.hit();
+    this.blast = { at: this.intruder.position.clone(), reach: 0 };
+  }
+
   private own(): OwnTrack {
     const a = this.sim.aircraft;
     return { x: a.position.x, z: a.position.z, altitude: a.position.y, vx: a.velocity.x, vz: a.velocity.z, tas: a.tas, heading_deg: a.heading() / DEG };
@@ -74,12 +91,14 @@ export class Intercept {
 
   step(dt: number, radio: RadioLink): void {
     const { sim, intruder: t } = this, a = sim.aircraft, { channel, talkDown } = radio.gc;
+    this.heard = null;
     if (a.crashed) return;
     if (this.phase === 'waiting') {
       if (a.weightOnWheels || a.heightAboveGround < 5) return;
       this.phase = 'handover';
     }
-    t.step(dt);
+    t.step(dt, sim.groundHeight);
+    this.listen(dt);
     this.airborne += dt;
     this.watch(dt, radio);
     if (this.phase === 'handover' && this.airborne > G.takeOver_s && radio.powered && channel.idle && !talkDown.active) {
@@ -90,6 +109,17 @@ export class Intercept {
     const own = this.own();
     const cues = this.guidance.step(dt, own, { x: t.position.x, z: t.position.z, altitude: t.position.y, vx: t.velocity.x, vz: t.velocity.z });
     if (radio.powered && !talkDown.active) this.remind(dt, own, cues, radio);
+  }
+
+  /** Light arrives at once, sound later. */
+  private listen(dt: number): void {
+    const { blast: b, sim } = this;
+    if (!b) return;
+    b.reach += atmosphere(b.at.y).speedOfSound * dt;
+    const d = sim.aircraft.position.distanceTo(b.at);
+    if (b.reach < d) return;
+    this.heard = d;
+    this.blast = null;
   }
 
   /** The target leaves: that ends the intercept. */

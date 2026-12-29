@@ -56,6 +56,11 @@ export class Radar {
     this.state = 'standby';
   }
 
+  /** The target is destroyed: lets go of it, without the tone of a lost lock. */
+  drop(): void {
+    if (this.transmitting) this.quiet('search');
+  }
+
   step(dt: number, x: RadarInput): RadarEvent[] {
     const { d } = this;
     if (!x.powered) {

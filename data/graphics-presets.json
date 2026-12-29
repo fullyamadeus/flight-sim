@@ -16,7 +16,7 @@
       },
       "lights": { "stars": 900, "townLights": 9000 },
       "weather": { "deck": { "rings": 36, "sectors": 72 }, "heaps": { "puffs": 9, "puffReach_m": 9000, "reach_m": 40000 }, "rainStreaks": 1300, "canopy": 1, "reflections": false, "boltBranches": 3 },
-      "intruder": { "full_m": 0, "reach_m": 12000, "lamps_m": 30000 },
+      "intruder": { "full_m": 0, "reach_m": 12000, "lamps_m": 30000, "smoke": { "puffs": 120, "burst": 10, "detail": 0 } },
       "weapons": { "full_m": 12, "reach_m": 800 },
       "radarScreen": { "width": 256, "rate_hz": 5 },
       "budget": { "triangles": 230000, "drawCalls": 180, "airfieldTriangles": 50000, "airfieldDrawCalls": 40, "landscapeTriangles": 80000, "landscapeDrawCalls": 80 }
@@ -35,7 +35,7 @@
       },
       "lights": { "stars": 1600, "townLights": 16000 },
       "weather": { "deck": { "rings": 54, "sectors": 120 }, "heaps": { "puffs": 14, "puffReach_m": 12000, "reach_m": 50000 }, "rainStreaks": 3200, "canopy": 2, "reflections": true, "boltBranches": 6 },
-      "intruder": { "full_m": 600, "reach_m": 20000, "lamps_m": 40000 },
+      "intruder": { "full_m": 600, "reach_m": 20000, "lamps_m": 40000, "smoke": { "puffs": 220, "burst": 18, "detail": 1 } },
       "weapons": { "full_m": 60, "reach_m": 1500 },
       "radarScreen": { "width": 384, "rate_hz": 10 },
       "budget": { "triangles": 300000, "drawCalls": 250, "airfieldTriangles": 120000, "airfieldDrawCalls": 65, "landscapeTriangles": 170000, "landscapeDrawCalls": 120 }
@@ -54,7 +54,7 @@
       },
       "lights": { "stars": 2600, "townLights": 30000 },
       "weather": { "deck": { "rings": 90, "sectors": 200 }, "heaps": { "puffs": 22, "puffReach_m": 16000, "reach_m": 60000 }, "rainStreaks": 7000, "canopy": 3, "reflections": true, "boltBranches": 10 },
-      "intruder": { "full_m": 2000, "reach_m": 30000, "lamps_m": 50000 },
+      "intruder": { "full_m": 2000, "reach_m": 30000, "lamps_m": 50000, "smoke": { "puffs": 400, "burst": 30, "detail": 2 } },
       "weapons": { "full_m": 300, "reach_m": 3000 },
       "radarScreen": { "width": 512, "rate_hz": 20 },
       "budget": { "triangles": 1000000, "drawCalls": 500, "airfieldTriangles": 250000, "airfieldDrawCalls": 100, "landscapeTriangles": 420000, "landscapeDrawCalls": 170 }

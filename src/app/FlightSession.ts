@@ -51,6 +51,8 @@ export class FlightSession {
   onShot: (s: Shot) => void = () => {};
   /** A tone of the radar starts. */
   onTone: (t: WeaponTone) => void = () => {};
+  /** The sound of a hit arrives, from this far away, m. */
+  onBlast: (distance: number) => void = () => {};
   /** The pilot moved a control; `back`: switched off or turned down. */
   onMove: (id: ControlDef['id'], back: boolean) => void = () => {};
   private readonly frame = neutralFrame();
@@ -89,6 +91,7 @@ export class FlightSession {
     this.stepWeapons(dt);
     this.sim.step(dt, this.frame);
     this.intercept?.step(dt, this.radio);
+    if (this.intercept && this.intercept.heard !== null) this.onBlast(this.intercept.heard);
     this.radio.step(dt);
     for (const s of this.sound.step(dt, this.sim)) this.onShot(s);
   }
@@ -96,7 +99,7 @@ export class FlightSession {
   private stepWeapons(dt: number): void {
     const { weapons: w, intercept: i } = this;
     if (!w) return;
-    const target = i && i.phase !== 'waiting' ? i.intruder : null;
+    const target = i && i.phase !== 'waiting' && !i.destroyed ? i.intruder : null;
     for (const t of w.step(dt, this.frame, target, !!i?.cues(this.radio))) this.onTone(t);
     if (i) i.guidance.firing = w.radar.transmitting;
   }
@@ -115,6 +118,7 @@ export class FlightSession {
     this.sim.start(kind, weather, seed, this.weapons?.stores());
     if (kind !== 'cold') this.weapons?.setReady(!!radarOn);
     this.intercept = intercept ? new Intercept(this.sim, intercept, seed) : null;
+    if (this.weapons) this.weapons.onHit = () => this.intercept?.destroy();
     if (dark) Object.assign(this.sim.aircraft.sys.sw.pos, NIGHT_SWITCHES[kind]);
     this.radio = new RadioLink(this.sim, weather);
     this.sound.reset(this.sim);

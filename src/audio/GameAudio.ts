@@ -8,6 +8,7 @@ import { RadioPlayer } from '../radio/RadioPlayer';
 import type { Spoken } from '../radio/RadioChannel';
 import { VOLUMES, type SoundSettings } from './settings';
 import { warningTone } from './warningTone';
+import { blast, blastMix } from './blast';
 import { radarTone } from './radarTones';
 import type { WeaponTone } from '../weapons/WeaponSystem';
 
@@ -152,6 +153,11 @@ export class GameAudio {
 
   radar(t: WeaponTone): void {
     if (this.player?.ctx.state === 'running') radarTone(this.player.ctx, this.player.buses.warnings, t);
+  }
+
+  /** The sound of a hit, from this far away, m. */
+  blast(distance: number, interior: boolean): void {
+    if (this.player?.ctx.state === 'running') blast(this.player.ctx, this.player.buses.cockpit, blastMix(distance, interior));
   }
 
   warning(): void {

@@ -39,15 +39,17 @@ interface Target { position: Vector3; velocity: Vector3 }
  * Radar, missiles and trigger of one flight that carries weapons; a flight without them has none of this.
  * Stepped before the simulation, so that it sees the presses of cockpit buttons before the aircraft systems consume them.
  *
- * M6.3b: a missile leaves its rail, and its time to impact is counted down. What it does on the way and to the target
- * comes with M6.3c and M6.3d.
+ * A missile leaves its rail and its time to impact is counted down. It hits if the launch was permitted and the lock has
+ * held without a break until then. What it does on the way comes with M6.3d.
  */
 export class WeaponSystem {
   readonly radar = new Radar(RADAR);
   /** Which missiles are still there, left and right. */
   readonly rails: [boolean, boolean] = [true, true];
-  /** Seconds to impact, of the last missile fired. */
-  impact: number | null = null;
+  /** Missiles on their way, in the order of launch: seconds to impact, and whether each can still hit. */
+  private shots: { left: number; good: boolean }[] = [];
+  /** A missile has hit the target. */
+  onHit: () => void = () => {};
   permitted = false;
   private spent = false;
 
@@ -57,6 +59,11 @@ export class WeaponSystem {
   setReady(transmit: boolean): void {
     Object.assign(this.sim.aircraft.sys.sw.pos, { weapon: 1, acs: 1, radarMode: transmit ? 2 : 1 });
     this.radar.setWarm();
+  }
+
+  /** Seconds to impact, of the last missile fired. */
+  get impact(): number | null {
+    return this.shots.at(-1)?.left ?? null;
   }
 
   get missiles(): number {
@@ -93,23 +100,38 @@ export class WeaponSystem {
     if (permitted && !this.permitted) tones.push('permit');
     this.permitted = permitted;
 
-    if (this.impact !== null && (this.impact -= dt) <= 0) this.impact = null;
+    this.fly(dt);
     // One press, one missile.
     if (!c.fire) this.spent = false;
     if (c.fire && !this.spent) {
       this.spent = true; // held on, it does not fire by itself when the lock comes
-      if (can) this.release(locked, target!);
+      if (can && this.radar.contact) this.release(locked, target!, permitted);
     }
     return tones;
   }
 
-  private release(at: Contact, target: Target): void {
+  private fly(dt: number): void {
+    const { radar, shots } = this;
+    for (const s of shots) {
+      s.left -= dt;
+      s.good &&= radar.state === 'lock';
+    }
+    const hit = shots.some((s) => s.left <= 0 && s.good);
+    // After a hit there is nothing left for the others to find.
+    this.shots = hit ? [] : shots.filter((s) => s.left > 0);
+    if (!hit) return;
+    radar.drop();
+    this.permitted = false;
+    this.onHit();
+  }
+
+  private release(at: Contact, target: Target, permitted: boolean): void {
     const side = this.rails[1] ? 1 : 0;
     this.rails[side] = false;
     this.sim.aircraft.stores = this.stores();
     // The target flies away from the missile, or towards it: its speed along the line of sight.
     const a = this.sim.aircraft, away = target.velocity.dot(new Vector3().copy(target.position).sub(a.position).normalize());
-    this.impact = at.distance / Math.max(100, this.weapon.launch.meanSpeed_mps - away);
+    this.shots.push({ left: at.distance / Math.max(100, this.weapon.launch.meanSpeed_mps - away), good: permitted });
   }
 
   /** Mass and drag area under the wings now. The pylons stay. */

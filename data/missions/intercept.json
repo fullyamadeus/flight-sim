@@ -16,6 +16,13 @@
     },
     "routeSpread_km": { "v": [[14, 3], [3, 5], [3, 5], [3, 3], [3, 2], [0, 0]], "src": "ESTIMATED", "note": "either way in x and z, by the seed" }
   },
+  "hit": {
+    "_note": "What becomes of the target after a hit: it rolls to one side, the nose drops, and it falls through the cloud into the sea. No aerodynamics beyond these values.",
+    "roll_dps": { "v": 22, "src": "ESTIMATED", "note": "to the right, the side of the engine that was dead before" },
+    "rollBuild_s": { "v": 3, "src": "ESTIMATED", "note": "time constant with which the roll begins" },
+    "liftGone_s": { "v": 7, "src": "ESTIMATED", "note": "until the wings carry nothing any more" },
+    "terminal_mps": { "v": 260, "src": "ESTIMATED", "note": "speed at which drag balances the weight in a vertical fall" }
+  },
   "guidance": {
     "_note": "Which data link a Soviet 9-12 had could not be settled: only forums name Lazur or Biryuza. What it showed is ESTIMATED as well: heading, height, speed and distance.",
     "every_s": { "v": 0.5, "src": "ESTIMATED" },
