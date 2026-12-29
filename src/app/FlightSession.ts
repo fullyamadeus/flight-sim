@@ -53,10 +53,13 @@ export class FlightSession {
   onTone: (t: WeaponTone) => void = () => {};
   /** A missile leaves its rail. */
   onLaunch: () => void = () => {};
+  /** The cannon begins to fire, or stops. */
+  onCannon: (on: boolean) => void = () => {};
   /** The sound of a hit, or of a missile that came down, arrives, from this far away, m. */
   onBlast: (distance: number) => void = () => {};
   /** The pilot moved a control; `back`: switched off or turned down. */
   onMove: (id: ControlDef['id'], back: boolean) => void = () => {};
+  private firing = false;
   private readonly frame = neutralFrame();
   private readonly loop = new FixedStepLoop(SIM_DT, (dt) => this.step(dt));
 
@@ -104,6 +107,7 @@ export class FlightSession {
     const target = i && i.phase !== 'waiting' && !i.destroyed ? i.intruder : null;
     for (const t of w.step(dt, this.frame, target, !!i?.cues(this.radio))) this.onTone(t);
     if (i) i.guidance.firing = w.radar.transmitting;
+    if (w.cannon.firing !== this.firing) this.onCannon((this.firing = w.cannon.firing));
   }
 
   /** What the checklist reads. */
@@ -116,6 +120,7 @@ export class FlightSession {
   private reset(options: FlightOptions, dark = false, seed = 1): void {
     const { start: kind, weather, weapons, radarOn } = options, intercept = targetOf(options);
     this.clicker.release();
+    if (this.firing) this.onCannon((this.firing = false));
     this.weapons = weapons === 'none' ? null : new WeaponSystem(this.sim, R27R, !intercept);
     this.sim.start(kind, weather, seed, this.weapons?.stores());
     if (kind !== 'cold') this.weapons?.setReady(!!radarOn);

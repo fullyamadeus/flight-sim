@@ -106,6 +106,7 @@ export class FlightView {
     session.onShot = (s) => audio.shot(s);
     session.onTone = (t) => audio.radar(t);
     session.onLaunch = () => audio.launch(R27R.show, rig.mode === 'cockpit');
+    session.onCannon = (on) => audio.cannon(on, rig.mode === 'cockpit');
     session.onBlast = (d) => audio.blast(d, rig.mode === 'cockpit');
     session.onMove = (id, back) => audio.click(COCKPIT.controls.find((c) => c.id === id)?.click ?? 'toggle', this.panOf(id), back);
     session.keyboard.onAppAction = (a) => this.appAction(a);

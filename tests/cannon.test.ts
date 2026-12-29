@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { FlightSession, SIM_DT } from '../src/app/FlightSession';
 import { DEFAULT_OPTIONS, TRIALS, type FlightOptions } from '../src/app/sandbox';
+import { rattleWave } from '../src/audio/rattle';
 import { MIG29A } from '../src/data/aircraft';
 import { GSH301, GSH301_RAW } from '../src/data/cannon';
 import { MAP } from '../src/data/map';
@@ -148,5 +149,38 @@ describe('flash and lights', () => {
   });
   it('a burst glows without a gap instead of flickering', () => {
     expect(show.flash_s).toBeGreaterThan(60 / GSH301.rate_rpm + 1 / 60);
+  });
+});
+
+describe('sound', () => {
+  it('begins and stops with the burst, also when it is empty, after a crash and with a restart', () => {
+    const f = new Flight(), heard: boolean[] = [];
+    f.s.onCannon = (on) => heard.push(on);
+    f.hold(0.5);
+    expect(heard).toEqual([true, false]);
+    f.s.keyboard.keyDown('Quote');
+    f.run(7);
+    expect(f.gun.rounds).toBe(0);
+    expect(heard).toEqual([true, false, true, false]);
+    f.s.restart();
+    f.s.keyboard.keyDown('Quote'); // Restart lets go of every key
+    f.run(0.1);
+    expect(heard.at(-1)).toBe(true);
+    f.s.restart();
+    expect(heard.at(-1)).toBe(false);
+    f.s.keyboard.keyDown('Quote');
+    f.run(0.1);
+    expect(heard.at(-1)).toBe(true);
+    f.s.sim.aircraft.crashed = 'test';
+    f.run(0.1);
+    expect(heard.at(-1)).toBe(false);
+  });
+  it('has one blow for every round and joins onto itself', () => {
+    const rate = 48000, w = rattleWave(rate, GSH301.rate_rpm), every = (60 / GSH301.rate_rpm) * rate;
+    expect(w.every((v) => Math.abs(v) <= 1)).toBe(true);
+    expect(w.length / every).toBeCloseTo(10, 5);
+    const loud = (from: number) => Math.hypot(...w.subarray(from, from + every / 8));
+    for (let k = 0; k < 10; k++) expect(loud(k * every), `round ${k}`).toBeGreaterThan(2 * loud((k + 0.8) * every));
+    expect(Math.abs(w[0]! - w.at(-1)!)).toBeLessThan(0.1);
   });
 });

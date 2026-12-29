@@ -10,6 +10,8 @@ import { VOLUMES, type SoundSettings } from './settings';
 import { warningTone } from './warningTone';
 import { blast, blastMix } from './blast';
 import { launch, type LaunchTimes } from './launch';
+import { GSH301 } from '../data/cannon';
+import { rattle } from './rattle';
 import { radarTone } from './radarTones';
 import type { WeaponTone } from '../weapons/WeaponSystem';
 
@@ -49,6 +51,8 @@ export class GameAudio {
   private previewUntil = 0;
   /** Launches that are still heard; each stops when called. */
   private roars: (() => void)[] = [];
+  /** Stops the cannon; null while it is silent. */
+  private burst: (() => void) | null = null;
 
   constructor(settings: Readonly<SoundSettings>) {
     let player: AircraftAudio | null = null;
@@ -173,6 +177,13 @@ export class GameAudio {
   quietLaunch(): void {
     for (const stop of this.roars) stop();
     this.roars = [];
+    this.cannon(false, true);
+  }
+
+  /** The cannon begins or stops. */
+  cannon(on: boolean, interior: boolean): void {
+    this.burst?.();
+    this.burst = on && this.player?.ctx.state === 'running' ? rattle(this.player.ctx, this.player.buses.cockpit, GSH301.rate_rpm, interior) : null;
   }
 
   warning(): void {
