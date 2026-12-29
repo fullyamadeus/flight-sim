@@ -1342,6 +1342,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 | M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Done, accepted by the user on 2026-12-29 |
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Done, accepted by the user on 2026-12-29 |
 | M6.3d | Flight of the missile | `m6.3d` | Done (simple version), accepted by the user on 2026-12-29 |
+| M6.3f | Free firing in the Sandbox, before M6.3e | `m6.3f` | In progress; see "Progress" in its section |
 | M6.3e | Warning burst of the cannon | `m6.3e` | Not started |
 
 If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
@@ -1473,6 +1474,22 @@ Acceptance
 - The user plays it and compares the fps with M6.2: about 60 on Medium and 42 on High. Triangles and draw calls are measured on all presets;
   within the 20k triangles and 20 draw calls that Low has for target, missiles and effects.
 - Merge into `main` only after the user has played and accepted it.
+
+**M6.3f ☐: free firing in the Sandbox** (user's decision, 2026-12-29; built before M6.3e)
+
+Progress (update with every commit; a new chat starts here: `git checkout m6.3f`)
+- [ ] No target in the Sandbox; firing without a lock, straight ahead; tests
+- [ ] Flash and thud where the missile comes down
+- [ ] New missiles from the ground crew; tests
+- [ ] Look at it in the browser, costs on Low, Medium and High
+- [ ] As-built notes and log
+- [ ] Played and accepted by the user, then merge into `main`
+
+- Sandbox with 2 × R-27R: no SR-71, no cues, no Granit. Tower and ground crew as before.
+- Enter fires without a lock, with ACS and WEAPON on and off the ground. The missile flies straight ahead until the motor has burnt out, then falls. It hits nothing.
+- A small flash and a thud where it comes down. The radar works but finds nothing.
+- The ground crew hangs two new missiles at the stand with the engines off, asked for on the radio menu.
+- Mission and trials do not change: there a launch needs a lock.
 
 **M6.3e ☐: warning burst of the cannon**
 
@@ -1724,6 +1741,7 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-29 | In the mission the orders lead the cues, not the radar switch | User's wish: ground control leads first to the identification, then to the shot. |
 | 2026-12-29 | M6.4 split into M6.4a-c; the mission button always starts at night, in the storm, cold and dark | User's decision. The voices come last but one, because they depend on the script. |
 | 2026-12-29 | Warning shot with the real cannon, simple form; flares only if that is stopped | User's choice: tracers were the usual Soviet warning. |
+| 2026-12-29 | Missiles in the Sandbox are fired freely, without target, cues or lock | User's decision: with the SR-71 in the Sandbox the mission would have nothing new. The real missile needs a lock. |
 | 2026-12-29 | The trials stay in the menu until M6.5 | User's decision: useful for testing, but no part of the finished game. |
 
 ## Log
