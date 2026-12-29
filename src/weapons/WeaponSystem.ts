@@ -124,7 +124,7 @@ export class WeaponSystem {
 
     this.fly(dt, target);
     this.listen(dt);
-    this.cannon.step(dt, !!c.cannon, this.armed && !a.weightOnWheels, this.time, a);
+    this.cannon.step(dt, !!c.cannon, this.armed && !a.weightOnWheels, this.time, a, target && target.position);
     // One press, one missile.
     if (!c.fire) this.spent = false;
     if (c.fire && !this.spent) {

@@ -10,6 +10,8 @@ export interface CannonData {
   muzzle: [number, number, number];
   /** How a burst looks: speed of the lights, one for so many rounds, how long they burn and fade, how long the flash stands. */
   show: { speed_mps: number; every: number; burn_s: number; fade_s: number; flash_s: number };
+  /** The line of fire: how far it counts, and how near it passes the middle of a target that is in it. */
+  line: { reach_m: number; near_m: number };
 }
 
 export const GSH301 = unwrap<CannonData>(raw);

@@ -15,5 +15,10 @@
     "burn_s": { "v": 1.5, "src": "ESTIMATED" },
     "fade_s": { "v": 0.4, "src": "ESTIMATED", "note": "the last part of it, in which a light goes out" },
     "flash_s": { "v": 0.07, "src": "ESTIMATED", "note": "the flash stands so long after a round: longer than the time between two, so that a burst glows and does not flicker" }
+  },
+  "line": {
+    "_note": "The only check: was the target in the line of fire, straight ahead of the muzzle? No lead, no fall, no spread.",
+    "reach_m": { "v": 1800, "src": "WPG", "note": "maximum firing range; farther away it does not count" },
+    "near_m": { "v": 20, "src": "ESTIMATED", "note": "so near to the middle of the target the line counts as aimed at it; the SR-71 reaches 17 m from its middle" }
   }
 }

@@ -184,3 +184,54 @@ describe('sound', () => {
     expect(Math.abs(w[0]! - w.at(-1)!)).toBeLessThan(0.1);
   });
 });
+
+describe('line of fire', () => {
+  const near = TRIALS.find((t) => t.options.radarOn)!.options;
+  /** The player `behind` metres behind the target and `right` metres beside its track, level, on its course. */
+  const at = (behind: number, right = 0, turned = 0) => {
+    const f = new Flight(near), t = f.s.intercept!.intruder, a = f.s.sim.aircraft;
+    const place = () => {
+      const s = Math.sin(t.heading), c = Math.cos(t.heading);
+      a.position.set(t.position.x - s * behind + c * right, t.position.y, t.position.z + c * behind + s * right);
+      a.velocity.copy(t.velocity);
+      a.orientation.setFromAxisAngle(new Vector3(0, 1, 0), -t.heading - turned);
+    };
+    place();
+    f.run(0.1, place); // the intercept knows its target after its first step
+    f.s.keyboard.keyDown('Quote');
+    f.run(0.5, place);
+    f.s.keyboard.keyUp('Quote');
+    return f.run(0.1, place);
+  };
+  it('a burst at the target counts as an attack', () => {
+    for (const m of [100, 300, 1500]) {
+      const [b] = at(m).gun.bursts;
+      expect(b!.rounds, `${m} m`).toBeGreaterThan(10);
+      expect(b!.atTarget, `${m} m`).toBe(b!.rounds);
+    }
+  });
+  it('a burst past it is a warning: beside it, turned away, ahead of it, or from too far', () => {
+    for (const [m, right, turned] of [[300, 60, 0], [300, -60, 0], [300, 0, 0.15], [0, 60, 0], [-300, 0, 0], [3000, 0, 0]] as const) {
+      const [b] = at(m, right, turned).gun.bursts;
+      expect(b!.rounds).toBeGreaterThan(10);
+      expect(b!.atTarget, `${m} m behind, ${right} m beside, turned ${turned}`).toBe(0);
+    }
+  });
+  it('one round in the line is enough, and every burst is judged by itself', () => {
+    const f = at(300, 0, 0.15), t = f.s.intercept!.intruder;
+    f.s.sim.aircraft.orientation.setFromAxisAngle(new Vector3(0, 1, 0), -t.heading);
+    f.s.keyboard.keyDown('Quote'); f.s.step(SIM_DT); f.s.keyboard.keyUp('Quote'); f.run(0.1);
+    expect(f.gun.bursts.map((b) => b.atTarget)).toEqual([0, 1]);
+  });
+  it('does nothing to the target', () => {
+    const f = at(300);
+    expect([f.s.intercept!.destroyed, f.s.intercept!.intruder.struck]).toEqual([false, null]);
+    expect(f.s.intercept!.phase).not.toBe('over');
+  });
+  it('the Sandbox has no target: every burst is one into the air; Restart forgets them', () => {
+    const f = new Flight().hold(0.3).hold(0.3);
+    expect(f.gun.bursts.map((b) => b.atTarget)).toEqual([0, 0]);
+    f.s.restart();
+    expect(f.gun.bursts).toHaveLength(0);
+  });
+});
