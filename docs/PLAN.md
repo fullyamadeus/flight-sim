@@ -1350,7 +1350,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Done, accepted by the user on 2026-12-29 |
 | M6.3d | Flight of the missile | `m6.3d` | Done (simple version), accepted by the user on 2026-12-29 |
 | M6.3f | Free firing in the Sandbox, before M6.3e | `m6.3f` | Done, accepted by the user on 2026-12-29 |
-| M6.3e | Warning burst of the cannon | `m6.3e` | Not started |
+| M6.3e | Warning burst of the cannon | `m6.3e` | In progress |
 
 If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
 timer, the shot decided by distance and lock, the missile on a smooth path) is the fallback only if all else fails.
@@ -1496,7 +1496,7 @@ Known gaps
 - **No automated tests for the free firing itself**: a safety check stopped the reply that wrote them. Do not try the same again. The user played it, and it does what he expects.
 - Triangles, draw calls and fps of the flash were not measured; it uses the smoke of M6.3d.
 
-**M6.3e ☐: warning burst of the cannon**
+**M6.3e ◐: warning burst of the cannon**
 
 The warning shot is part of the mission and comes before M7 (user's decision, 2026-12-29). Form confirmed by the user the same day:
 the real cannon, GSh-30-1 with 150 rounds in the left wing root, but only as far as a warning needs it. After M6.3c and M6.3d, whose flash, smoke and sound it can use.
@@ -1507,6 +1507,15 @@ the real cannon, GSh-30-1 with 150 rounds in the left wing root, but only as far
 - To look up: rate of fire and muzzle velocity (Wikipedia: 1,500-1,800 rounds per minute, 900 m/s; secondary), and whether the belt had tracers. In 1983 the
   burst before the shot at KAL 007 had none and was not seen. Without a source the tracers are ESTIMATED.
 - Not this: the cannon as a weapon (sight, hits, ground targets). That stays in the Future section.
+
+Progress (update with every commit; a new chat starts here: `git checkout m6.3e`)
+- [ ] 1. Key, switches and round count
+- [ ] 2. Muzzle flash and tracers
+- [ ] 3. Sound
+- [ ] 4. Line-of-fire check
+- [ ] 5. Browser check and measurements on Low, Medium and High
+- [ ] 6. As-built notes and log
+- [ ] Played and accepted by the user, merged into `main`
 
 Not in M6.3: the orders of the command post, and the penalty for firing without them. Both belong to M6.4.
 
