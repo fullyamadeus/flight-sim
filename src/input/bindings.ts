@@ -24,7 +24,8 @@ export type FlightAction =
   | 'navLights'
   | 'radar'
   | 'radarLock'
-  | 'fire';
+  | 'fire'
+  | 'cannon';
 
 export type AppAction =
   | 'camera'
@@ -77,6 +78,7 @@ export const DEFAULT_BINDINGS: Record<string, Action> = {
   Backquote: 'radar',
   Tab: 'radarLock',
   Enter: 'fire',
+  Quote: 'cannon',
   KeyK: 'kneeboard',
   Backslash: 'crew',
   KeyI: 'info',
@@ -103,5 +105,5 @@ export function isAppAction(a: Action): a is AppAction {
 /** For the controls screen: key label for each action. */
 export function keyLabel(code: string): string {
   if (code.startsWith('Key')) return code.slice(3);
-  return { Backquote: '`', Tab: 'Tab', Enter: 'Enter', Space: 'Space', BracketLeft: '[', BracketRight: ']', Backspace: 'Backspace', Escape: 'Esc', Backslash: '\\', End: 'End', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }[code] ?? code;
+  return { Backquote: '`', Quote: "'", Tab: 'Tab', Enter: 'Enter', Space: 'Space', BracketLeft: '[', BracketRight: ']', Backspace: 'Backspace', Escape: 'Esc', Backslash: '\\', End: 'End', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }[code] ?? code;
 }

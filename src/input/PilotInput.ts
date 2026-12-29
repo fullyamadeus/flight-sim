@@ -35,12 +35,14 @@ export interface ControlFrame {
   lights: boolean;
   /** Position lights: off → on → off. */
   navLights: boolean;
-  /** Radar: on the air or not. Only a flight with weapons reads these three. */
+  /** Radar: on the air or not. Only a flight with weapons reads these four. */
   radar: boolean;
   /** Lock the target, or release it. */
   radarLock: boolean;
   /** Trigger, while it is held. */
   fire: boolean;
+  /** Cannon, while its key is held; a short tap counts for one step. */
+  cannon: boolean;
 }
 
 export function neutralFrame(): ControlFrame {
@@ -66,6 +68,7 @@ export function neutralFrame(): ControlFrame {
     radar: false,
     radarLock: false,
     fire: false,
+    cannon: false,
   };
 }
 
@@ -183,6 +186,7 @@ export class PilotInput {
     out.radar = kb.takePressed('radar');
     out.radarLock = kb.takePressed('radarLock');
     out.fire = kb.held('fire');
+    out.cannon = kb.takePressed('cannon') || kb.held('cannon');
     // Edges for held-type controls are not needed.
     kb.takePressed('brakes');
     kb.takePressed('fire');

@@ -69,7 +69,7 @@
     {
       "title": "Armament",
       "rows": [
-        { "label": "Gun", "value": { "v": "one 30 mm GSh-30-1, 150 rounds", "src": "WPS" }, "absent": true },
+        { "label": "Gun", "value": { "v": "one 30 mm GSh-30-1, 150 rounds", "src": "WPS" }, "remark": "In the game for a warning burst only" },
         { "label": "Medium range", "value": { "v": "R-27R", "src": "WPS" } },
         { "label": "Short range", "value": { "v": "R-73, R-60M", "src": "WPS" }, "absent": true }
       ]

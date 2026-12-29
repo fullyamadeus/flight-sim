@@ -1,0 +1,10 @@
+{
+  "_about": "The cannon of the MiG-29A, only as far as a warning burst needs it (M6.3e): no sight, no ballistics, no damage. Every number is {v, src[, note]}.",
+  "sources": {
+    "WPG": "Wikipedia, 'Gryazev-Shipunov GSh-30-1', specifications and text, read 2026-12-29. Secondary.",
+    "WPS": "Wikipedia, 'Mikoyan MiG-29', specifications section, read 2026-12-26. It does not say which variant it describes."
+  },
+  "id": "gsh301",
+  "rounds": { "v": 150, "src": "WPS" },
+  "rate_rpm": { "v": 1500, "src": "WPG", "note": "rounds per minute; 1,800 are possible, usually limited to 1,500 to spare the barrel" }
+}

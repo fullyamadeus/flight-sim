@@ -1509,7 +1509,7 @@ the real cannon, GSh-30-1 with 150 rounds in the left wing root, but only as far
 - Not this: the cannon as a weapon (sight, hits, ground targets). That stays in the Future section.
 
 Progress (update with every commit; a new chat starts here: `git checkout m6.3e`)
-- [ ] 1. Key, switches and round count
+- [x] 1. Key, switches and round count
 - [ ] 2. Muzzle flash and tracers
 - [ ] 3. Sound
 - [ ] 4. Line-of-fire check

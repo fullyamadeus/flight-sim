@@ -33,7 +33,7 @@ export function drawRadarPicture(g: CanvasRenderingContext2D, p: RadarPicture, b
   g.textAlign = 'left';
   g.fillText(radarWord(p), 0, 8);
   g.textAlign = 'right';
-  g.fillText(p.armed ? `Р-27Р ${p.missiles}` : 'ОРУЖ ОТКЛ', w, 8);
+  g.fillText(p.armed ? `Р-27Р ${p.missiles} П${p.rounds}` : 'ОРУЖ ОТКЛ', w, 8);
   if (p.state === 'warmup' || p.state === 'standby') return;
 
   // Range scale at the left, scan zone over the whole width.

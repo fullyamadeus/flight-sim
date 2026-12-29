@@ -1,9 +1,11 @@
 import { Quaternion, Vector3 } from 'three';
 import { EXTERIOR } from '../data/exterior';
+import { GSH301 } from '../data/cannon';
 import { RADAR } from '../data/radar';
 import type { WeaponData } from '../data/weapon';
 import type { ControlFrame } from '../input/PilotInput';
 import type { Simulation } from '../sim/Simulation';
+import { Cannon } from './Cannon';
 import { MissilePath } from './MissilePath';
 import { atmosphere } from '../sim/atmosphere';
 import { Radar, type Contact, type RadarEvent, type RadarState } from './Radar';
@@ -31,6 +33,8 @@ export interface RadarPicture {
   /** WEAPON switch on and powered. */
   armed: boolean;
   missiles: number;
+  /** Rounds left in the cannon. */
+  rounds: number;
   /** Seconds to impact of the missile in flight. */
   impact: number | null;
 }
@@ -49,6 +53,7 @@ interface Target { position: Vector3; velocity: Vector3 }
  */
 export class WeaponSystem {
   readonly radar = new Radar(RADAR);
+  readonly cannon = new Cannon(GSH301);
   /** Which missiles are still there, left and right. */
   readonly rails: [boolean, boolean] = [true, true];
   /** Missiles on their way, in the order of launch: seconds to impact, and whether each can still hit. */
@@ -96,9 +101,9 @@ export class WeaponSystem {
   }
 
   /** Returns the tones that begin now. `link`: the guidance link works. */
-  step(dt: number, c: Pick<ControlFrame, 'radar' | 'radarLock' | 'fire'>, target: Target | null, link: boolean): WeaponTone[] {
+  step(dt: number, c: Pick<ControlFrame, 'radar' | 'radarLock' | 'fire'> & Partial<Pick<ControlFrame, 'cannon'>>, target: Target | null, link: boolean): WeaponTone[] {
     const { sim, radar, weapon: w } = this, a = sim.aircraft, { sw } = a.sys;
-    if (a.crashed) return [];
+    if (a.crashed) { this.cannon.firing = false; return []; }
     this.time += dt;
     if (c.radar) sw.set('radarMode', sw.get('radarMode') === 2 ? 1 : 2);
     if (c.radarLock) sw.tap('radarLock');
@@ -119,6 +124,7 @@ export class WeaponSystem {
 
     this.fly(dt, target);
     this.listen(dt);
+    this.cannon.step(dt, !!c.cannon, this.armed && !a.weightOnWheels);
     // One press, one missile.
     if (!c.fire) this.spent = false;
     if (c.fire && !this.spent) {
@@ -212,6 +218,7 @@ export class WeaponSystem {
       permitted: this.permitted,
       armed: this.armed,
       missiles: this.missiles,
+      rounds: this.cannon.rounds,
       impact: this.impact,
     };
   }

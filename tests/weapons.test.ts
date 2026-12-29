@@ -132,11 +132,11 @@ describe('the document', () => {
     expect(text('At launch')).toBe(`${R27R.mass} kg`);
     expect(text('Top speed')).toBe('Mach 4.5');
   });
-  it('is a game sheet, and only the R-27R is no longer marked as missing', () => {
+  it('is a game sheet, and only the short-range missiles are still marked as missing', () => {
     expect(R27R_FILE.disclaimer).toBe(MIG29A_FILE.disclaimer);
     const arms = MIG29A_FILE.sections.find((s) => s.title === 'Armament')!;
     expect(arms.note).toBeUndefined();
-    expect(arms.rows.map((r) => [r.label, !!r.absent])).toEqual([['Gun', true], ['Medium range', false], ['Short range', true]]);
+    expect(arms.rows.map((r) => [r.label, !!r.absent])).toEqual([['Gun', false], ['Medium range', false], ['Short range', true]]);
   });
   it('has a blueprint with Russian labels drawn as curves', () => {
     const labels = [...blueprint.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1]);
