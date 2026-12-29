@@ -1513,7 +1513,7 @@ Progress (update with every commit; a new chat starts here: `git checkout m6.3e`
 - [x] 2. Muzzle flash and tracers
 - [x] 3. Sound
 - [x] 4. Line-of-fire check
-- [ ] 5. Browser check and measurements on Low, Medium and High
+- [x] 5. Browser check and measurements on Low, Medium and High
 - [ ] 6. As-built notes and log
 - [ ] Played and accepted by the user, merged into `main`
 
