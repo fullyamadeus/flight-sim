@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Euler, Quaternion, Vector3 } from 'three';
 import { FlightSession, SIM_DT } from '../src/app/FlightSession';
-import { DEFAULT_OPTIONS, TRIALS, targetOf, type FlightOptions } from '../src/app/sandbox';
+import { DEFAULT_OPTIONS, TRIALS, menuRails, targetOf, type FlightOptions } from '../src/app/sandbox';
 import { PRESET_NAMES, preset } from '../src/Graphics';
 import { MIG29A } from '../src/data/aircraft';
 import { MAP } from '../src/data/map';
@@ -213,9 +213,10 @@ describe('launch', () => {
 describe('weapons in a flight', () => {
   const session = () => new FlightSession(new Simulation(MIG29A, MAP, heightAt, 'cold'));
   const run = (s: FlightSession, t: number) => { for (let i = 0; i < t / SIM_DT; i++) s.step(SIM_DT); };
-  it('the Sandbox with weapons has the target on its route; without them it has neither', () => {
+  it('the Sandbox has no target, with or without weapons; the trials have one', () => {
     expect(targetOf({ ...DEFAULT_OPTIONS })).toBeNull();
-    expect(targetOf({ ...DEFAULT_OPTIONS, weapons: 'r27r' })).toBe('full');
+    expect(targetOf({ ...DEFAULT_OPTIONS, weapons: 'r27r' })).toBeNull();
+    for (const t of TRIALS) expect(targetOf(t.options)).toBe(t.options.intercept);
     const s = session();
     s.begin({ ...DEFAULT_OPTIONS, start: 'airborne' });
     expect([s.weapons, s.intercept]).toEqual([null, null]);
@@ -244,6 +245,11 @@ describe('weapons in a flight', () => {
     run(s, 1);
     expect(s.weapons!.radar.state).toBe('off');
     expect(s.weapons!.picture()).toBeNull();
+  });
+  it('the menu shows the missiles on the Sandbox screen only when they are chosen, elsewhere always', () => {
+    const none = { ...DEFAULT_OPTIONS }, two = { ...DEFAULT_OPTIONS, weapons: 'r27r' } as const;
+    expect([menuRails('sandbox', none), menuRails('sandbox', two)]).toEqual([null, [true, true]]);
+    for (const page of ['main', 'missions', 'aircraft']) expect(menuRails(page, none)).toEqual([true, true]);
   });
   it('every trial carries missiles', () => {
     expect(TRIALS).toHaveLength(6);

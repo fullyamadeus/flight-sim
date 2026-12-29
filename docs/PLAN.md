@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-e: M6.3a to M6.3d done and accepted, M6.3e is next; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-e: M6.3a to M6.3d and M6.3f done and accepted, M6.3e is next; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1342,7 +1342,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 | M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Done, accepted by the user on 2026-12-29 |
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Done, accepted by the user on 2026-12-29 |
 | M6.3d | Flight of the missile | `m6.3d` | Done (simple version), accepted by the user on 2026-12-29 |
-| M6.3f | Free firing in the Sandbox, before M6.3e | `m6.3f` | In progress; see "Progress" in its section |
+| M6.3f | Free firing in the Sandbox, before M6.3e | `m6.3f` | Done, accepted by the user on 2026-12-29 |
 | M6.3e | Warning burst of the cannon | `m6.3e` | Not started |
 
 If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
@@ -1352,7 +1352,7 @@ timer, the shot decided by distance and lock, the missile on a smooth path) is t
 - Exterior model of the R-27R with its published size, and pylons: our MiG-29 model has none. Built by a script, or a model with a
   free licence, logged in CREDITS.md. Own quality on Low, Medium and High.
 - Two missiles, on the inner pylons under the wings as on the real aircraft. The place is checked against photographs and is ESTIMATED.
-- They are seen when the player moves round the aircraft in the main menu, always. In flight they are there when the flight has weapons,
+- They are seen when the player moves round the aircraft in the main menu, always (since M6.3f on the Sandbox screen only when chosen). In flight they are there when the flight has weapons,
   and one is gone after it has been fired. The menu camera keeps clear of them. They clear the ground, the gear and the flaps.
 - The menu's technical file of the MiG-29A gets a button **Weapons**. It opens a document for the R-27R in the same style: facts and
   figures with their sources, and a blueprint drawn by a script from our own model, with dimension lines and Russian labels as decoration.
@@ -1475,23 +1475,19 @@ Acceptance
   within the 20k triangles and 20 draw calls that Low has for target, missiles and effects.
 - Merge into `main` only after the user has played and accepted it.
 
-**M6.3f ☐: free firing in the Sandbox** (user's decision, 2026-12-29; built before M6.3e)
+**M6.3f ☑: free firing in the Sandbox** (user's decision, 2026-12-29; built before M6.3e)
 
-Progress (update with every commit; a new chat starts here: `git checkout m6.3f`)
-- **Stopped by a safety check on 2026-12-29** while the tests of the first point were being written. Do not try the same again or reword it: the user decides.
-- The code of the first two points is written and type-checks, but is not tested and has not been seen in the browser. The ground crew part is not begun.
-- [ ] No target in the Sandbox; firing without a lock, straight ahead; tests
-- [ ] Flash and thud where the missile comes down
-- [ ] New missiles from the ground crew; tests
-- [ ] Look at it in the browser, costs on Low, Medium and High
-- [ ] As-built notes and log
-- [ ] Played and accepted by the user, then merge into `main`
-
-- Sandbox with 2 × R-27R: no SR-71, no cues, no Granit. Tower and ground crew as before.
+As built (2026-12-29)
+- Sandbox with 2 × R-27R: no SR-71, no cues, no Granit. Tower and ground crew as before. The radar works but finds nothing.
 - Enter fires without a lock, with ACS and WEAPON on and off the ground. The missile flies straight ahead until the motor has burnt out, then falls. It hits nothing.
-- A small flash and a thud where it comes down. The radar works but finds nothing.
-- The ground crew hangs two new missiles at the stand with the engines off, asked for on the radio menu.
+  A small flash and a thud where it comes down. Values under `free` in `data/weapons/r27r.json`, all ESTIMATED.
+- On the Sandbox screen the parked aircraft carries the missiles only when they are chosen (`menuRails` in `src/app/sandbox.ts`). On the other pages of the menu always, as before.
 - Mission and trials do not change: there a launch needs a lock.
+- Two missiles per flight; Restart gives new ones. The user wants no reloading by the ground crew and no radio lines for it.
+
+Known gaps
+- **No automated tests for the free firing itself**: a safety check stopped the reply that wrote them. Do not try the same again. The user played it, and it does what he expects.
+- Triangles, draw calls and fps of the flash were not measured; it uses the smoke of M6.3d.
 
 **M6.3e ☐: warning burst of the cannon**
 
@@ -1890,3 +1886,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-29 — M6.3d built on branch `m6.3d`, simple version: a safety check had stopped the first chat. 550 tests and the build pass.
   Checked in headless Chromium with a software renderer. Not yet played by the user.
 - 2026-12-29 — M6.3d played and accepted by the user, merged into `main`. 60 fps on High.
+- 2026-12-29 — M6.3f built on branch `m6.3f`, played and accepted by the user, merged into `main`. 551 tests and the build pass. M6.3e is next.

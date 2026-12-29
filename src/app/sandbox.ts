@@ -24,6 +24,10 @@ export type OptionGroup = Exclude<keyof FlightOptions, 'intercept' | 'radarOn'>;
 /** How the target of this flight begins; null without one, as always in the Sandbox. */
 export const targetOf = (o: FlightOptions): InterceptStart | null => o.intercept ?? null;
 
+/** Which missiles hang on the parked aircraft behind the menu: on the Sandbox screen as chosen there, elsewhere both. */
+export const menuRails = (page: string | null, chosen: Pick<FlightOptions, 'weapons'>): readonly [boolean, boolean] | null =>
+  page === 'sandbox' && chosen.weapons === 'none' ? null : [true, true];
+
 export interface Choice {
   id: string;
   label: string;

@@ -34,7 +34,7 @@ import { heightAt } from '../world/heightfield';
 import { FlightSession } from './FlightSession';
 import { FlightView, flightCamera } from './FlightView';
 import { drawAircraft } from './drawAircraft';
-import { TRIALS, loadOptions, optionsFromAddress, saveOptions, type FlightOptions } from './sandbox';
+import { TRIALS, loadOptions, menuRails, optionsFromAddress, saveOptions, type FlightOptions } from './sandbox';
 
 /** Names on `window` for the scripts in tools/: in development, and in the production build made to be measured (`vite build --mode measure`). */
 const DEBUG_NAMES = import.meta.env.DEV || import.meta.env.MODE === 'measure';
@@ -46,8 +46,6 @@ type PausePage = 'pause' | 'settings' | 'controls' | 'confirm';
 const RETURN_KEY = 'mig29.returnToSettings';
 /** Radians the menu camera turns per pixel of drag, at a window 720 high. */
 const TURN_PER_PX = 0.006;
-/** The parked aircraft of the menu always carries its missiles. */
-const BOTH = [true, true] as const;
 /** Seconds between two drawings of the shadow map in the menu, while the camera moves. */
 const SHADOW_EVERY = 0.25;
 
@@ -67,7 +65,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
 
   // The parked aircraft, as the menu shows it, and what the camera keeps away from.
   const stand = sim.interpolate(1, { position: sim.prev.position.clone(), orientation: sim.prev.orientation.clone() });
-  drawAircraft(world, model, sim, stand, 1, BOTH);
+  drawAircraft(world, model, sim, stand, 1, [true, true]); // the camera keeps clear of the missiles, shown or not
   model.group.updateMatrixWorld(true);
   const skin = new ClearanceField(model.group, atAircraft(MAP, stand));
   const menuCamera = new MenuCamera(stand, (p) => skin.at(p), standBoxes(MAP), heightAt);
@@ -215,11 +213,14 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   let ready: Promise<FlightView>;
   /** Counts the presses of Fly, so that one taken back while loading does not start a flight. */
   let asked = 0;
+  /** The page on which Fly was pressed while the flight was still loading. */
+  let loadingFrom: MainPage | null = null;
 
   async function fly(o: FlightOptions, store = true): Promise<void> {
     if (store) saveOptions(o, localStorage);
     const mine = ++asked;
     if (!flight) {
+      loadingFrom = main.current;
       main.go('loading');
       await ready;
       if (mine !== asked || main.current !== 'loading') return;
@@ -363,6 +364,8 @@ export async function runGame(parent: HTMLElement): Promise<void> {
 
   /** The parked aircraft behind the menu. The simulation is not stepped. */
   let aside = 0;
+  /** Whether the parked aircraft was last drawn with missiles. */
+  let armed = true;
   function menuFrame(dt: number): void {
     if (main.current === 'loading') {
       const part = 0.6 * progress.cockpit + 0.4 * progress.sounds;
@@ -387,7 +390,9 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     audio.updateWeather(heard);
     for (const t of world.weather.heard) audio.thunder(t.distance, 0, heard);
     world.camera.quaternion.copy(menuCamera.orientation);
-    drawAircraft(world, model, sim, stand, 1, BOTH);
+    const page = main.current === 'loading' ? loadingFrom : main.current, rails = menuRails(page, chosen);
+    if (!!rails !== armed) { armed = !!rails; shadowFrom.setX(Infinity); shadowAge = Infinity; } // their shadow too
+    drawAircraft(world, model, sim, stand, 1, rails);
     // Nothing moves here, so the shadow map stays valid. Only which trees are drawn in detail depends on the camera.
     shadowAge += dt;
     if (shadowAge > SHADOW_EVERY && !shadowFrom.equals(menuCamera.world)) {

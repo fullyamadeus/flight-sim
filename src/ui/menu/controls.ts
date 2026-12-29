@@ -27,9 +27,9 @@ ${row('▽ and · 077°', 'Heading ordered by the command post, on the tape at t
 ${row('Above V and H', 'Speed (km/h) and height (m) ordered; ▲ more, ▼ less, = right')}
 ${row('Д', 'Distance to the target, km')}
 <tr><th colspan="2">Radar and missiles (flights with weapons)</th></tr>
-${row('`', 'Radar on the air / silent. It needs the ACS switch and 1.5 min to warm up, and works only in the air. The cues then lead you to 3 km behind the target')}
+${row('`', 'Radar on the air / silent. It needs the ACS switch and 1.5 min to warm up, and works only in the air. In the Missions the cues then lead you to 3 km behind the target')}
 ${row('Tab', 'Lock the target (1-4 s). Pressed before the mark is there, it waits for it: ЗАХВАТ ?. With a lock: release')}
-${row('Enter', 'Fire. One missile for each press; needs a lock and the WEAPON switch')}
+${row('Enter', 'Fire. One missile for each press; needs the ACS and WEAPON switches and, in the Missions, a lock. In the Sandbox it flies straight ahead')}
 ${row('ОБЗОР · ЗАХВАТ · АТАКА', 'Radar searches · is locking · holds the target. ЭКВ: silent. ПРОГРЕВ: warming up, s')}
 ${row('ПР', 'Launch permitted: 2-18 km. БЛИЗКО: too close. ДАЛЕКО: too far. ПУСТО: no missile left. The number with s: seconds to impact after a launch')}
 <tr><th colspan="2">Cockpit</th></tr>
