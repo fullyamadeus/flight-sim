@@ -11,7 +11,7 @@ export interface WeaponData {
   mass: number;
   /** Origin of the right missile in the model frame of the aircraft; the left one is its mirror image. */
   mount: { position: V3; missileCdA_m2: number; pylonCdA_m2: number };
-  launch: { zone_km: [number, number]; trigger_s: number; meanSpeed_mps: number };
+  launch: { zone_km: [number, number]; meanSpeed_mps: number };
 }
 
 export const R27R = unwrap<WeaponData>(raw);

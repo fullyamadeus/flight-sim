@@ -37,6 +37,8 @@ export class Radar {
   zoneElevation = 0;
   /** How far the lock has come, 0 .. 1. */
   progress = 0;
+  /** The pilot has asked for the lock before there was a mark: it begins as soon as there is one. */
+  wanted = false;
   private sweep = 0;
   private unseen = 0;
   private readonly rel = new Vector3();
@@ -88,7 +90,9 @@ export class Radar {
         }
       }
       if (this.unseen > s.memory_s) this.contact = null;
-      if (x.lockPressed && this.contact && inZone) {
+      if (x.lockPressed) this.wanted = !this.wanted;
+      if (this.wanted && this.contact && inZone) {
+        this.wanted = false;
         this.state = 'locking';
         this.progress = 0;
       }
@@ -98,8 +102,9 @@ export class Radar {
     // Locking, or locked.
     this.unseen = held ? 0 : this.unseen + dt;
     if (x.lockPressed || this.unseen > l.grace_s) {
-      const lost = !x.lockPressed;
+      const lost = !x.lockPressed, mark = this.contact;
       this.quiet('search');
+      if (!lost) this.contact = mark; // released, not lost: it can be locked again at once
       return lost ? ['lost'] : [];
     }
     if (held) this.contact = now;
@@ -117,6 +122,7 @@ export class Radar {
   private quiet(state: RadarState): void {
     this.state = state;
     this.contact = null;
+    this.wanted = false;
     this.progress = this.sweep = this.unseen = this.zoneElevation = 0;
   }
 

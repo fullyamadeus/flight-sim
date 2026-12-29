@@ -1359,7 +1359,7 @@ timer, the shot decided by distance and lock, the missile on a smooth path) is t
 **M6.3b ☐: cockpit, HUD, Sandbox and trial flights**
 - Switches: WEAPON (`weapon`) and ACS (`acs`), both already in the ALL ON frame; radar panel ИЗЛ (`controls/RLPK/Izl`); lock button on
   the throttle (`controls/RUD/ZahvatMRK`); trigger on the stick. The radar warms up after switching on (ESTIMATED).
-- Keys: `` ` `` radar transmit or off, Tab lock or release, Enter held to fire. All letters are taken, and digits choose rows of the radio menu.
+- Keys: `` ` `` radar transmit or off, Tab lock or release, Enter to fire. All letters are taken, and digits choose rows of the radio menu.
 - Radar as a tested state machine: off, warming up, search, locking, lock. The scan follows the guidance link, so the player steers no
   cursor: he keeps the target inside the scan zone, its mark appears within a few seconds, Tab locks it in 1 to 4 s.
 - HUD, and the same picture on the dark repeater screen: range scale, scan zone, target mark; with a lock a frame on the target,
@@ -1386,6 +1386,11 @@ As built (2026-12-29)
 - Scripted pilot, storm, three seeds: from the 300 m station to a shot at 2.3 km takes 130-137 s, more than the 90 s expected. After the shot
   the target is in East German airspace for another 103-150 s: enough, the route stays as it is.
 - Measured without a graphics chip, same picture with and without weapons: 0 to +2 draw calls on Low, Medium and High, triangles unchanged. fps not measured.
+
+After the user's first play check (2026-12-29)
+- Enter fires on a click; it had to be held for 0.5 s. A lock asked for before there is a mark waits for it. A released target can be locked again at once.
+- With a lock but no ПР the picture says why: БЛИЗКО, ДАЛЕКО or ПУСТО. ПР and the time to impact no longer share one place.
+- The user expects ground control to give the order to fire by the end of M6: it is in M6.4, with radar on and lock.
 
 Deviations
 - The trigger on the stick cannot be clicked: it is hidden from the pilot's eye. Enter only. No gamepad or joystick button yet (rebinding is M7).

@@ -21,6 +21,10 @@ export interface RadarPicture {
   /** With a lock: nearest and farthest shot, km. */
   launchZone: [number, number] | null;
   permitted: boolean;
+  /** With a lock, why a launch is not permitted. */
+  refused: 'empty' | 'near' | 'far' | null;
+  /** The lock is asked for and waits for a mark. */
+  waiting: boolean;
   /** WEAPON switch on and powered. */
   armed: boolean;
   missiles: number;
@@ -45,7 +49,6 @@ export class WeaponSystem {
   /** Seconds to impact, of the last missile fired. */
   impact: number | null = null;
   permitted = false;
-  private pull = 0;
   private spent = false;
 
   constructor(private readonly sim: Simulation, private readonly weapon: WeaponData) {}
@@ -91,12 +94,11 @@ export class WeaponSystem {
     this.permitted = permitted;
 
     if (this.impact !== null && (this.impact -= dt) <= 0) this.impact = null;
-    // One pull, one missile.
-    this.pull = c.fire ? this.pull + dt : 0;
+    // One press, one missile.
     if (!c.fire) this.spent = false;
-    if (can && !this.spent && this.pull >= w.launch.trigger_s) {
-      this.spent = true;
-      this.release(locked, target!);
+    if (c.fire && !this.spent) {
+      this.spent = true; // held on, it does not fire by itself when the lock comes
+      if (can) this.release(locked, target!);
     }
     return tones;
   }
@@ -127,6 +129,8 @@ export class WeaponSystem {
       scale: scales.find((s) => km <= s * 0.95) ?? scales.at(-1)!,
       zone: { side: scan.width_deg / 2, up: scan.height_deg / 2 },
       mark: c && { azimuth: c.azimuth, up: c.elevation - radar.zoneElevation, distance: km, closing: c.closing * 3.6 },
+      refused: radar.state !== 'lock' || !c || this.permitted ? null : !this.missiles ? 'empty' : km < this.weapon.launch.zone_km[0] ? 'near' : km > this.weapon.launch.zone_km[1] ? 'far' : null,
+      waiting: radar.wanted,
       launchZone: radar.state === 'lock' ? this.weapon.launch.zone_km : null,
       permitted: this.permitted,
       armed: this.armed,

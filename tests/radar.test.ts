@@ -90,14 +90,19 @@ describe('radar', () => {
     expect(b.put(10_000, 0, 5).run(4).radar.contact).not.toBeNull();
   });
   it('locks in 1 to 4 s, only what it has found, and the button releases it', () => {
-    const b = new Bench().press().run(1);
-    expect(b.radar.state).toBe('search');
-    b.run(3).press();
+    const b = new Bench().run(4).press();
     expect(b.radar.state).toBe('locking');
     expect(b.run(0.9).radar.state).toBe('locking');
     expect(b.run(3.2).radar.state).toBe('lock');
     expect(b.press().radar.state).toBe('search');
     expect(b.events).not.toContain('lost');
+    expect(b.press().radar.state).toBe('locking'); // the mark is still there
+  });
+  it('remembers a press that comes before the mark; a second one takes it back', () => {
+    const b = new Bench().press().run(1);
+    expect([b.radar.state, b.radar.wanted]).toEqual(['search', true]);
+    expect(b.run(7).radar.state).toBe('lock');
+    expect(new Bench().press().run(0.5).press().run(8).radar.state).toBe('search');
   });
   it('holds the lock as far as the antenna turns, and loses it beyond', () => {
     for (const [az, el, d, keeps] of [[60, 0, 10_000, true], [70, 0, 10_000, false], [0, 50, 10_000, true], [0, -40, 10_000, false], [0, 0, 34_000, true], [0, 0, 36_000, false]] as const) {
@@ -162,7 +167,17 @@ describe('launch', () => {
     expect(f.w.permitted).toBe(false);
     expect(f.run(15).w.impact).toBeNull();
   });
-  it('a short touch of the trigger does nothing', () => expect(new Flight().lock().tap('Enter').w.missiles).toBe(2));
+  it('a click is enough, and a key held down since before the lock does not fire', () => {
+    expect(new Flight().lock().tap('Enter').w.missiles).toBe(1);
+    const f = new Flight();
+    f.s.keyboard.keyDown('Enter');
+    expect(f.lock().w.missiles).toBe(2);
+  });
+  it('says why a launch is not permitted', () => {
+    const why = (km: number) => new Flight(near, km * 1000).lock().w.picture()!.refused;
+    expect([why(1.5), why(5), why(19)]).toEqual(['near', null, 'far']);
+    expect(new Flight().lock().fire().fire().w.picture()!.refused).toBe('empty');
+  });
   it('no launch without a lock, without the WEAPON switch, without ACS power', () => {
     expect(new Flight().run(4).fire().w.missiles).toBe(2);
     for (const id of ['weapon', 'acs']) {

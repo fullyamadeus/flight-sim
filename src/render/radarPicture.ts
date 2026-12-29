@@ -16,7 +16,7 @@ export function radarWord(p: RadarPicture): string {
     case 'standby': return 'ЭКВ';
     case 'locking': return 'ЗАХВАТ';
     case 'lock': return 'АТАКА';
-    default: return 'ОБЗОР';
+    default: return p.waiting ? 'ЗАХВАТ ?' : 'ОБЗОР';
   }
 }
 
@@ -75,6 +75,10 @@ export function drawRadarPicture(g: CanvasRenderingContext2D, p: RadarPicture, b
   g.textAlign = 'center';
   g.fillStyle = bright;
   g.font = `bold ${font * 1.5}px ${FONT}`;
-  if (p.impact !== null) g.fillText(`${Math.ceil(p.impact)} s`, w * 0.82, TOP + font);
-  else if (p.permitted) g.fillText('ПР', w * 0.82, TOP + font);
+  if (p.permitted) g.fillText('ПР', w * 0.82, TOP + font);
+  if (p.impact !== null) g.fillText(`${Math.ceil(p.impact)} s`, w * 0.82, TOP + font * 2.6);
+  if (p.refused) {
+    g.font = `${font}px ${FONT}`;
+    g.fillText({ empty: 'ПУСТО', near: 'БЛИЗКО', far: 'ДАЛЕКО' }[p.refused], w * 0.82, TOP + font);
+  }
 }

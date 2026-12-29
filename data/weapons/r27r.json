@@ -22,7 +22,6 @@
   },
   "launch": {
     "zone_km": { "v": [2, 18], "src": "DERIVED", "note": "shortest shot (DEA) and longest shot from behind (GSR), as in the document below; the game does not change them with height or speed" },
-    "trigger_s": { "v": 0.5, "src": "ESTIMATED", "note": "how long the trigger must be held" },
     "meanSpeed_mps": { "v": 850, "src": "ESTIMATED", "note": "only for the time to impact on the HUD" }
   },
   "file": {
