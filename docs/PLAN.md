@@ -1293,7 +1293,7 @@ Voices
 Status: built 2026-12-28; played and accepted by the user on 2026-12-29, landing included. 488 automated tests and the build pass.
 
 As built
-- Try it: Start → Missions, four trial flights (`trials` in `data/sandbox.json`); M6.4 replaces them. The Sandbox has no target.
+- Try it: Start → Missions, four trial flights (`trials` in `data/sandbox.json`); they leave the menu in M6.5. The Sandbox has no target.
 - Model: `data/aircraft/sr71/sr71.glb`, 0.64 MB, made by `tools/sr71/build_sr71.py`. 6,500 triangles, simpler version 4,900 (the only
   one on Low); 33.3 × 16.9 m with probe. With flame and lamps 3 draw calls. Pictures: `docs/m6.2-intruder/model.jpg`.
 - The right engine is dead, as in 1987; the left one burns, and its nozzle glows from behind. Fins and bank hold against it.
@@ -1342,7 +1342,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 | M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Done, accepted by the user on 2026-12-29 |
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Not started |
 | M6.3d | Flight of the missile | `m6.3d` | Not started |
-| M6.3e | Warning burst of the cannon | `m6.3e` | Not started; its form is a proposal, see there |
+| M6.3e | Warning burst of the cannon | `m6.3e` | Not started |
 
 If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
 timer, the shot decided by distance and lock, the missile on a smooth path) is the fallback only if all else fails.
@@ -1436,7 +1436,7 @@ Acceptance
 
 **M6.3e ☐: warning burst of the cannon**
 
-The warning shot is part of the mission and comes before M7 (user's decision, 2026-12-29). Proposed form, for the user to confirm before this step begins:
+The warning shot is part of the mission and comes before M7 (user's decision, 2026-12-29). Form confirmed by the user the same day:
 the real cannon, GSh-30-1 with 150 rounds in the left wing root, but only as far as a warning needs it. After M6.3c and M6.3d, whose flash, smoke and sound it can use.
 - One key of its own, held (proposal: `'`), so that a warning can never launch a missile. Needs the WEAPON switch and power. Count of rounds on the HUD.
 - What one sees and hears: muzzle flash at the left wing root, tracers that fly straight ahead and burn out, a short hard rattle. Own quality per preset.
@@ -1529,7 +1529,7 @@ Time at the target
 - So the two must meet earlier: a longer way in before the border for the target, a later start of its clock, or another route. To be measured in M6.4a.
 
 **M6.4a ☐: course of the mission**
-- Mission button in the place of the trials, which move out of the main menu (they stay reachable by address for tests).
+- Mission button on the Missions screen, above the trials. The trials stay there for testing until M6.5 (user's decision, 2026-12-29).
 - Stages as a tested state machine, data in `data/missions/`, all lines as subtitles, checklist phase for the intercept, time at the target.
 - Tests: the scripted pilot flies the whole mission; every stage waits for its condition; at least 8 minutes at the target.
 
@@ -1544,6 +1544,7 @@ Time at the target
 
 - Camera shot, trumpet (free licence or an original piece, approved by the user by ear) with its own
   volume, difficulty, fps on all presets.
+- Last of all, the trials leave the Missions screen: they are for testing and no part of the finished game. They stay reachable by address for tests.
 
 Acceptance of M6
 - The user plays from cold start to shutdown without leaving the cockpit view, and accepts it.
@@ -1682,6 +1683,8 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-29 | A warning shot before the missile, already in M6 and not after M7 | User's decision: it belongs to a realistic interception. Not a missile, because only two are carried. |
 | 2026-12-29 | In the mission the orders lead the cues, not the radar switch | User's wish: ground control leads first to the identification, then to the shot. |
 | 2026-12-29 | M6.4 split into M6.4a-c; the mission button always starts at night, in the storm, cold and dark | User's decision. The voices come last but one, because they depend on the script. |
+| 2026-12-29 | Warning shot with the real cannon, simple form; flares only if that is stopped | User's choice: tracers were the usual Soviet warning. |
+| 2026-12-29 | The trials stay in the menu until M6.5 | User's decision: useful for testing, but no part of the finished game. |
 
 ## Log
 

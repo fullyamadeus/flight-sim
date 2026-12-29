@@ -34,7 +34,7 @@ export interface Choice {
 export const CHOICES: Readonly<Record<OptionGroup, readonly Choice[]>> = { start: raw.start, time: raw.time, weather: raw.weather, weapons: raw.weapons };
 export const DEFAULT_OPTIONS = raw.default as Readonly<FlightOptions>;
 export const UNAVAILABLE_HINT = raw.unavailableHint;
-/** The trial flights of M6.2 on the Missions screen. M6.4 puts the mission in their place. */
+/** The trial flights of M6.2 on the Missions screen. They are for testing and leave the menu in M6.5. */
 export const TRIALS = raw.trials as readonly { label: string; hint: string; options: FlightOptions }[];
 const GROUPS = Object.keys(CHOICES) as OptionGroup[];
 /** `mig29.start` is older than this screen. */
