@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 specified with the user, not started |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-d: M6.3a done and accepted, M6.3b in work |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1329,16 +1329,23 @@ Known limits
 
 ### M6.3 — Radar and missile ☐
 
-This section is the specification, agreed with the user on 2026-12-29. Nothing is built yet. It is gameplay for a
+This section is the specification, agreed with the user on 2026-12-29. It is gameplay for a
 single-player game: what the player sees, does and hears in the cockpit.
 
-Order of work. Each step is tested, committed and pushed to branch `m6.3` before the next one begins, so that nothing is lost.
-1. Missile on the aircraft and in the menu
-2. Cockpit, HUD, Sandbox and trial flights
-3. Target: smoke, hit, fire and fall
-4. Flight of the missile
+Split into four steps (user's decision, 2026-12-29). Each has its own branch, is tested and pushed, and is merged into `main`
+once the user has played and accepted it. Only then does the next one begin, so that nothing is lost.
 
-**Step 1: missile on the aircraft and in the menu**
+| Step | Content | Branch | State |
+|---|---|---|---|
+| M6.3a | Missile on the aircraft and in the menu | `m6.3` | Done, accepted by the user on 2026-12-29 |
+| M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | In work |
+| M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Not started |
+| M6.3d | Flight of the missile | `m6.3d` | Not started |
+
+If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
+timer, the shot decided by distance and lock, the missile on a smooth path) is the fallback only if all else fails.
+
+**M6.3a ☑: missile on the aircraft and in the menu**
 - Exterior model of the R-27R with its published size, and pylons: our MiG-29 model has none. Built by a script, or a model with a
   free licence, logged in CREDITS.md. Own quality on Low, Medium and High.
 - Two missiles, on the inner pylons under the wings as on the real aircraft. The place is checked against photographs and is ESTIMATED.
@@ -1349,7 +1356,7 @@ Order of work. Each step is tested, committed and pushed to branch `m6.3` before
   A way back to the aircraft. The note "Not yet in the game" under Armament goes for the R-27R and stays for the others.
 - One data file per weapon, so that another weapon needs only another file. Only the R-27R now.
 
-**Step 2: cockpit, HUD, Sandbox and trial flights**
+**M6.3b ☐: cockpit, HUD, Sandbox and trial flights**
 - Switches: WEAPON (`weapon`) and ACS (`acs`), both already in the ALL ON frame; radar panel ИЗЛ (`controls/RLPK/Izl`); lock button on
   the throttle (`controls/RUD/ZahvatMRK`); trigger on the stick. The radar warms up after switching on (ESTIMATED).
 - Keys: `` ` `` radar transmit or off, Tab lock or release, Enter held to fire. All letters are taken, and digits choose rows of the radio menu.
@@ -1365,15 +1372,15 @@ Order of work. Each step is tested, committed and pushed to branch `m6.3` before
 - The two missiles count with their mass, about 500 kg, and a small drag (ESTIMATED). Repeat the M6.2 tests with them.
 - Trial flights: the four of M6.2 get missiles. Two more start 9 km behind the target with the radar warm: night storm, and clear day.
 
-**Step 3: target**
+**M6.3c ☐: target**
 - Smoke from the dead engine. After a hit: flash, delayed thud, fire, smoke, a roll to one side and the fall into the cloud. Guidance ends.
 
-**Step 4: flight of the missile**
+**M6.3d ☐: flight of the missile**
 - First choice: the missile flies as its own object in the fixed step of the game, with published mass and top speed; thrust, drag and
   turning limit are game values, ESTIMATED.
 - If a safety check stops that work: do not try the same again and do not reword it. Tell the user and build the simple version: the shot hits or misses by
   distance and by whether the lock was held, the speed follows a simple curve (ESTIMATED), and the missile moves on a smooth path.
-  If that is stopped too, leave the flight out and say so; steps 1 to 3 stand on their own.
+  If that is stopped too, leave the flight out and say so; M6.3a to M6.3c stand on their own.
 - The same for the player in both versions: without a lock it stays on the rail; outside the launch zone it can be fired and misses;
   the lock must hold until impact, within the radar's limits, or it misses. The real missile's internal guidance is not modelled.
 - Launch: thump, roar, bright motor that burns out, smoke trail. Every effect has its own quality per preset.
@@ -1546,6 +1553,7 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-29 | No manual steering of the radar scan | User agreed: with one target it adds work but no decision. |
 | 2026-12-29 | Weapons in the Sandbox, as a choice; None stays the default | User's wish; earlier flight results stay comparable. |
 | 2026-12-29 | Missiles always shown on the aircraft in the main menu, and a Weapons document in its technical file | User's wish. One data file per weapon, only the R-27R for now. |
+| 2026-12-29 | M6.3 split into M6.3a-d, each with its own branch and acceptance; full radar kept | User's decision after safety checks stopped several replies: nothing gets lost. The simple version only if all else fails. |
 | 2026-12-29 | Missile's flight first as its own object, the simple version only if a safety check stops that | User's wish for realism. Done last, so that the rest of M6.3 does not depend on it. |
 
 ## Log
@@ -1680,3 +1688,5 @@ Start only after M7, one at a time, each with its own plan.
   Merged into `main`. About 60 fps on Medium and 42 on High close to the target. M6.3 is next.
 - 2026-12-29 — M6.3 specified with the user, including weapons in the Sandbox, missiles on the aircraft in the menu and a Weapons
   document. Nothing built: a safety check stopped a reply in the first chat, before any code was committed. It continues in a new chat.
+- 2026-12-29 — M6.3a (missile on the aircraft, in the menu, Weapons document) built, seen and accepted by the user, merged into `main`.
+  501 tests and the build pass. M6.3 is split into M6.3a-d; M6.3b is next.
