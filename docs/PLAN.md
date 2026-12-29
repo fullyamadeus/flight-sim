@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-e: M6.3a and M6.3b done and accepted, M6.3c built, awaiting the user's play check; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-e: M6.3a, M6.3b and M6.3c done and accepted, M6.3d is next; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1340,7 +1340,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 |---|---|---|---|
 | M6.3a | Missile on the aircraft and in the menu | `m6.3` | Done, accepted by the user on 2026-12-29 |
 | M6.3b | Cockpit, HUD, Sandbox and trial flights | `m6.3b` | Done, accepted by the user on 2026-12-29 |
-| M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Built on 2026-12-29, not yet played by the user |
+| M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Done, accepted by the user on 2026-12-29 |
 | M6.3d | Flight of the missile | `m6.3d` | Not started |
 | M6.3e | Warning burst of the cannon | `m6.3e` | Not started |
 
@@ -1398,7 +1398,7 @@ Deviations
 - The trigger on the stick cannot be clicked: it is hidden from the pilot's eye. Enter only. No gamepad or joystick button yet (rebinding is M7).
 - One range limit (18 km, from behind) for the launch zone, also head-on, where the real one is longer.
 
-**M6.3c ◐: target**
+**M6.3c ☑: target**
 - Smoke from the dead engine. After a hit: flash, delayed thud, fire, smoke, a roll to one side and the fall into the cloud. Guidance ends.
 
 As built (2026-12-29)
@@ -1844,3 +1844,4 @@ Start only after M7, one at a time, each with its own plan.
   M6.3c is next, in a new chat.
 - 2026-12-29 — M6.3c built on branch `m6.3c`: smoke of the dead engine, hit or miss, flash, fire, fall, delayed thud. 541 tests and the build pass.
   Checked in headless Chromium with a software renderer. Not yet played by the user.
+- 2026-12-29 — M6.3c played and accepted by the user, merged into `main`. No fps figure given. M6.3d is next.
