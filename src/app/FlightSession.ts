@@ -38,7 +38,7 @@ export class FlightSession {
   readonly clicker = new ControlClicker(() => this.sim.aircraft.sys.sw);
   /** Ground control and what is said on the radio. */
   radio!: RadioLink;
-  /** The target and the command post; null in a Sandbox flight without weapons. */
+  /** The target and the command post; null in the Sandbox. */
   intercept: Intercept | null = null;
   /** Radar and missiles; null in a flight without weapons. */
   weapons: WeaponSystem | null = null;
@@ -53,7 +53,7 @@ export class FlightSession {
   onTone: (t: WeaponTone) => void = () => {};
   /** A missile leaves its rail. */
   onLaunch: () => void = () => {};
-  /** The sound of a hit arrives, from this far away, m. */
+  /** The sound of a hit, or of a missile that came down, arrives, from this far away, m. */
   onBlast: (distance: number) => void = () => {};
   /** The pilot moved a control; `back`: switched off or turned down. */
   onMove: (id: ControlDef['id'], back: boolean) => void = () => {};
@@ -116,11 +116,11 @@ export class FlightSession {
   private reset(options: FlightOptions, dark = false, seed = 1): void {
     const { start: kind, weather, weapons, radarOn } = options, intercept = targetOf(options);
     this.clicker.release();
-    this.weapons = weapons === 'none' ? null : new WeaponSystem(this.sim, R27R);
+    this.weapons = weapons === 'none' ? null : new WeaponSystem(this.sim, R27R, !intercept);
     this.sim.start(kind, weather, seed, this.weapons?.stores());
     if (kind !== 'cold') this.weapons?.setReady(!!radarOn);
     this.intercept = intercept ? new Intercept(this.sim, intercept, seed) : null;
-    if (this.weapons) { this.weapons.onHit = () => this.intercept?.destroy(); this.weapons.onLaunch = () => this.onLaunch(); }
+    if (this.weapons) { this.weapons.onHit = () => this.intercept?.destroy(); this.weapons.onLaunch = () => this.onLaunch(); this.weapons.onThud = (d) => this.onBlast(d); }
     if (dark) Object.assign(this.sim.aircraft.sys.sw.pos, NIGHT_SWITCHES[kind]);
     this.radio = new RadioLink(this.sim, weather);
     this.sound.reset(this.sim);

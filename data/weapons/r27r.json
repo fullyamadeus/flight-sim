@@ -33,6 +33,13 @@
     "past_m": { "v": 60, "src": "ESTIMATED", "note": "a shot from outside the launch zone goes past at this distance" },
     "gone_s": { "v": 45, "src": "ESTIMATED", "note": "no longer drawn so long after the launch" }
   },
+  "free": {
+    "_note": "M6.3f: a missile fired freely in the Sandbox, without lock and target. A picture, not the real behaviour: straight ahead while the motor burns, then it falls.",
+    "gain_mps": { "v": 550, "src": "ESTIMATED", "note": "faster than the aircraft by this much when the motor has burnt out" },
+    "slow_per_s": { "v": 0.03, "src": "ESTIMATED", "note": "how quickly it loses speed after that" },
+    "gone_s": { "v": 180, "src": "ESTIMATED", "note": "no longer followed so long after the launch, if it has not come down" },
+    "thud_m": { "v": 12000, "src": "ESTIMATED", "note": "heard up to this distance" }
+  },
   "file": {
     "name": "R-27R",
     "summary": "Medium-range radar-guided missile",

@@ -1,6 +1,6 @@
 import raw from '../../data/weapons/r27r.json';
 import type { AircraftFile } from './aircraftFile';
-import type { ShowData } from '../weapons/MissilePath';
+import type { FreeData, ShowData } from '../weapons/MissilePath';
 import { unwrap } from './sourced';
 
 type V3 = [number, number, number];
@@ -15,6 +15,8 @@ export interface WeaponData {
   launch: { zone_km: [number, number]; meanSpeed_mps: number };
   /** What one sees of its flight. */
   show: ShowData;
+  /** Fired freely in the Sandbox, without a target. */
+  free: FreeData;
 }
 
 export const R27R = unwrap<WeaponData>(raw);

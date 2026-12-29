@@ -3,7 +3,7 @@ import { Group, Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import type { WeaponQuality } from '../Graphics';
 import type { PoseSnapshot } from '../sim/Simulation';
 import type { MissilePath } from '../weapons/MissilePath';
-import type { WeaponSystem } from '../weapons/WeaponSystem';
+import type { Landing, WeaponSystem } from '../weapons/WeaponSystem';
 import { Random } from '../core/random';
 import { Smoke } from './Smoke';
 import { MissileMesh } from './WeaponModel';
@@ -16,6 +16,9 @@ const TAIL = 2.05;
 const TRAIL_SHARE = 0.42;
 const TRAIL = { size: 0.45, growth: 1.5, life_s: 12, opacity: 0.6, heat_s: 0.1 };
 const START = { size: 0.8, growth: 2.6, life_s: 5, opacity: 0.55, heat_s: 0.12 };
+/** Where a freely fired missile comes down: a short flash and a cloud of dust or spray. */
+const FLASH = { size: 14, growth: 0, life_s: 0.3, opacity: 1, heat_s: 0.4 };
+const DUST = { size: 3, growth: 5, life_s: 9, opacity: 0.75, heat_s: 0.35 };
 /** Motor: a wide orange glow, and white-hot parts within it. */
 const FLAMES = [{ size: 1.3, reach: 2.6, opacity: 0.6 }, { size: 0.6, reach: 1.8, opacity: 1 }, { size: 0.35, reach: 1.1, opacity: 1 }];
 const ALBEDO = 0.65;
@@ -29,6 +32,8 @@ export class MissilesInFlight {
   private of: WeaponSystem | null = null;
   /** Until when there is smoke to be seen, on the clock of the weapons. */
   private until = -1;
+  /** How many of those that came down have been drawn. */
+  private down = 0;
   private readonly pose: PoseSnapshot;
   private readonly at = new Vector3();
   private readonly back = new Vector3();
@@ -59,7 +64,7 @@ export class MissilesInFlight {
   lay(w: WeaponSystem, alpha: number): boolean {
     const { smoke, slots } = this, time = w.time - (1 - alpha) * SIM_DT;
     if (w !== this.of || time < smoke.time - 0.05) {
-      this.of = w; this.until = -1;
+      this.of = w; this.until = -1; this.down = w.landings.length;
       for (const s of slots) s.path = null;
       smoke.reset(w.paths[0]?.position ?? this.at);
     }
@@ -74,7 +79,16 @@ export class MissilesInFlight {
       s.path = p; s.lit = false;
     }
     slots.forEach((s, i) => { if (s.path) this.burn(s, i, s.path, alpha, time); });
+    for (; this.down < w.landings.length; this.down++) this.splash(w.landings[this.down]!, time);
     return w.paths.length > 0 || time < this.until;
+  }
+
+  private splash(l: Landing, time: number): void {
+    const { smoke, mid, q } = this, r = new Random(this.down + 9);
+    if (time > this.until && this.slots.every((s) => !s.path)) smoke.reset(l.at);
+    smoke.add({ at: l.at, ...FLASH });
+    for (let n = 0; n < q.smoke.burst; n++) smoke.add({ at: l.at, velocity: mid.set(r.between(-9, 9), r.between(6, 26), r.between(-9, 9)), ...DUST, size: DUST.size * r.between(0.7, 1.3) });
+    this.until = Math.max(this.until, time + DUST.life_s);
   }
 
   private burn(s: Slot, i: number, p: MissilePath, alpha: number, time: number): void {

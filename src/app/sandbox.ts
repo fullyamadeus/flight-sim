@@ -14,15 +14,15 @@ export interface FlightOptions {
   time: TimeOfDay;
   weather: Weather;
   weapons: WeaponChoice;
-  /** Trial flight: where the target and the player begin. The Sandbox never sets it; with weapons it has a target too, see `targetOf`. */
+  /** Trial flight: where the target and the player begin. The Sandbox never sets it: there the missiles are fired freely, without a target. */
   intercept?: InterceptStart;
   /** Trial flight: the radar is on the air from the start. */
   radarOn?: boolean;
 }
 export type OptionGroup = Exclude<keyof FlightOptions, 'intercept' | 'radarOn'>;
 
-/** How the target of this flight begins; null without one. Weapons always come with a target. */
-export const targetOf = (o: FlightOptions): InterceptStart | null => o.intercept ?? (o.weapons === 'none' ? null : 'full');
+/** How the target of this flight begins; null without one, as always in the Sandbox. */
+export const targetOf = (o: FlightOptions): InterceptStart | null => o.intercept ?? null;
 
 export interface Choice {
   id: string;

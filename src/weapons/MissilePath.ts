@@ -16,6 +16,14 @@ export interface ShowData {
   gone_s: number;
 }
 
+/** A missile without a target; `free` in its data file. */
+export interface FreeData {
+  /** Speed won until the motor has burnt out, and the part of its speed lost in each second after that. */
+  gain_mps: number; slow_per_s: number;
+  /** Followed for so long, and heard up to this distance when it comes down. */
+  gone_s: number; thud_m: number;
+}
+
 const ahead = new Vector3(0, 0, -1), a = new Vector3(), b = new Vector3(), q = new Quaternion();
 
 /**
@@ -33,9 +41,11 @@ export class MissilePath {
   private readonly from: Vector3;
   private readonly carry: Vector3;
   private readonly down: Vector3;
+  /** Where the nose pointed at the launch. */
+  private readonly nose: Vector3;
 
-  /** `side`: -1 left, 1 right. `past`: it will miss, and goes past the target on its own side. */
-  constructor(private readonly d: ShowData, start: PoseSnapshot, velocity: Vector3, private readonly duration: number, private readonly side: number, private readonly past: boolean) {
+  /** `side`: -1 left, 1 right. `past`: it will miss, and goes past the target on its own side. `free`: there is no target, it flies straight ahead. */
+  constructor(private readonly d: ShowData, start: PoseSnapshot, velocity: Vector3, private readonly duration: number, private readonly side: number, private readonly past: boolean, readonly free: FreeData | null = null) {
     this.position = start.position.clone();
     this.orientation = start.orientation.clone();
     this.velocity = velocity.clone();
@@ -43,6 +53,7 @@ export class MissilePath {
     this.from = this.position.clone();
     this.carry = velocity.clone();
     this.down = new Vector3(0, -1, 0).applyQuaternion(this.orientation);
+    this.nose = ahead.clone().applyQuaternion(this.orientation);
   }
 
   get burn_s(): number { return this.d.burn_s; }
@@ -55,8 +66,14 @@ export class MissilePath {
     const { d, position: p, velocity: v } = this;
     this.prev.position.copy(p); this.prev.orientation.copy(this.orientation);
     this.age += dt;
-    if (!target || this.age > this.duration) this.loose = true;
-    if (this.loose) {
+    if (this.free) {
+      if (this.burning) v.addScaledVector(this.nose, (this.free.gain_mps / d.burn_s) * dt);
+      else {
+        v.y -= G0 * dt;
+        if (this.age > d.light_s) v.multiplyScalar(1 - this.free.slow_per_s * dt);
+      }
+      p.addScaledVector(v, dt);
+    } else if (this.loose ||= !target || this.age > this.duration) {
       v.y -= G0 * dt;
       p.addScaledVector(v, dt);
     } else {

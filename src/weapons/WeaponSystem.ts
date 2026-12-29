@@ -5,6 +5,7 @@ import type { WeaponData } from '../data/weapon';
 import type { ControlFrame } from '../input/PilotInput';
 import type { Simulation } from '../sim/Simulation';
 import { MissilePath } from './MissilePath';
+import { atmosphere } from '../sim/atmosphere';
 import { Radar, type Contact, type RadarEvent, type RadarState } from './Radar';
 
 export type WeaponTone = RadarEvent | 'permit';
@@ -35,6 +36,8 @@ export interface RadarPicture {
 }
 
 /** The target, as `Intercept` has it. */
+/** A freely fired missile that has come down: where and when, on the clock of the weapons; how far its sound has come, null once it was heard. */
+export interface Landing { at: Vector3; time: number; sound: number | null }
 interface Target { position: Vector3; velocity: Vector3 }
 
 /**
@@ -58,10 +61,15 @@ export class WeaponSystem {
   onLaunch: () => void = () => {};
   /** A missile has hit the target. */
   onHit: () => void = () => {};
+  /** The sound of a missile that came down reaches the player from this far away, m. */
+  onThud: (distance: number) => void = () => {};
+  /** Freely fired missiles that have come down in this flight. */
+  readonly landings: Landing[] = [];
   permitted = false;
   private spent = false;
 
-  constructor(private readonly sim: Simulation, private readonly weapon: WeaponData) {}
+  /** `free`: as in the Sandbox, a missile can be fired without a lock and flies straight ahead. */
+  constructor(private readonly sim: Simulation, private readonly weapon: WeaponData, readonly free = false) {}
 
   /** Systems on and radar warm, as in a flight that begins with the engines running. `transmit`: the radar is already on the air. */
   setReady(transmit: boolean): void {
@@ -110,11 +118,13 @@ export class WeaponSystem {
     this.permitted = permitted;
 
     this.fly(dt, target);
+    this.listen(dt);
     // One press, one missile.
     if (!c.fire) this.spent = false;
     if (c.fire && !this.spent) {
       this.spent = true; // held on, it does not fire by itself when the lock comes
-      if (can && this.radar.contact) this.release(locked, target!, permitted);
+      if (this.free) { if (this.armed && this.missiles > 0 && !a.weightOnWheels) this.launch(0, false); }
+      else if (can && this.radar.contact) this.release(locked, target!, permitted);
     }
     return tones;
   }
@@ -132,6 +142,12 @@ export class WeaponSystem {
     for (const s of shots) if (hit && s.left > 0) s.path.release();
     for (let i = paths.length - 1; i >= 0; i--) {
       const p = paths[i]!, shot = shots.find((s) => s.path === p);
+      if (p.free) {
+        const ground = sim.groundHeight(p.position.x, p.position.z), down = p.position.y < ground;
+        if (down) this.landings.push({ at: p.position.clone().setY(ground), time: this.time, sound: 0 });
+        if (down || p.age > p.free.gone_s) paths.splice(i, 1);
+        continue;
+      }
       const gone = (hit && !!shot && shot.left <= 0 && shot.good) || p.age > this.weapon.show.gone_s || p.position.y < sim.groundHeight(p.position.x, p.position.z);
       if (gone) paths.splice(i, 1);
     }
@@ -141,19 +157,36 @@ export class WeaponSystem {
     this.onHit();
   }
 
+  /** The sound of what came down, on its way to the player. */
+  private listen(dt: number): void {
+    const { position } = this.sim.aircraft;
+    for (const l of this.landings) {
+      if (l.sound === null) continue;
+      l.sound += atmosphere(l.at.y).speedOfSound * dt;
+      const d = l.at.distanceTo(position);
+      if (l.sound > this.weapon.free.thud_m) l.sound = null;
+      else if (l.sound >= d) { l.sound = null; this.onThud(d); }
+    }
+  }
+
   private release(at: Contact, target: Target, permitted: boolean): void {
-    const side = this.rails[1] ? 1 : 0;
-    this.rails[side] = false;
-    this.sim.aircraft.stores = this.stores();
     // The target flies away from the missile, or towards it: its speed along the line of sight.
     const a = this.sim.aircraft, away = target.velocity.dot(new Vector3().copy(target.position).sub(a.position).normalize());
-    const left = at.distance / Math.max(100, this.weapon.launch.meanSpeed_mps - away), sign = side ? 1 : -1;
+    const left = at.distance / Math.max(100, this.weapon.launch.meanSpeed_mps - away);
+    this.shots.push({ left, good: permitted, path: this.launch(left, !permitted) });
+  }
+
+  /** One missile leaves its rail, the right one first. */
+  private launch(left: number, past: boolean): MissilePath {
+    const a = this.sim.aircraft, side = this.rails[1] ? 1 : 0, sign = side ? 1 : -1;
+    this.rails[side] = false;
+    a.stores = this.stores();
     const [x, y, z] = this.weapon.mount.position, [ox, oy, oz] = EXTERIOR.offset;
     const start = { position: new Vector3(sign * x + ox, y + oy, z + oz).applyQuaternion(a.orientation).add(a.position), orientation: new Quaternion().copy(a.orientation) };
-    const path = new MissilePath(this.weapon.show, start, a.velocity, left, sign, !permitted);
+    const path = new MissilePath(this.weapon.show, start, a.velocity, left, sign, past, this.free ? this.weapon.free : null);
     this.paths.push(path);
-    this.shots.push({ left, good: permitted, path });
     this.onLaunch();
+    return path;
   }
 
   /** Mass and drag area under the wings now. The pylons stay. */

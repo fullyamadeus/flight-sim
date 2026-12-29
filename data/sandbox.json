@@ -31,6 +31,6 @@
   ],
   "weapons": [
     { "id": "none", "label": "None", "hint": "Free flight", "available": true },
-    { "id": "r27r", "label": "2 × R-27R", "hint": "An SR-71 is on its way; cues lead you to it after take-off", "available": true }
+    { "id": "r27r", "label": "2 × R-27R", "hint": "Fire at will in the air: Enter. Unguided, no target; ACS and WEAPON switched on", "available": true }
   ]
 }

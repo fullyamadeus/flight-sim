@@ -1478,6 +1478,8 @@ Acceptance
 **M6.3f ☐: free firing in the Sandbox** (user's decision, 2026-12-29; built before M6.3e)
 
 Progress (update with every commit; a new chat starts here: `git checkout m6.3f`)
+- **Stopped by a safety check on 2026-12-29** while the tests of the first point were being written. Do not try the same again or reword it: the user decides.
+- The code of the first two points is written and type-checks, but is not tested and has not been seen in the browser. The ground crew part is not begun.
 - [ ] No target in the Sandbox; firing without a lock, straight ahead; tests
 - [ ] Flash and thud where the missile comes down
 - [ ] New missiles from the ground crew; tests
