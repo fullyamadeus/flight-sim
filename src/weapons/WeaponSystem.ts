@@ -103,7 +103,7 @@ export class WeaponSystem {
   /** Returns the tones that begin now. `link`: the guidance link works. */
   step(dt: number, c: Pick<ControlFrame, 'radar' | 'radarLock' | 'fire'> & Partial<Pick<ControlFrame, 'cannon'>>, target: Target | null, link: boolean): WeaponTone[] {
     const { sim, radar, weapon: w } = this, a = sim.aircraft, { sw } = a.sys;
-    if (a.crashed) { this.cannon.firing = false; return []; }
+    if (a.crashed) { this.cannon.stop(); return []; }
     this.time += dt;
     if (c.radar) sw.set('radarMode', sw.get('radarMode') === 2 ? 1 : 2);
     if (c.radarLock) sw.tap('radarLock');
@@ -124,7 +124,7 @@ export class WeaponSystem {
 
     this.fly(dt, target);
     this.listen(dt);
-    this.cannon.step(dt, !!c.cannon, this.armed && !a.weightOnWheels);
+    this.cannon.step(dt, !!c.cannon, this.armed && !a.weightOnWheels, this.time, a);
     // One press, one missile.
     if (!c.fire) this.spent = false;
     if (c.fire && !this.spent) {

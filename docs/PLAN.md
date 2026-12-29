@@ -1510,7 +1510,7 @@ the real cannon, GSh-30-1 with 150 rounds in the left wing root, but only as far
 
 Progress (update with every commit; a new chat starts here: `git checkout m6.3e`)
 - [x] 1. Key, switches and round count
-- [ ] 2. Muzzle flash and tracers
+- [x] 2. Muzzle flash and tracers
 - [ ] 3. Sound
 - [ ] 4. Line-of-fire check
 - [ ] 5. Browser check and measurements on Low, Medium and High

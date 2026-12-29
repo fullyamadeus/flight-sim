@@ -38,7 +38,9 @@ export interface IntruderQuality { full_m: number; reach_m: number; lamps_m: num
 /** Smoke and fire: puffs in all, puffs of an explosion, and how finely they are drawn: 0 = plain, 1 = billows, 2 = finer ones. */
 export interface SmokeQuality { puffs: number; burst: number; detail: 0 | 1 | 2 }
 /** Missiles, on the aircraft and in flight: full model and simpler model up to these distances; smoke of the motor. */
-export interface WeaponQuality { full_m: number; reach_m: number; smoke: SmokeQuality }
+/** The cannon's burst: every n-th light of the stream is drawn, in so many layers, and the muzzle flash in so many. */
+export interface BurstQuality { every: number; layers: number; flash: number }
+export interface WeaponQuality { full_m: number; reach_m: number; smoke: SmokeQuality; burst: BurstQuality }
 /** The repeater screen in the cockpit: width of its picture in pixels, and how often it is drawn anew. */
 export interface ScreenQuality { width: number; rate_hz: number }
 export interface GraphicsPreset {

@@ -1,26 +1,55 @@
+import { Vector3 } from 'three';
 import type { CannonData } from '../data/cannon';
+import { EXTERIOR } from '../data/exterior';
+import type { PoseSnapshot } from '../sim/Simulation';
+
+/** A light of the stream: it leaves the muzzle at `born` and flies straight on with `velocity` until it has burnt out. */
+export interface Light { n: number; born: number; from: Vector3; velocity: Vector3 }
 
 /**
- * The cannon, only as far as a warning burst needs it: it counts its rounds while the key is held. No sight, no
- * ballistics, no damage, and nothing of it acts on the flight.
+ * The cannon, only as far as a warning burst needs it: it counts its rounds while the key is held, and every few of
+ * them leave a light. No sight, no ballistics, no damage, and nothing of it acts on the flight.
  */
 export class Cannon {
   rounds: number;
   /** A burst is on. */
   firing = false;
+  /** Lights that still burn, the oldest first. */
+  readonly lights: Light[] = [];
+  /** When the last round left, on the clock given to `step`. */
+  last = -Infinity;
   /** Seconds until the next round may leave. */
   private wait = 0;
 
-  constructor(private readonly d: CannonData) {
+  constructor(readonly d: CannonData) {
     this.rounds = d.rounds;
   }
 
-  /** One fixed step. `held`: the key; `ready`: switched on, powered and off the ground. */
-  step(dt: number, held: boolean, ready: boolean): void {
+  /** World place of the muzzle on an aircraft that is there. */
+  muzzle(pose: PoseSnapshot, out: Vector3): Vector3 {
+    const [x, y, z] = this.d.muzzle, [ox, oy, oz] = EXTERIOR.offset;
+    return out.set(x + ox, y + oy, z + oz).applyQuaternion(pose.orientation).add(pose.position);
+  }
+
+  /** The flight is over: nothing stays in the air. */
+  stop(): void {
+    this.firing = false;
+    this.lights.length = 0;
+    this.last = -Infinity;
+  }
+
+  /** One fixed step. `held`: the key; `ready`: switched on, powered and off the ground; `now`: clock, s; `own`: the aircraft. */
+  step(dt: number, held: boolean, ready: boolean, now: number, own: PoseSnapshot & { velocity: Vector3 }): void {
+    const { d, lights } = this;
+    while (lights.length && now - lights[0]!.born >= d.show.burn_s) lights.shift();
     this.wait = Math.max(this.wait - dt, -dt);
     this.firing = held && ready && this.rounds > 0;
     if (!this.firing || this.wait > 0) return;
-    this.wait += 60 / this.d.rate_rpm;
-    this.rounds--;
+    this.wait += 60 / d.rate_rpm;
+    const n = d.rounds - this.rounds--;
+    this.last = now;
+    if (n % d.show.every) return;
+    const velocity = new Vector3(0, 0, -d.show.speed_mps).applyQuaternion(own.orientation).add(own.velocity);
+    lights.push({ n: n / d.show.every, born: now, from: this.muzzle(own, new Vector3()), velocity });
   }
 }

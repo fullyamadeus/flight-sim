@@ -8,6 +8,7 @@ import { MIG29A_FILE } from '../data/aircraftFile';
 import { MAP } from '../data/map';
 import { R27R, R27R_FILE, R27R_RAW } from '../data/weapon';
 import { WeaponLoad } from '../render/WeaponModel';
+import { CannonBurst } from '../render/CannonBurst';
 import { MissilesInFlight } from '../render/MissilesInFlight';
 import { IntruderModel } from '../render/IntruderModel';
 import { AircraftModel } from '../render/AircraftModel';
@@ -93,12 +94,15 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     const missiles = new MissilesInFlight(model.weapons!.source, world.preset.weapons);
     world.scene.add(missiles.group);
     missiles.warmUp(() => world.renderer.compile(missiles.group, world.camera, world.scene));
-    const view = new FlightView({ parent, world, model, intruder, missiles, cockpit, rig, session, settings, audio });
+    const burst = new CannonBurst(world.preset.weapons.burst);
+    world.scene.add(burst.group);
+    burst.warmUp(() => world.renderer.compile(burst.group, world.camera, world.scene));
+    const view = new FlightView({ parent, world, model, intruder, missiles, burst, cockpit, rig, session, settings, audio });
     view.menuOpen = () => pause.open;
     view.onPauseMenu = () => openPause('pause');
     view.onControls = () => openPause('controls');
     flight = view;
-    if (DEBUG_NAMES) Object.assign(window, { cockpit, intruder, missiles, hud: view.hud, flightView: view });
+    if (DEBUG_NAMES) Object.assign(window, { cockpit, intruder, missiles, burst, hud: view.hud, flightView: view });
     return view;
   };
 

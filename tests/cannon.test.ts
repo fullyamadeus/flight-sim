@@ -1,4 +1,5 @@
 /** The warning burst of the cannon (M6.3e). */
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { FlightSession, SIM_DT } from '../src/app/FlightSession';
 import { DEFAULT_OPTIONS, TRIALS, type FlightOptions } from '../src/app/sandbox';
@@ -7,6 +8,8 @@ import { GSH301, GSH301_RAW } from '../src/data/cannon';
 import { MAP } from '../src/data/map';
 import { checkSources } from '../src/data/sourced';
 import { DEFAULT_BINDINGS } from '../src/input/bindings';
+import { PRESET_NAMES, preset } from '../src/Graphics';
+import { CannonBurst } from '../src/render/CannonBurst';
 import { Simulation } from '../src/sim/Simulation';
 import { heightAt } from '../src/world/heightfield';
 import { snapshot } from './snapshot';
@@ -91,5 +94,59 @@ describe('key, switches and rounds', () => {
     const f = new Flight();
     expect(f.run(0.1).s.weapons!.picture()).toMatchObject({ state: 'standby', armed: true, rounds: 150 });
     expect(f.hold(1).s.weapons!.picture()!.rounds).toBe(f.gun.rounds);
+  });
+});
+
+describe('flash and lights', () => {
+  const { show } = GSH301;
+  it('the lights leave the left wing root and fly straight ahead until they have burnt out', () => {
+    const f = new Flight(), a = f.s.sim.aircraft;
+    f.s.keyboard.keyDown('Quote'); f.s.step(SIM_DT); f.s.keyboard.keyUp('Quote');
+    expect(f.gun.lights).toHaveLength(1);
+    const l = f.gun.lights[0]!, body = l.from.clone().sub(a.position).applyQuaternion(a.orientation.clone().invert());
+    expect(body.x).toBeLessThan(-0.7);
+    expect(body.length()).toBeLessThan(8);
+    const own = l.velocity.clone().sub(a.velocity), nose = new Vector3(0, 0, -1).applyQuaternion(a.orientation);
+    expect(own.length()).toBeCloseTo(show.speed_mps, -1);
+    expect(own.normalize().dot(nose)).toBeGreaterThan(0.9999);
+    f.run(show.burn_s - 0.1);
+    expect(f.gun.lights).toHaveLength(1);
+    f.run(0.2);
+    expect(f.gun.lights).toHaveLength(0);
+  });
+  it('a restart or a crash leaves none in the air', () => {
+    const f = new Flight().hold(0.5);
+    expect(f.gun.lights.length).toBeGreaterThan(3);
+    f.s.restart();
+    expect(f.gun.lights).toHaveLength(0);
+    f.hold(0.5).s.sim.aircraft.crashed = 'test';
+    expect(f.run(0.1).gun.lights).toHaveLength(0);
+  });
+  it.each(PRESET_NAMES)('%s: nothing before and after, every light has its place during the longest burst', (name) => {
+    const q = preset(name).weapons.burst, b = new CannonBurst(q), f = new Flight();
+    const draw = () => b.lay(f.s.weapons!, f.s.sim.aircraft, 1);
+    expect(draw()).toBe(false);
+    f.s.keyboard.keyDown('Quote');
+    let most = 0;
+    f.run(show.burn_s + 1, () => {
+      expect(draw()).toBe(true);
+      const wanted = q.flash + q.layers * f.gun.lights.filter((l) => l.n % q.every === 0).length;
+      expect(b.used).toBe(wanted);
+      most = Math.max(most, b.used);
+    });
+    expect(most).toBeGreaterThan(q.flash + 5);
+    expect(b.smoke.mesh.geometry.instanceCount! * 2).toBeLessThan(200); // triangles
+    expect(b.group.children).toHaveLength(1); // draw calls
+    f.s.keyboard.keyUp('Quote');
+    f.run(show.burn_s + 0.1);
+    expect(draw()).toBe(false);
+  });
+  it('is richer on the higher presets', () => {
+    const n = PRESET_NAMES.map((p) => new CannonBurst(preset(p).weapons.burst).smoke.mesh.geometry.instanceCount!);
+    expect(n[1]).toBeGreaterThan(n[0]!);
+    expect(n[2]).toBeGreaterThan(n[1]!);
+  });
+  it('a burst glows without a gap instead of flickering', () => {
+    expect(show.flash_s).toBeGreaterThan(60 / GSH301.rate_rpm + 1 / 60);
   });
 });

@@ -6,6 +6,10 @@ export interface CannonData {
   id: string;
   rounds: number;
   rate_rpm: number;
+  /** In the model frame of the aircraft. */
+  muzzle: [number, number, number];
+  /** How a burst looks: speed of the lights, one for so many rounds, how long they burn and fade, how long the flash stands. */
+  show: { speed_mps: number; every: number; burn_s: number; fade_s: number; flash_s: number };
 }
 
 export const GSH301 = unwrap<CannonData>(raw);

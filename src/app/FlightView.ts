@@ -9,6 +9,7 @@ import { CockpitModel, EYE } from '../render/cockpit/CockpitModel';
 import type { Spot } from '../render/cockpit/spots';
 import { Hud, HudData } from '../render/Hud';
 import type { MissilesInFlight } from '../render/MissilesInFlight';
+import type { CannonBurst } from '../render/CannonBurst';
 import type { IntruderModel } from '../render/IntruderModel';
 import type { AircraftModel } from '../render/AircraftModel';
 import type { World } from '../render/World';
@@ -40,6 +41,7 @@ export interface FlightViewParts {
   model: AircraftModel;
   intruder: IntruderModel;
   missiles: MissilesInFlight;
+  burst: CannonBurst;
   cockpit: CockpitModel;
   rig: CameraRig;
   session: FlightSession;
@@ -147,6 +149,7 @@ export class FlightView {
   close(): void {
     this.parts.intruder.hide();
     this.parts.missiles.hide();
+    this.parts.burst.hide();
     this.active = false;
     this.freeCursor();
     this.ui.reset();
@@ -377,8 +380,10 @@ export class FlightView {
     } else drawAircraft(world, model, sim, pose, alpha, session.weapons?.rails ?? null);
     if (session.intercept) this.parts.intruder.update(world, session.intercept.intruder, alpha, world.camera, settings.get('brightness'));
     else this.parts.intruder.hide();
-    if (session.weapons) this.parts.missiles.update(world, session.weapons, alpha, world.camera);
-    else this.parts.missiles.hide();
+    if (session.weapons) {
+      this.parts.missiles.update(world, session.weapons, alpha, world.camera);
+      this.parts.burst.update(world, session.weapons, pose, alpha, world.camera);
+    } else { this.parts.missiles.hide(); this.parts.burst.hide(); }
 
     const r = world.renderer;
     r.info.reset();
