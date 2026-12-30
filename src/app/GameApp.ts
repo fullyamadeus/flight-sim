@@ -35,7 +35,7 @@ import { heightAt } from '../world/heightfield';
 import { FlightSession } from './FlightSession';
 import { FlightView, flightCamera } from './FlightView';
 import { drawAircraft } from './drawAircraft';
-import { TRIALS, loadOptions, menuRails, optionsFromAddress, saveOptions, type FlightOptions } from './sandbox';
+import { MISSION, TRIALS, loadOptions, menuRails, optionsFromAddress, saveOptions, type FlightOptions } from './sandbox';
 
 /** Names on `window` for the scripts in tools/: in development, and in the production build made to be measured (`vite build --mode measure`). */
 const DEBUG_NAMES = import.meta.env.DEV || import.meta.env.MODE === 'measure';
@@ -167,14 +167,14 @@ export async function runGame(parent: HTMLElement): Promise<void> {
       title: 'Menu',
       el: list(
         button('Sandbox', () => main.go('sandbox'), { hint: 'Free flight from Damgarten' }),
-        button('Missions', () => main.go('missions'), { hint: 'Trial flights for the night intercept' }),
+        button('Missions', () => main.go('missions'), { hint: 'The night intercept, and trial flights for it' }),
         button('Settings', () => main.go('settings')),
         button('Aircraft', () => main.go('aircraft')),
         button('Credits', () => main.go('credits')),
       ),
     },
     sandbox: { title: 'Sandbox', el: sandboxView(chosen, (o) => void fly(o), choice) },
-    missions: { title: 'Missions', el: list(...TRIALS.map((t) => button(t.label, () => void fly(t.options, false), { hint: t.hint }))) },
+    missions: { title: 'Missions', el: list(...[MISSION, ...TRIALS].map((t) => button(t.label, () => void fly(t.options, false), { hint: t.hint }))) },
     settings: { title: 'Settings', el: settingsView('main', settings, (a) => act(a, main)) },
     aircraft: { title: 'Aircraft', el: list(button(MIG29A_FILE.name, () => main.go('file'), { hint: MIG29A_FILE.summary })) },
     file: { title: `${MIG29A_FILE.name} · ${MIG29A_FILE.title}`, el: aircraftFileView(MIG29A_FILE, { blueprint: blueprintUrl, drawing: 'МиГ-29 (изделие 9-12), общий вид', links: [button('Weapons', () => main.go('weapon'), { hint: R27R_FILE.name })] }), covers: true },

@@ -1,0 +1,6 @@
+{
+  "_about": "M6.4: the night intercept, script in docs/PLAN.md. The mission button starts exactly these options: no choice of start, time or weather.",
+  "label": "The night intercept",
+  "hint": "Autumn 1989. Night, storm, cold start. From the alert to shutdown, 25 minutes or more",
+  "options": { "start": "cold", "time": "night", "weather": "storm", "weapons": "r27r", "intercept": "full" }
+}

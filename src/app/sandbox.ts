@@ -1,4 +1,5 @@
 /** What the Sandbox screen can choose, and the last choice. No DOM. */
+import mission from '../../data/missions/night-intercept.json';
 import raw from '../../data/sandbox.json';
 import type { TimeOfDay } from '../data/timeOfDay';
 import type { Weather } from '../data/weather';
@@ -38,6 +39,8 @@ export interface Choice {
 export const CHOICES: Readonly<Record<OptionGroup, readonly Choice[]>> = { start: raw.start, time: raw.time, weather: raw.weather, weapons: raw.weapons };
 export const DEFAULT_OPTIONS = raw.default as Readonly<FlightOptions>;
 export const UNAVAILABLE_HINT = raw.unavailableHint;
+/** The mission, first on the Missions screen. It always begins the same way. */
+export const MISSION = mission as { label: string; hint: string; options: Readonly<FlightOptions> };
 /** The trial flights of M6.2 on the Missions screen. They are for testing and leave the menu in M6.5. */
 export const TRIALS = raw.trials as readonly { label: string; hint: string; options: FlightOptions }[];
 const GROUPS = Object.keys(CHOICES) as OptionGroup[];
