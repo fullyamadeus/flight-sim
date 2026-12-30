@@ -137,7 +137,7 @@ cmd("c.heading","521-й, курс! Выполняйте команду наве�
 cmd("c.altitude","521-й, высота! Выполняйте команду наведения.","521, altitude! Follow the guidance.",maxAge=10)
 cmd("c.speed","521-й, скорость! Выполняйте команду наведения.","521, speed! Follow the guidance.",maxAge=10)
 cmd("c.gone","521-й, цель покинула наше воздушное пространство. Перехват прекратить, возвращайтесь на аэродром.","521, the target has left our airspace. Break off the intercept, return to the airfield.",prio=2,maxAge=30)
-# the mission (M6.4): the script is in docs/PLAN.md. No clips until M6.4b ("unvoiced"): subtitles only
+# the mission (M6.4): the script is in docs/PLAN.md.
 first=len(P)
 # sounds that espeak-ng gets wrong in these lines: a stray quote mark, a hard l, "nat" for "nad", a weak last l. The comma keeps "я" and "Янтарь" apart. Kept apart from ST, so that recorded lines keep their text
 ST_MISSION={r"я Янтарь\.":"ja, jantˈɑrʲ.","выполнил":"vˈypʌɭnʲiɭɭ","включить":"fkɭʲutʃʲˈitʲ","выключить":"vˈykɭʲutʃʲitʲ","цель":"tsˈɛɭʲ","Цель":"tsˈɛɭʲ","двигатель":"dvʲˈiɡʌtʲiɭʲ","предупредительная":"prʲiduprʲidʲˈitʲiɭʲnʌja","над":"nʌd"}
@@ -159,7 +159,6 @@ cmd("c.again","521-й, промах. Повторить пуск.","521, missed.
 cmd("c.home","521-й, задание выполнено. Возвращайтесь на аэродром.","521, mission accomplished. Return to the airfield.",maxAge=30)
 cmd("c.radarOff","521-й, выключить излучение! Команды не было.","521, radar off! You had no order.",maxAge=8)
 for p in P[first:]:
-    p["unvoiced"]=True
     if p["id"]=="p.int.call":continue
     p["say"]=p["say"].replace("SR-71","эс-эр семьдесят один").replace(" «",", ").replace("»","")
     for k,v in ST_MISSION.items():p["say"]=re.sub(r"\b"+k+r"(?!\w)","[["+v+"]]",p["say"])

@@ -15,8 +15,6 @@ export interface Phrase {
   en: string;
   /** Part of a talk-down: true only now. The lines of one call share a subtitle, and nothing of it is ever repeated. */
   live?: boolean;
-  /** Not recorded yet: a subtitle only. */
-  unvoiced?: boolean;
 }
 export interface Clip { file: string; seconds: number }
 

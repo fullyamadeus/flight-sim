@@ -260,13 +260,14 @@ describe('radio menu and subtitles', () => {
     expect(on('warning', (r) => r.burst())).toEqual(['burst']);
   });
 
-  it('a line without a recording takes its time and is shown even with subtitles off', () => {
+  it('the orders have a recording, so that subtitles off hides them; a line without one would still be shown', () => {
     const c = new RadioChannel();
     c.say({ id: 'c.fire' }); c.step(0.01);
-    expect(c.current!.clip.seconds).toBeGreaterThan(1.4);
-    expect(subtitle(c.current, 'off')!.lines).toEqual(['521, destroy the target!']);
-    c.reset(); c.say({ id: 'c.takeover' }); c.step(0.01);
+    expect(c.current!.clip.file).toBe('c.fire.1.mp3');
+    expect(subtitle(c.current, 'en')!.lines).toEqual(['521, destroy the target!']);
     expect(subtitle(c.current, 'off')).toBeNull();
+    const silent = { ...c.current!, clip: { file: '', seconds: 2 } };
+    expect(subtitle(silent, 'off')!.lines).toEqual(['521, destroy the target!']);
   });
 });
 

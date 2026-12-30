@@ -44,18 +44,17 @@ class Rig {
 const files = Object.keys(import.meta.glob('../data/radio/audio/*.mp3')).map((f) => f.split('/').pop());
 
 describe('phrase file', () => {
-  it('has both texts and an existing clip for every line, but for the mission until M6.4b', () => {
+  it('has both texts and an existing clip for every line', () => {
     for (const p of PHRASES.values()) {
       expect(p.ru, p.id).toMatch(/[а-яё]/i);
       expect(p.en, p.id).toMatch(p.id === 'g.par.call' ? /^521/ : /[a-z]/i); // the call sign alone
-      if (p.unvoiced) { expect(CLIPS[p.id], p.id).toBeUndefined(); continue; }
       expect(CLIPS[p.id]?.length, p.id).toBeGreaterThan(0);
       for (const c of CLIPS[p.id]) {
         expect(c.seconds).toBeGreaterThan(0.5);
         expect(files).toContain(c.file);
       }
     }
-    expect(Object.keys(CLIPS).length).toBe([...PHRASES.values()].filter((p) => !p.unvoiced).length);
+    expect(Object.keys(CLIPS).length).toBe(PHRASES.size);
     expect(files.length).toBe(Object.values(CLIPS).flat().length);
   });
   it('has every voice warning of the cockpit with the same words, short enough for the warning unit', () => {

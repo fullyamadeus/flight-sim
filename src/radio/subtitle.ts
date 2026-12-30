@@ -5,7 +5,7 @@ export const SUBTITLE_LANGUAGES = ['en', 'ru', 'both', 'off'] as const;
 export type SubtitleLanguage = (typeof SUBTITLE_LANGUAGES)[number];
 export interface Subtitle { speaker: string; lines: string[] }
 
-/** What to show while a line is spoken. The voice is always Russian. A line without a recording is shown even with subtitles off: nobody would know of it. */
+/** What to show while a line is spoken. The voice is Russian, but for the pilot's call to the target. A line without a recording would be shown even with subtitles off; there is none now. */
 export function subtitle(now: Spoken | null, language: SubtitleLanguage): Subtitle | null {
   if (!now || (language === 'off' && now.clip.file)) return null;
   const { who } = now.phrase;
