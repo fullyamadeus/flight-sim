@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a played and approved by the user, two reports from the play check answered on the branch, merge open; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a done, approved by the user and merged; M6.4b is next; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1553,7 +1553,7 @@ Three steps (user's decision, 2026-12-29), each with its own branch, play check 
 
 | Step | Content | Branch | State |
 |---|---|---|---|
-| M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Played and approved by the user on 2026-12-30; heading fix to be played, then merge |
+| M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Done, approved by the user and merged on 2026-12-30; the heading fix is not yet flown by the user |
 | M6.4b | Voices of all new lines | `m6.4b` | Not started |
 | M6.4c | Failures and debrief | `m6.4c` | Not started |
 
@@ -1627,7 +1627,7 @@ Time at the target
 - The script needs about 6 minutes from contact to hit without a mistake. Aim: at least 8 minutes from contact to the border, for every seed.
 - So the two must meet earlier: a longer way in before the border for the target, a later start of its clock, or another route. To be measured in M6.4a.
 
-**M6.4a ◐: course of the mission**
+**M6.4a ☑: course of the mission**
 - Mission button on the Missions screen, above the trials. The trials stay there for testing until M6.5 (user's decision, 2026-12-29).
 - Stages as a tested state machine, data in `data/missions/`, all lines as subtitles, checklist phase for the intercept, time at the target.
 - Tests: the scripted pilot flies the whole mission; every stage waits for its condition; at least 8 minutes at the target.
@@ -1664,11 +1664,39 @@ After the user's play check (2026-12-30)
   The same 600: jumps in 7 flights, called back in 8, reached as early as before. Test in `tests/guidance.test.ts`. Trials and mission share this guidance.
 - Granit's reminder for the heading no longer comes while the player turns the way he was told.
 - Speed 0 while taxiing is no fault: the HUD shows airspeed, and in the storm the wind (14 m/s) comes from behind on the way to runway 07. Rolling with it at 20 to 40 km/h, there is no
-  flow from the front. Left as it is; the user decides whether the HUD should show ground speed while taxiing.
+  flow from the front. Left as it is. The user was offered ground speed on the HUD while taxiing and has not asked for it.
 
 **M6.4b ☐: voices**
-- All new lines with the tools of M5 (`tools/radio/`). B4 is the first English line: try the Russian voice on English text written in Cyrillic, and let the user judge it by ear.
-- Audio and subtitle from the same entry, checked with a speech recogniser as in M5.
+
+This section is the specification. Branch `m6.4b` from `main`. Nothing in the course of the mission changes.
+
+What is recorded: the 16 lines marked `unvoiced` in `data/radio/phrases.json`, texts as in the script above
+
+| Voice | Lines |
+|---|---|
+| Yantar (`gc`), line at the stand | A1 `g.alert` |
+| Granit (`command`), radio | B1 `c.identify`, B3 `c.signal`, C1 `c.warn`, C3 `c.back`, D1 `c.lock`, D3 `c.fire`, D5 `c.again`, E1 `c.home`, X1 `c.radarOff` |
+| 521 (`pilot`), radio | B2 `p.int.identified`, B4 `p.int.call`, B5 `p.int.silent`, C2 `p.int.burst`, D2 `p.int.lock`, D4 `p.int.destroyed` |
+
+A2 and X2 have their recordings already (`c.takeover`, `c.gone`).
+
+How
+- Offline voices and radio effect of M5: `tools/radio/make_phrases.py` writes the lines, `tools/radio/build_voice.py --missing` records only what has no clip. Existing clips stay as they are.
+- Check the stress of every new line from the phonemes, and correct it in `ST` where it is wrong (`tools/radio/README.md`). Look also at "ГДР", "SR-71" and "Янтарь".
+- Audio and subtitle come from the same entry. Every Russian clip is checked with the speech recogniser of M5.
+- B4 is the first English line: try the Russian pilot voice on the English text written in Cyrillic, for a Russian accent. Make a few versions and send them to the user, who
+  chooses by ear. The Russian recogniser cannot judge this line. Its subtitle stays as it is.
+- Remove the `unvoiced` mark from the generator and the data. The rule in `src/radio/subtitle.ts` that shows a line without a clip even with subtitles off then no longer applies to any line.
+- `tests/radio.test.ts` again demands a clip for every line. Update the tests that use `c.fire` as the example without a clip (`tests/mission.test.ts`).
+- Real clips are longer or shorter than the reading time used until now: run the scripted mission again. Still at least 8 minutes at the target, orders in the right order.
+- Loudness as in M5: orders understandable at full power, voice warnings go first. Clip count and size into the notes; CREDITS.md if anything new is used.
+
+Not in this step
+- Failures, the debrief and lines for them (a hit without an order, both missiles gone): M6.4c. Opening shot and trumpet: M6.5.
+
+Acceptance
+- The user hears samples of all 16 lines, with the versions of B4, before the play check.
+- The user plays the mission and accepts voices, wording and loudness. Also to look at in that flight: the heading cue after its fix, on the way to the target.
 
 **M6.4c ☐: failures and debrief**
 - Every failure of the list, with its line and its test; the debrief screen; restart from there.
@@ -1972,3 +2000,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-30 — M6.4a built on branch `m6.4a`: mission button, stages, orders as subtitles, reports on the radio menu, checklist phase, longer way in for the target.
   609 tests and the build pass. Checked in headless Chrome with a software renderer. Not yet played by the user.
 - 2026-12-30 — M6.4a played through and approved by the user. Heading cue that jumped by more than 100° fixed on the same branch. 610 tests and the build pass. The fix is not yet played.
+- 2026-12-30 — M6.4a with the heading fix merged into `main` on the user's request. M6.4b specified; it is next, on branch `m6.4b`, in a new chat.
