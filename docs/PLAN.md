@@ -21,7 +21,7 @@ southern Baltic, 1989-90. The mission itself is fictional.
 
 Legend: ☐ not started · ◐ in progress · ☑ done
 
-**Progress on 2026-12-29**
+**Progress on 2026-12-30**
 
 | Milestone | State |
 |---|---|
@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 split into a-e: M6.3a to M6.3d and M6.3f done and accepted, M6.3e built and waiting for the user's play check; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a is next; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1335,7 +1335,7 @@ Fix of the guidance (2026-12-29, branch `fix-guidance`, played and accepted by t
 - Simple simulated aircraft, 924 starting positions, headings and speeds, 15 minutes each: 910 reach the target, 496 before. The other 14 start 30 km behind, flying away.
 - Scripted pilot, full flight in the storm, 30 flights: all in time, on average earlier than before. Tests: `tests/guidance.test.ts`.
 
-### M6.3 — Radar and missile ☐
+### M6.3 — Radar and missile ☑
 
 This section is the specification, agreed with the user on 2026-12-29. It is gameplay for a
 single-player game: what the player sees, does and hears in the cockpit.
@@ -1350,7 +1350,7 @@ once the user has played and accepted it. Only then does the next one begin, so 
 | M6.3c | Target: smoke, hit, fire and fall | `m6.3c` | Done, accepted by the user on 2026-12-29 |
 | M6.3d | Flight of the missile | `m6.3d` | Done (simple version), accepted by the user on 2026-12-29 |
 | M6.3f | Free firing in the Sandbox, before M6.3e | `m6.3f` | Done, accepted by the user on 2026-12-29 |
-| M6.3e | Warning burst of the cannon | `m6.3e` | Built, waits for the user's play check |
+| M6.3e | Warning burst of the cannon | `m6.3e` | Done, accepted by the user on 2026-12-30 |
 
 If a safety check stops a step: do not reword it and try again; tell the user, who decides. The simple version (radar as a cone and a
 timer, the shot decided by distance and lock, the missile on a smooth path) is the fallback only if all else fails.
@@ -1496,7 +1496,7 @@ Known gaps
 - **No automated tests for the free firing itself**: a safety check stopped the reply that wrote them. Do not try the same again. The user played it, and it does what he expects.
 - Triangles, draw calls and fps of the flash were not measured; it uses the smoke of M6.3d.
 
-**M6.3e ◐: warning burst of the cannon**
+**M6.3e ☑: warning burst of the cannon**
 
 The warning shot is part of the mission and comes before M7 (user's decision, 2026-12-29). Form confirmed by the user the same day:
 the real cannon, GSh-30-1 with 150 rounds in the left wing root, but only as far as a warning needs it. After M6.3c and M6.3d, whose flash, smoke and sound it can use.
@@ -1515,7 +1515,7 @@ Progress (update with every commit; a new chat starts here: `git checkout m6.3e`
 - [x] 4. Line-of-fire check
 - [x] 5. Browser check and measurements on Low, Medium and High
 - [x] 6. As-built notes and log
-- [ ] Played and accepted by the user, merged into `main`
+- [x] Played and accepted by the user, merged into `main`
 
 As built (2026-12-29)
 - Key `'`, held (by place, right of the semicolon; Ä on a German keyboard). Needs power, ACS and WEAPON, and works only off the ground, like the missiles.
@@ -1538,12 +1538,12 @@ Results
 - Measured by day, at night and in the storm, cockpit and outside: at most 1 draw call and 24 / 44 / 86 triangles on Low / Medium / High, nothing without a burst.
 - 578 automated tests and the build pass. The flight is the same with and without a burst (tested). Real key presses tried in headless Chrome.
 - Picture: `docs/m6.3e-burst/burst-high.jpg`, made with `tools/weapons/burst.py`.
-- fps not measured: built in the cloud without a graphics chip.
+- fps: 30 on High, reported by the user on 2026-12-30; scene, weather and PC not stated. Earlier reports on High: 42 (M6.2, close to the target), 60 (M6.3d).
 
 Known limits
 - From the cockpit the flash is only a warm glow at the lower left edge of the windscreen, and the lights soon run together at the boresight cross. The chase view shows more.
 - The flash does not light up the aircraft, the cockpit or cloud, and there is no smoke. The weight of the rounds does not change.
-- Nobody has heard the rattle yet. In play nothing shows whether a burst was in the line of fire.
+- In play nothing shows whether a burst was in the line of fire.
 
 Not in M6.3: the orders of the command post, and the penalty for firing without them. Both belong to M6.4.
 
@@ -1934,3 +1934,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-29 — Guidance fixed on branch `fix-guidance`: wrong heading close to, beside and ahead of the target. Played and accepted by the user, merged into `main`. 554 tests and the build pass. M6.3e is next.
 - 2026-12-29 — M6.3e built on branch `m6.3e`: warning burst of the cannon, count of rounds, flash, tracer lights, rattle, line-of-fire check. 578 tests and the build
   pass. Checked in headless Chrome with a software renderer. Not yet played by the user.
+- 2026-12-30 — M6.3e played and accepted by the user, merged into `main`. 30 fps on High. M6.3 is complete; M6.4a is next, on branch `m6.4a`.
