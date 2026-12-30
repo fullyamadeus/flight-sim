@@ -1555,7 +1555,7 @@ Three steps (user's decision, 2026-12-29), each with its own branch, play check 
 |---|---|---|---|
 | M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Done, approved by the user and merged on 2026-12-30; the heading fix flown and accepted the same day |
 | M6.4b | Voices of all new lines | `m6.4b` | Done, played and accepted by the user and merged on 2026-12-30 |
-| M6.4c | Failures and debrief | `m6.4c` | Not started |
+| M6.4c | Failures and debrief | `m6.4c` | Specified on 2026-12-30, not started |
 
 **Script of the mission** (settled with the user on 2026-12-29)
 
@@ -1726,7 +1726,55 @@ After the user's play check (2026-12-30)
   In every flight, Sandbox included. After a crash it restarts at once, as the message there says. Restart in the pause menu does not ask. Test in `tests/session.test.ts`.
 
 **M6.4c ☐: failures and debrief**
-- Every failure of the list, with its line and its test; the debrief screen; restart from there.
+
+This section is the specification. Branch `m6.4c` from `main`. "Proposal" marks what the user has not confirmed yet.
+
+Decided by the user (2026-12-30)
+- Failed in the air: Granit says so and orders him home; the debrief comes after the shutdown at the stand. The flight can be ended early from the Esc menu, then also with a debrief.
+- After a crash the debrief comes straight away, a few seconds after the impact.
+- 20 minutes from the alert to take-off. Yantar reminds him once at 15 minutes. Values in `data/missions/night-intercept.json`.
+- Soviet school marks: 5 excellent, 4 good, 3 satisfactory, 2 failed. One mark less for each noted mistake; a failure is always a 2.
+- The debrief is a paper document like the technical file of the aircraft and the weapon.
+
+Failures, each with its line and its test
+
+| Failure | What happens |
+|---|---|
+| Crash, at any time, also on the way home | Debrief |
+| Not in the air 20 minutes after the alert | Yantar calls it off; debrief at once (proposal) |
+| Target leaves East German airspace | `c.gone` (exists), home, debrief |
+| Missile launched before D3, hit or miss | New line, home, debrief |
+| Burst that hits the target, before D3 | New line, home, debrief |
+| Both missiles gone without a hit | New line, home, debrief |
+
+- Noted, no failure: radar on before D1, a burst before C1. `mission.remarks` has both; the first failure counts, and it stays one whatever follows.
+- After a failure there are no more orders to shoot, and the cues of the intercept end.
+- `burstAtTarget` is noted at any time now: after D3 it must not count.
+
+New lines. Draft, not checked by a Russian speaker; recorded as in M6.4b, and the user hears them first
+
+| Id | Who | Russian | English subtitle |
+|---|---|---|---|
+| `g.hurry` | Yantar | 521-й, поторопитесь! Цель подходит к границе. | 521, hurry! The target is nearing the border. |
+| `g.tooLate` | Yantar | 521-й, отбой. Вылет отменяю. | 521, stand down. Take-off cancelled. |
+| `c.noOrder` | Granit | 521-й, пуск без команды! Возвращайтесь на аэродром. | 521, you launched without an order! Return to the airfield. |
+| `c.hitTarget` | Granit | 521-й, вы стреляли по цели без команды! Возвращайтесь на аэродром. | 521, you fired at the target without an order! Return to the airfield. |
+| `c.empty` | Granit | 521-й, ракет больше нет. Возвращайтесь на аэродром. | 521, no missiles left. Return to the airfield. |
+
+Debrief: look as in `docs/m6.4c-debrief/sample.jpg`, a successful flight with invented figures. Its text and extra styles are in `sample.html` beside it, on top of `.techfile` and `.paper` in `src/style.css`
+- Text in English. Whole sheet visible at 1280 × 720 without scrolling. Buttons: Fly again (the same mission), Main menu.
+- Every figure comes from the flight: `mission.began`, weapons, fuel, touchdown. A stage that was not reached shows a dash.
+- Two photographs from the flight itself, black and white like gun camera film, with cross, aircraft number and time: at the report "target identified", and about a second after the hit. Each is
+  one extra small picture of the scene with a narrow view, without cockpit and HUD. Measure what that frame costs on all presets. Without the moment there is no photograph.
+- Failed: red stamp "Mission failed", the reason under Result, mark 2. Remarks lists the noted mistakes.
+- Sandbox and trials have no debrief.
+
+Tests
+- Every failure by itself, and two after each other; marks 5, 4, 3 and 2; the limits of 15 and 20 minutes; no debrief outside the mission; "Fly again" gives a fresh mission.
+- The scripted pilot still flies the whole mission without a remark: mark 5.
+
+Acceptance
+- The user hears the new lines, sees the debrief of a good and of a failed flight, and plays it. Merge into `main` only then.
 
 ### M6.5 — Opening and tuning ☐
 
@@ -1874,6 +1922,7 @@ Start only after M7, one at a time, each with its own plan.
 | 2026-12-29 | Warning shot with the real cannon, simple form; flares only if that is stopped | User's choice: tracers were the usual Soviet warning. |
 | 2026-12-29 | Missiles in the Sandbox are fired freely, without target, cues or lock | User's decision: with the SR-71 in the Sandbox the mission would have nothing new. The real missile needs a lock. |
 | 2026-12-29 | The trials stay in the menu until M6.5 | User's decision: useful for testing, but no part of the finished game. |
+| 2026-12-30 | After a failure in the air the player flies home; 20 minutes to take-off; Soviet school marks in a debrief that looks like the technical file | User's decisions for M6.4c. |
 
 ## Log
 
@@ -2031,3 +2080,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-30 — M6.4b built on branch `m6.4b`: voices of the 16 mission lines, the English call in the version chosen by the user. 610 tests and the build pass; scripted
   mission with the real clip lengths, 40 seeds: at least 8:24 at the target, as before. Not yet played by the user.
 - 2026-12-30 — M6.4b played through and accepted by the user, heading fix included. Backspace asks before it restarts. 611 tests and the build pass. Merged into `main`. M6.4c is next, on branch `m6.4c`.
+- 2026-12-30 — M6.4c specified with the user, with a sample picture of the debrief in `docs/m6.4c-debrief/`. It starts in a new chat.
