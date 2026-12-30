@@ -15,6 +15,9 @@ const wrap180 = (d: number): number => ((((d + 180) % 360) + 360) % 360) - 180;
 /** Seconds between two looks at the map, and how long the target must be outside before it counts. */
 const LOOK_S = 0.5, GONE_S = 3;
 
+/** Turning by so much the way he was told, the pilot follows. */
+const FOLLOWS_DEG = 10;
+
 /** One cue that the pilot may be ignoring: how far off he is, and since when that has not got better. */
 class Neglect {
   private best = Infinity;
@@ -53,6 +56,9 @@ export class Intercept {
   private outside = 0;
   private sinceVoice = Infinity;
   private ordered = 0;
+  /** How far he has turned the way he was told, degrees, and the heading before. */
+  private turned = 0;
+  private nose = 0;
   private readonly neglect = { heading: new Neglect(), altitude: new Neglect(), speed: new Neglect() };
 
   constructor(private readonly sim: Simulation, start: InterceptStart, seed: number, approach: Approach | null = null) {
@@ -141,11 +147,17 @@ export class Intercept {
     const { remind: R } = G, a = this.sim.aircraft, n = this.neglect;
     this.sinceVoice += dt;
     // Another heading is another order: he gets his time for it.
-    if (Math.abs(wrap180(cues.heading_deg - this.ordered)) > R.heading_deg) n.heading.forget();
-    this.ordered = cues.heading_deg;
+    const ordered = own.heading_deg + this.guidance.left;
+    if (Math.abs(wrap180(ordered - this.ordered)) > R.heading_deg) n.heading.forget();
+    this.ordered = ordered;
+    // The order may move on while he turns: turning the right way is following it.
+    this.turned += wrap180(own.heading_deg - this.nose) * Math.sign(this.guidance.left);
+    this.nose = own.heading_deg;
+    if (this.turned > FOLLOWS_DEG) { this.turned = 0; n.heading.forget(); }
+    else if (this.turned < 0) this.turned = 0;
     const off = {
-      // What is left of the turn, the way round that was ordered: more than half a circle is possible.
-      heading: (cues.turn ? (((cues.heading_deg - own.heading_deg) * cues.turn + 720) % 360) : 0) / R.heading_deg,
+      // All that is left of the turn, not only the part that is shown.
+      heading: (cues.turn ? Math.abs(this.guidance.left) : 0) / R.heading_deg,
       altitude: Math.abs(own.altitude - cues.altitude_m) / R.altitude_m,
       speed: Math.abs(a.ias / KMH / cues.ias_kmh - 1) / R.speedShare,
     };

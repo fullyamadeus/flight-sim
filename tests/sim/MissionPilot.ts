@@ -62,9 +62,9 @@ export class MissionPilot extends CuePilot {
     this.ready = row && follow ? this.ready + DT : 0;
     if (this.ready > REPORT_AFTER) { this.ready = 0; radio.request(row!.id as ReportId); }
     this.rock = stage === 'signal' && follow && !m.did.rocked && this.said('c.signal') ? this.rock + DT : 0;
-    // The burst: once he is well out to the side, for half a second.
-    if (stage === 'warning' && follow && !m.did.burst && this.said('c.warn')) this.beside += DT;
-    c.cannon = this.beside > 45 && this.beside < 45.5;
+    // The burst: once he is well out to the side and sees the target clear of his nose, for half a second.
+    if (stage === 'warning' && follow && !m.did.burst && this.said('c.warn') && (this.beside < 45 || this.beside > 45.01 || this.clear)) this.beside += DT;
+    c.cannon = this.beside > 45.01 && this.beside < 45.5;
     if (follow && this.said('c.lock') && stage === 'lock') {
       if (!w.radar.transmitting && (this.lockWait += DT) > 2) { c.radar = true; this.lockWait = 0; }
       if (w.radar.state === 'search' && w.radar.contact && (this.lockWait += DT) > 1) { c.radarLock = true; this.lockWait = 0; }
@@ -75,6 +75,12 @@ export class MissionPilot extends CuePilot {
     i.guidance.aside = m.aside;
     m.step(DT, radio);
     if (m.stage !== this.last) this.stages.push({ stage: (this.last = m.stage), t: this.t, distance: this.sim.aircraft.position.distanceTo(i.intruder.position), inside: i.inside });
+  }
+
+  /** The target is more than 6° from the nose. */
+  private get clear(): boolean {
+    const a = this.sim.aircraft, to = this.intercept.intruder.position.clone().sub(a.position);
+    return to.angleTo(to.clone().set(0, 0, -1).applyQuaternion(a.orientation)) > 0.105;
   }
 
   /** He has heard it in this flight. */

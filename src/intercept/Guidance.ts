@@ -16,6 +16,12 @@ const CHANGE_DEG = 25, CHANGE_S = 5;
 const NEAR = { ahead_m: 1500, aside_m: 4000, across_deg: 120 };
 /** Without any plan the player is ahead of where he should be: he flies so far off the target's course, to lose way, until there is one. */
 const LOSE_DEG = 110;
+/** On a track at least so far off the target's course he loses way anyway, and only holds it. */
+const HOLD_DEG = 60;
+/** A long turn is shown bit by bit: the cue stands at most so far from the nose, and moves on as the aircraft turns. */
+const AHEAD_DEG = 45;
+/** A turn of more than this is a long one, degrees. */
+const LONG_DEG = 60;
 /** Early by up to this, s, he is still behind the target, and the cues for closing in take over. */
 const AHEAD_S = 20;
 /** Heading errors below this are no turn, degrees. */
@@ -60,18 +66,22 @@ export class Guidance {
   firing = false;
   /** Hold a place out to the side, for a burst that passes the target. */
   aside = false;
+  /** What is really left of the turn that is ordered, degrees, right positive. The cue shows only the next part of it. */
+  left = 0;
   private drift: number | null = null;
   private wait = 0;
   /** The turn onto the target's course is being flown, and the side it goes to. */
   private turning = false;
   private side = 0;
+  /** The way round of the long turn that is under way, 0: none. */
+  private round = 0;
   /** Track shown on the way, degrees, its side, and how long the plan has been a very different one. */
   private shown: { track: number; side: number; other_s: number } | null = null;
 
   reset(): void {
     this.phase = 'lead';
     this.cues = this.drift = null;
-    this.wait = this.side = 0;
+    this.wait = this.side = this.left = this.round = 0;
     this.turning = this.firing = this.aside = false;
     this.shown = null;
   }
@@ -117,12 +127,17 @@ export class Guidance {
     }
     const distance = Math.hypot(dx, dz, own.altitude - target.altitude);
     const below = this.phase === 'close' && distance < S.from_m && !this.firing ? S.below_m : G.below_m;
-    const heading = ((Math.round(want + clamp(this.drift, -15, 15)) % 360) + 360) % 360, error = wrap180(heading - own.heading_deg);
+    const error = wrap180(want + clamp(this.drift, -15, 15) - own.heading_deg);
     if (Math.abs(error) > 90 && this.side) this.turning = true;
     else this.side = 0; // the shorter way is the right one
+    // A long turn that has begun is flown on the same way round, whatever the next plan prefers.
+    if (Math.abs(error) < LONG_DEG) this.round = 0;
+    else if (!this.round) this.round = this.side || Math.sign(error);
+    this.left = this.round && this.round !== Math.sign(error) ? error + this.round * 360 : error;
+    const heading = ((Math.round(own.heading_deg + clamp(this.left, -AHEAD_DEG, AHEAD_DEG)) % 360) + 360) % 360;
     return (this.cues = {
       heading_deg: heading,
-      turn: Math.abs(error) < STEADY_DEG ? 0 : ((this.side || Math.sign(error)) as -1 | 1),
+      turn: Math.abs(error) < STEADY_DEG ? 0 : (Math.sign(this.left) as -1 | 1),
       altitude_m: steps(target.altitude - below, 10),
       ias_kmh: steps(Math.min(ias(tas), this.phase === 'lead' ? G.cruiseIas_kmh : Infinity), 10),
       distance_m: distance,
@@ -152,6 +167,9 @@ export class Guidance {
       // The straight part is flown: now the last turn, onto the target's course.
       return best.straight < speed * 3 ? course : best.heading;
     }
+    // Already well off the target's course: he holds his track, and the place behind the target soon comes within reach.
+    const across = wrap180((own.heading - course) / DEG);
+    if (Math.abs(across) >= HOLD_DEG) { this.side = 0; return own.heading; }
     // Away from the target's course, to the side on which he is already; once begun, the same way round.
     const right = (own.x - target.x) * c + (own.z - target.z) * s;
     if (!this.side) this.side = right < 0 ? -1 : 1;

@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a built, not yet played by the user; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a played and approved by the user, two reports from the play check answered on the branch, merge open; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1553,7 +1553,7 @@ Three steps (user's decision, 2026-12-29), each with its own branch, play check 
 
 | Step | Content | Branch | State |
 |---|---|---|---|
-| M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Built 2026-12-30, not yet played by the user |
+| M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Played and approved by the user on 2026-12-30; heading fix to be played, then merge |
 | M6.4b | Voices of all new lines | `m6.4b` | Not started |
 | M6.4c | Failures and debrief | `m6.4c` | Not started |
 
@@ -1644,18 +1644,27 @@ As built (2026-12-30)
 - `mission.remarks` notes radar, burst or launch without an order, and a burst that had the target in the line of fire. Only the radar brings a line now (X1); M6.4c judges the rest.
 
 Time at the target
-- The target has a longer way in: 390 s more over the open Baltic, from the east-north-east, before the old route begins. The trials keep the old route.
-- Scripted pilot from the runway, storm, seeds 1 to 40: contact 11:56 to 13:41 after lift-off, then 8:16 to 10:21 until the target leaves. All 40 hit it, about 4:30 after the contact.
+- The target has a longer way in: 490 s more (390 s before the heading fix) over the open Baltic, from the east-north-east, before the old route begins. The trials keep the old route.
+- Scripted pilot from the runway, storm, seeds 1 to 40: contact 13:40 to 15:15 after lift-off, then 8:24 to 10:28 until the target leaves. All 40 hit it, about 4:30 after the contact.
 - A straight extension of the first leg led through Polish airspace with some seeds, and the guidance took that for East Germany. Both corrected.
 
 Results
-- 609 automated tests and the build pass. After the hit the scripted pilot also lands by talk-down in the storm (one seed).
+- 610 automated tests and the build pass. After the hit the scripted pilot also lands by talk-down in the storm (one seed).
 - Seen in headless Chrome with a software renderer: button, alert in the dark cockpit, first report, checklist (`tools/intercept/mission.py`). Nothing new is drawn in the scene; fps not measured.
 
 Known limits
 - No scripted pilot flies from the cold start through taxi to take-off, or from the landing to the stand: these parts are tested separately or only as a state.
 - A hit without an order, or both missiles gone, has no line of its own yet: M6.4c. After two misses the mission waits until the target has left.
 - A player who follows the cues late has less than 8 minutes.
+
+After the user's play check (2026-12-30)
+- Fault: the heading cue jumped by more than 100° on the way to the target. In a trial with 600 simulated, not very exact pilots it did so in 586 flights, and 292 were called back out of a
+  long turn. Causes: a player only a little early was sent 110° off the target's course, and the planned turn was shown in one step.
+- Now: who is early and already flies across the target's course holds his track; a long turn keeps its way round; the cue stands at most 45° from the nose and moves on with it.
+  The same 600: jumps in 7 flights, called back in 8, reached as early as before. Test in `tests/guidance.test.ts`. Trials and mission share this guidance.
+- Granit's reminder for the heading no longer comes while the player turns the way he was told.
+- Speed 0 while taxiing is no fault: the HUD shows airspeed, and in the storm the wind (14 m/s) comes from behind on the way to runway 07. Rolling with it at 20 to 40 km/h, there is no
+  flow from the front. Left as it is; the user decides whether the HUD should show ground speed while taxiing.
 
 **M6.4b ☐: voices**
 - All new lines with the tools of M5 (`tools/radio/`). B4 is the first English line: try the Russian voice on English text written in Cyrillic, and let the user judge it by ear.
@@ -1962,3 +1971,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-30 — M6.3e played and accepted by the user, merged into `main`. 30 fps on High. M6.3 is complete; M6.4a is next, on branch `m6.4a`.
 - 2026-12-30 — M6.4a built on branch `m6.4a`: mission button, stages, orders as subtitles, reports on the radio menu, checklist phase, longer way in for the target.
   609 tests and the build pass. Checked in headless Chrome with a software renderer. Not yet played by the user.
+- 2026-12-30 — M6.4a played through and approved by the user. Heading cue that jumped by more than 100° fixed on the same branch. 610 tests and the build pass. The fix is not yet played.

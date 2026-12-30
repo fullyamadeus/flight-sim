@@ -20,8 +20,8 @@ const leaves = (seed: number): number => {
 };
 
 describe('the night intercept', () => {
-  // 7, 32, 22 and 14 left the least time of 40 seeds measured.
-  it.each([[1], [7], [14], [22], [32]])('seed %i: every stage in order, and at least 8 minutes at the target', (seed) => {
+  // 4, 25, 39 and 22 left the least time of 40 seeds measured.
+  it.each([[1], [4], [22], [25], [39]])('seed %i: every stage in order, and at least 8 minutes at the target', (seed) => {
     const p = begin(seed).until('home'), { mission: m } = p;
     expect(p.sim.aircraft.crashed).toBeNull();
     expect(p.stages.map((s) => s.stage)).toEqual(STAGES.slice(1, -1));
