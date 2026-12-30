@@ -9,6 +9,11 @@
     "time_s": { "v": 490, "src": "ESTIMATED", "note": "measured with the scripted pilot, see docs/PLAN.md" },
     "course_deg": { "v": 262, "src": "ESTIMATED", "note": "clear of Polish airspace in the south and Danish airspace round Bornholm" }
   },
+  "takeOff": {
+    "_note": "After the alert, if the player is not in the air: Yantar reminds him once, then calls the flight off. Decided by the user.",
+    "hurry_s": { "v": 900, "src": "ESTIMATED" },
+    "limit_s": { "v": 1200, "src": "ESTIMATED" }
+  },
   "contact_m": { "v": 1000, "src": "ESTIMATED", "note": "the player is behind the target and nearer than this" },
   "identify": {
     "within_m": { "v": 500, "src": "ESTIMATED" },
@@ -34,5 +39,28 @@
       "fire": { "v": 30, "src": "ESTIMATED" }
     },
     "radarOff_s": { "v": 15, "src": "ESTIMATED" }
+  },
+  "photos": {
+    "_note": "Photographs for the debrief. The view is as narrow as it takes to show a subject of this width across half of the picture.",
+    "identified": { "caption": "Target identified", "subject_m": { "v": 18, "src": "ESTIMATED" }, "after_s": { "v": 0, "src": "ESTIMATED", "note": "at the report" } },
+    "hit": { "caption": "Target hit, R-27R", "subject_m": { "v": 110, "src": "ESTIMATED" }, "after_s": { "v": 1, "src": "ESTIMATED" } }
+  },
+  "debrief": {
+    "_note": "When the debrief opens, and its fixed text. The rest of it comes from the flight.",
+    "crash_s": { "v": 3.5, "src": "ESTIMATED", "note": "after the impact; before the tower would call, 4 s after it" },
+    "cancelled_s": { "v": 5, "src": "ESTIMATED", "note": "long enough for the line" },
+    "shutdown_s": { "v": 3, "src": "ESTIMATED", "note": "after the battery is off" },
+    "leftOn_s": { "v": 120, "src": "ESTIMATED", "note": "engines off, but the battery is left on" },
+    "form": "Form 29-12/D",
+    "sheet": "Sheet 1 of 1",
+    "title": "Flight debrief",
+    "subject": "The night intercept, autumn 1989",
+    "unit": "773 FAR · Damgarten",
+    "board": "21",
+    "pilot": "521",
+    "aircraft": "MiG-29, No. 21",
+    "conditions": "Night, storm",
+    "target": "SR-71, damaged",
+    "signatures": "Commander, 773 FAR ......................    Pilot ......................"
   }
 }

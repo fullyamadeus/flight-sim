@@ -1555,7 +1555,7 @@ Three steps (user's decision, 2026-12-29), each with its own branch, play check 
 |---|---|---|---|
 | M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Done, approved by the user and merged on 2026-12-30; the heading fix flown and accepted the same day |
 | M6.4b | Voices of all new lines | `m6.4b` | Done, played and accepted by the user and merged on 2026-12-30 |
-| M6.4c | Failures and debrief | `m6.4c` | In progress |
+| M6.4c | Failures and debrief | `m6.4c` | Built on 2026-12-30, not yet played |
 
 **Script of the mission** (settled with the user on 2026-12-29)
 
@@ -1731,8 +1731,8 @@ This section is the specification. Branch `m6.4c` from `main`. The user accepted
 
 Progress (update with every commit; a new chat starts here: `git checkout m6.4c`)
 - [x] Five new lines recorded, each recognised word for word
-- [ ] The user has heard and accepted them; nothing else is built before that
-- [ ] Failures, debrief, tests, measurements
+- [x] The user has heard and accepted them (2026-12-30)
+- [x] Failures, debrief, photographs, tests, measurements
 - [ ] Played and accepted by the user, merged into `main`
 
 Decided by the user (2026-12-30)
@@ -1781,6 +1781,30 @@ Tests
 
 Acceptance
 - The user hears the new lines, sees the debrief of a good and of a failed flight, and plays it. Merge into `main` only then.
+
+As built (2026-12-30)
+- `Mission.failure` holds the first failure, `Mission.times` and `began` the times, `Mission.ended` says when the debrief opens. Limits and texts: `takeOff`, `photos` and `debrief` in
+  `data/missions/night-intercept.json`. The paper: `src/intercept/debrief.ts` (what it says) and `src/ui/menu/DebriefView.ts` (how it looks).
+- The debrief opens 3 s after the battery is switched off at the stand, because the checklist goes on after the engines have stopped. Who leaves the battery on gets it 2 minutes after the engines.
+  After a crash 3.5 s, before the tower would call; after a cancelled take-off 5 s, when the line has been said.
+- The two lines of Yantar sound like the radio, but are heard without power as well, like the alert. The player's "copy" follows Granit's three.
+- After a failure the cues end and the target flies on. A missile already on its way can still hit; the debrief then has the time of the hit, and the flight stays failed.
+- A crash is always a failure, also after the hit. If something else failed first, that is the result and the crash stands under Remarks.
+- "Time to border" is the time that was left when the target was hit; its route is flown once more in big steps to find it.
+- Photographs: `src/render/GunCamera.ts`, one extra drawing into a corner of the picture before the frame is drawn over it. From the pilot's eye towards the target; the own aircraft is hidden.
+  Width per preset 480 / 640 / 960 pixels (`photo` in the presets).
+- When the paper opens, the sheet has the focus, not a button: a brake key still held must not start the next flight. Esc leads to the main menu.
+
+Results
+- 624 automated tests and the build pass. The scripted pilot flies the mission with five seeds: mark 5, no remarks.
+- One photograph costs one frame: at most 8 draw calls, and 11,100 / 20,700 / 44,300 triangles on Low / Medium / High. Its time in milliseconds was not measured: no graphics chip here.
+- Seen in headless Chrome with a software renderer, in a shortened flight (`tools/intercept/debrief.py`): both papers fit into 1280 × 720 on all presets, Fly again, Esc.
+  Pictures: `docs/m6.4c-debrief/good-high.jpg` and `failed-high.jpg`.
+
+Known limits
+- A target that has left before the missile reaches it counts as gone, even if the missile was launched on order and hits a moment later.
+- What is fired after a failure is counted under "Missiles used" and "Rounds used", but has no time of its own.
+- A player who stops the engines anywhere but at the stand gets no debrief; he can end the flight in the Esc menu.
 
 ### M6.5 — Opening and tuning ☐
 
@@ -2087,3 +2111,5 @@ Start only after M7, one at a time, each with its own plan.
   mission with the real clip lengths, 40 seeds: at least 8:24 at the target, as before. Not yet played by the user.
 - 2026-12-30 — M6.4b played through and accepted by the user, heading fix included. Backspace asks before it restarts. 611 tests and the build pass. Merged into `main`. M6.4c is next, on branch `m6.4c`.
 - 2026-12-30 — M6.4c specified with the user, with a sample picture of the debrief in `docs/m6.4c-debrief/`. It starts in a new chat.
+- 2026-12-30 — M6.4c built on branch `m6.4c`: six failures, five new lines accepted by the user by ear, debrief with marks and two photographs. 624 tests and the build pass.
+  Checked in headless Chrome with a software renderer. Not yet played by the user.

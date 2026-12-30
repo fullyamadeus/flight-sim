@@ -43,6 +43,8 @@ export interface BurstQuality { every: number; layers: number; flash: number }
 export interface WeaponQuality { full_m: number; reach_m: number; smoke: SmokeQuality; burst: BurstQuality }
 /** The repeater screen in the cockpit: width of its picture in pixels, and how often it is drawn anew. */
 export interface ScreenQuality { width: number; rate_hz: number }
+/** Photographs of the debrief: width in pixels, 16:9. */
+export interface PhotoQuality { width: number }
 export interface GraphicsPreset {
   /** 0 x 0 = the size of the window. `shrinkToWindow`: never larger than the window, same aspect ratio. */
   render: { width: number; height: number; shrinkToWindow?: boolean; antialias: boolean; anisotropy: number };
@@ -55,6 +57,7 @@ export interface GraphicsPreset {
   intruder: IntruderQuality;
   weapons: WeaponQuality;
   radarScreen: ScreenQuality;
+  photo: PhotoQuality;
   budget: { triangles: number; drawCalls: number; airfieldTriangles: number; airfieldDrawCalls: number; landscapeTriangles: number; landscapeDrawCalls: number };
 }
 export const PRESET_NAMES: readonly PresetName[] = ['low', 'medium', 'high'];

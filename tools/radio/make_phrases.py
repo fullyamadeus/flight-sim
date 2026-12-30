@@ -158,9 +158,9 @@ pil("p.int.destroyed","Пуск произвёл. Цель уничтожена.
 cmd("c.again","521-й, промах. Повторить пуск.","521, missed. Fire again.")
 cmd("c.home","521-й, задание выполнено. Возвращайтесь на аэродром.","521, mission accomplished. Return to the airfield.",maxAge=30)
 cmd("c.radarOff","521-й, выключить излучение! Команды не было.","521, radar off! You had no order.",maxAge=8)
-# failures (M6.4c)
-gc("g.hurry","521-й, поторопитесь! Цель подходит к границе.","521, hurry! The target is nearing the border.",maxAge=30)
-gc("g.tooLate","521-й, отбой. Вылет отменяю.","521, stand down. Take-off cancelled.",prio=2,maxAge=30)
+# failures (M6.4c). The first two are heard without power as well, like the line at the stand, but sound like the radio: AIR in build_voice.py
+gc("g.hurry","521-й, поторопитесь! Цель подходит к границе.","521, hurry! The target is nearing the border.",I,maxAge=30)
+gc("g.tooLate","521-й, отбой. Вылет отменяю.","521, stand down. Take-off cancelled.",I,prio=2,maxAge=30)
 cmd("c.noOrder","521-й, пуск без команды! Возвращайтесь на аэродром.","521, you launched without an order! Return to the airfield.",prio=2,maxAge=30)
 cmd("c.hitTarget","521-й, вы стреляли по цели без команды! Возвращайтесь на аэродром.","521, you fired at the target without an order! Return to the airfield.",prio=2,maxAge=30)
 cmd("c.empty","521-й, ракет больше нет. Возвращайтесь на аэродром.","521, no missiles left. Return to the airfield.",prio=2,maxAge=30)

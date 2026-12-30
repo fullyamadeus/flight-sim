@@ -34,6 +34,8 @@ LIVE_SLOWER = 1.055
 SLOWER = {"p.int.call": 1.12, "g.alert": 1.08}
 # lines in English: the Russian recogniser cannot judge them, so listen to them
 ENGLISH = {"p.int.call"}
+# delivered like the line at the stand, but with the sound of the radio: the player may be taxiing by then
+AIR = {"g.hurry", "g.tooLate"}
 
 def band(x, lo, hi, order=3):
     return sosfilt(butter(order, [lo, hi], "band", fs=SR, output="sos"), x)
@@ -134,7 +136,7 @@ def main():
             best = -1
             english = p["id"] in ENGLISH
             for _ in range((16 if live else 8) if score and not english else 1):
-                t = channel(speak(loaded[name], p.get("say", p["ru"]), p["who"], LIVE_SLOWER if live else SLOWER.get(p["id"], 1)), p["who"], p["ch"], np.random.default_rng(seed), live)
+                t = channel(speak(loaded[name], p.get("say", p["ru"]), p["who"], LIVE_SLOWER if live else SLOWER.get(p["id"], 1)), p["who"], "radio" if p["id"] in AIR else p["ch"], np.random.default_rng(seed), live)
                 t *= min(1, 0.89 / np.abs(t).max())
                 q = score(*between(t, p)) if score and live and a.only and p["id"] not in ("g.par.km.9", "g.par.glide") else score(t, p["say"] if "[[" not in p.get("say", "[[") else p["ru"]) if score and not english else 0
                 if q > best: best, y = q, t

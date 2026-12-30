@@ -6,12 +6,22 @@ import { DEG } from '../sim/units';
 import type { WeaponSystem } from '../weapons/WeaponSystem';
 import type { Intercept } from './Intercept';
 
-/** The stages of the script in docs/PLAN.md (M6.4), in order. Briefing and debrief are screens and belong to M6.5 and M6.4c. */
+/** The stages of the script in docs/PLAN.md (M6.4), in order. The briefing (M6.5) and the debrief are screens. */
 export const STAGES = ['alert', 'start', 'climb', 'identify', 'signal', 'answer', 'warning', 'fallBack', 'lock', 'fire', 'hit', 'home', 'done'] as const;
 export type Stage = (typeof STAGES)[number];
 
-/** What the player did without an order. The debrief (M6.4c) judges it. */
+/** What the player did without an order, for the debrief. The last two are failures as well. */
 export type Remark = 'radarEarly' | 'burstEarly' | 'burstAtTarget' | 'launchEarly';
+
+/** Why the mission has failed. The first one counts, and it stays one whatever follows. */
+export type Failure = 'crash' | 'tooLate' | 'gone' | 'noOrder' | 'hitTarget' | 'empty';
+
+/** What ground control says to a failure. `gone` is said by `Intercept`, a crash is called by the tower. */
+const FAILED: Partial<Record<Failure, string>> = { tooLate: 'g.tooLate', noOrder: 'c.noOrder', hitTarget: 'c.hitTarget', empty: 'c.empty' };
+
+/** Moments of the flight that are not the beginning of a stage. */
+export type Moment = 'burst' | 'launch' | 'hit' | 'touchdown';
+export type PhotoId = 'identified' | 'hit';
 
 /** What ground control says when a stage begins, and again if it is not followed. */
 const ORDER: Partial<Record<Stage, string>> = {
@@ -37,7 +47,14 @@ export class Mission {
   stage: Stage = 'alert';
   /** How the intercept ended; null: not yet. */
   outcome: 'destroyed' | 'gone' | null = null;
+  failure: Failure | null = null;
   readonly remarks = new Set<Remark>();
+  /** Everything is over: time for the debrief. */
+  ended = false;
+  /** When these happened, s after the alert. */
+  readonly times: Partial<Record<Moment, number>> = {};
+  /** Photographs that are due, and the time written on them. Whoever draws the flight takes them, once each. */
+  readonly photos: { id: PhotoId; time: number }[] = [];
   /** Stages left behind, for the checklist. A mission that ends early leaves all up to the way home behind. */
   readonly past = Object.fromEntries(STAGES.map((s) => [s, false])) as Record<Stage, boolean>;
   /** Parts of a stage that are done, for the checklist. */
@@ -45,6 +62,12 @@ export class Mission {
   /** When each stage began, s after the alert. */
   readonly began: Partial<Record<Stage, number>> = { alert: 0 };
   private time = 0;
+  /** Seconds until the debrief; null: the flight goes on. */
+  private endIn: number | null = null;
+  private hurried = false;
+  private photographed = false;
+  private atTarget = 0;
+  private touchdowns: number;
   /** The order of this stage: how often it was given, and how long ago. */
   private given = 0;
   private since = 0;
@@ -59,6 +82,7 @@ export class Mission {
 
   constructor(private readonly sim: Simulation, private readonly intercept: Intercept, private readonly weapons: WeaponSystem, private readonly d: MissionData) {
     this.missiles = weapons.missiles;
+    this.touchdowns = sim.ground.touchdowns;
   }
 
   /** The cues hold the player at the distance of the shot. The orders lead them, not the radar switch. */
@@ -72,14 +96,22 @@ export class Mission {
   }
 
   step(dt: number, radio: RadioLink): void {
-    const { sim, intercept: i, weapons: w } = this, a = sim.aircraft;
-    if (a.crashed) return;
+    const { sim, intercept: i, weapons: w, d } = this, a = sim.aircraft;
+    if (this.ended) return;
     this.time += dt;
-    this.watchWeapons();
+    if (sim.ground.touchdowns !== this.touchdowns) { this.touchdowns = sim.ground.touchdowns; this.times.touchdown = this.time; }
+    if (a.crashed && this.failure !== 'tooLate') { this.failure ??= 'crash'; this.endIn ??= d.debrief.crash_s; }
+    if (this.endIn !== null) {
+      this.ended = (this.endIn -= dt) <= 0;
+      return;
+    }
+    this.watchTarget();
+    this.watchWeapons(radio);
     if (at(this.stage) < at('home')) {
       if (i.destroyed) this.destroyed(radio);
-      else if (i.phase === 'over') { this.outcome = 'gone'; this.go('home'); } // Intercept has said so
+      else if (i.phase === 'over') { this.outcome = 'gone'; this.failure = 'gone'; this.go('home'); } // Intercept has said so
     }
+    if (i.phase === 'waiting') this.watchClock(radio);
     this.lead(dt, radio);
     this.order(dt, radio);
     this.scold(dt, radio, w.radar.transmitting);
@@ -122,11 +154,16 @@ export class Mission {
         this.go('fire');
         return;
       case 'hit':
-        // The time to impact has run down without a hit. Without another missile it stays here until the target has left.
-        if (w.impact === null && w.missiles > 0) { this.missed = true; this.go('fire'); }
+        // The time to impact has run down without a hit.
+        if (w.impact !== null) return;
+        if (w.missiles > 0) { this.missed = true; this.go('fire'); } else this.fail('empty', radio);
         return;
       case 'home':
         if (sim.onStand && a.engines.every((e) => e.state !== 'running')) this.go('done');
+        return;
+      case 'done':
+        // The rest of the shutdown, the battery last. Who leaves it out waits a little longer.
+        if (a.sys.sw.get('bat') === 0 || this.time - this.began.done! > d.debrief.leftOn_s) this.endIn = d.debrief.shutdown_s;
     }
   }
 
@@ -150,24 +187,80 @@ export class Mission {
     this.given = this.since = 0;
   }
 
-  private destroyed(radio: RadioLink): void {
-    this.outcome = 'destroyed';
-    const ordered = this.stage === 'hit';
-    this.go('home');
-    // Without an order there is nothing to praise; what is said then belongs to M6.4c.
-    if (radio.powered) radio.gc.channel.say({ id: 'p.int.destroyed', pause: 2 }, ...(ordered ? [{ id: 'c.home', pause: 1 }] : []));
+  /** The order to destroy the target was given. */
+  private get released(): boolean {
+    return this.past.fire || (this.stage === 'fire' && this.given > 0);
   }
 
-  /** Launches and bursts, with and without an order. */
-  private watchWeapons(): void {
-    const { weapons: w, remarks: r } = this;
-    if (w.missiles < this.missiles) {
-      this.missiles = w.missiles;
-      if (this.stage === 'fire' && this.given) this.go('hit');
-      else if (this.stage !== 'hit' && !this.past.fire) r.add('launchEarly');
+  /** The mission has failed in the air: no more orders, no more cues, and home. Before the take-off it is over at once. */
+  private fail(why: Failure, radio: RadioLink): void {
+    this.failure ??= why;
+    const { channel } = radio.gc, id = FAILED[why]!;
+    channel.drop((p) => p.who === 'command' || p.id.startsWith('p.int.')); // orders that no longer count
+    if (why === 'tooLate') {
+      this.endIn = this.d.debrief.cancelled_s;
+      channel.say({ id });
+      return;
     }
-    if (w.cannon.firing && !this.past.warning && !(this.stage === 'warning' && this.given)) r.add('burstEarly');
-    if (w.cannon.bursts.some((b) => b.atTarget)) r.add('burstAtTarget');
+    this.intercept.breakOff();
+    this.go('home');
+    if (radio.powered) channel.say({ id, pause: 0.7 }, { id: 'p.par.rb', pause: 0.4 });
+  }
+
+  private destroyed(radio: RadioLink): void {
+    this.go('home');
+    if (radio.powered) radio.gc.channel.say({ id: 'p.int.destroyed', pause: 2 }, { id: 'c.home', pause: 1 });
+  }
+
+  /** The target may also be hit by a missile that was launched without an order. */
+  private watchTarget(): void {
+    if (!this.intercept.destroyed) return;
+    this.outcome = 'destroyed';
+    const hit = (this.times.hit ??= this.time);
+    if (this.photographed || this.time - hit < this.d.photos.hit.after_s) return;
+    this.photographed = true;
+    this.photos.push({ id: 'hit', time: hit });
+  }
+
+  /** From the alert to the take-off there is a limit. The line at the stand needs no power. */
+  private watchClock(radio: RadioLink): void {
+    const { hurry_s, limit_s } = this.d.takeOff;
+    if (this.time >= limit_s) this.fail('tooLate', radio);
+    else if (this.time >= hurry_s && !this.hurried && this.free(radio, true)) {
+      this.hurried = true;
+      radio.gc.channel.say({ id: 'g.hurry' });
+    }
+  }
+
+  /** Launches and bursts, with and without an order. After the way home has begun they no longer count. */
+  private watchWeapons(radio: RadioLink): void {
+    const { weapons: w, remarks: r } = this, over = at(this.stage) >= at('home');
+    const atTarget = w.cannon.bursts.reduce((n, b) => n + b.atTarget, 0), struck = atTarget > this.atTarget, launched = w.missiles < this.missiles;
+    this.atTarget = atTarget;
+    this.missiles = w.missiles;
+    if (over) return;
+    if (w.cannon.firing) {
+      const ordered = this.stage === 'warning' && this.given > 0;
+      if (!this.past.warning && !ordered) r.add('burstEarly');
+      if (this.newBurst(w.cannon.bursts.length) && (this.times.burst === undefined || (ordered && !this.did.burst))) this.times.burst = this.time;
+    }
+    if (struck && !this.released) {
+      r.add('burstAtTarget');
+      return this.fail('hitTarget', radio);
+    }
+    if (!launched) return;
+    this.times.launch = this.time;
+    if (!this.released) {
+      r.add('launchEarly');
+      this.fail('noOrder', radio);
+    } else if (this.stage === 'fire') this.go('hit');
+  }
+
+  private burstsSeen = 0;
+  private newBurst(n: number): boolean {
+    const fresh = n > this.burstsSeen;
+    this.burstsSeen = n;
+    return fresh;
   }
 
   /** Rocking the wings: far enough to one side, then to the other, and so on, quickly enough. */
@@ -234,6 +327,7 @@ export class Mission {
   report(id: ReportId, radio: RadioLink): boolean {
     if (this.due !== id || !radio.powered) return false;
     radio.gc.channel.say({ id: REPORTS.find((r) => r.id === id)!.line });
+    if (id === 'identified') this.photos.push({ id, time: this.time });
     if (id === 'call') this.did.called = true;
     else this.go(id === 'identified' ? 'signal' : id === 'silent' ? 'warning' : 'fallBack');
     return true;

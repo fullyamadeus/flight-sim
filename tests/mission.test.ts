@@ -8,7 +8,8 @@ import { NIGHT_INTERCEPT as D, NIGHT_INTERCEPT_RAW } from '../src/data/mission';
 import { checkSources } from '../src/data/sourced';
 import { Intruder } from '../src/intercept/Intruder';
 import type { Intercept } from '../src/intercept/Intercept';
-import { Mission, type Stage } from '../src/intercept/Mission';
+import { clock, debriefOf, type Debrief } from '../src/intercept/debrief';
+import { Mission, type Failure, type Stage } from '../src/intercept/Mission';
 import type { ReportId } from '../src/radio/GroundControl';
 import { RadioChannel } from '../src/radio/RadioChannel';
 import type { RadioLink } from '../src/radio/RadioLink';
@@ -47,10 +48,10 @@ describe('the way in of the target', () => {
 
 /** The mission alone, with a flight made of plain values. */
 class Rig {
-  readonly a = { crashed: null as string | null, position: new Vector3(0, 10_000, 5000), orientation: new Quaternion(), roll: 0, bank: () => (this.a.roll * Math.PI) / 180, engines: [{ state: 'running' }, { state: 'running' }] };
-  readonly sim = { aircraft: this.a, startKind: 'cold', onStand: false };
-  readonly i = { phase: 'waiting', destroyed: false, inside: true, intruder: { position: new Vector3(0, 10_000, 0), velocity: new Vector3(0, 0, -195) } };
-  readonly w = { missiles: 2, impact: null as number | null, radar: { state: 'silent', transmitting: false }, cannon: { firing: false, bursts: [] as { rounds: number; atTarget: number }[] } };
+  readonly a = { crashed: null as string | null, position: new Vector3(0, 10_000, 5000), orientation: new Quaternion(), roll: 0, bank: () => (this.a.roll * Math.PI) / 180, engines: [{ state: 'running' }, { state: 'running' }], fuel: 1853, bat: 1, sys: { sw: { get: () => this.a.bat } } };
+  readonly sim = { aircraft: this.a, startKind: 'cold', onStand: false, ground: { touchdowns: 0, lastTouchdownIas: 271 / 3.6, lastTouchdownSink: 2.04 } };
+  readonly i = { phase: 'waiting', destroyed: false, inside: true, breakOff: () => { this.i.phase = 'over'; }, leavesAt: () => 1296, intruder: { struck: null as number | null, position: new Vector3(0, 10_000, 0), velocity: new Vector3(0, 0, -195) } };
+  readonly w = { missiles: 2, rails: [true, true], impact: null as number | null, radar: { state: 'silent', transmitting: false }, cannon: { rounds: 126, firing: false, bursts: [] as { rounds: number; atTarget: number }[] } };
   readonly channel = new RadioChannel();
   readonly radio = { powered: true, gc: { channel: this.channel, talkDown: { active: false } } };
   readonly m = new Mission(this.sim as unknown as Simulation, this.i as unknown as Intercept, this.w as unknown as WeaponSystem, D);
@@ -70,6 +71,11 @@ class Rig {
   report(id: ReportId): boolean { return this.m.report(id, this.radio as unknown as RadioLink); }
   rock(): this { for (const r of [25, -25, 25]) { this.a.roll = r; this.run(2); } this.a.roll = 0; return this; }
   burst(atTarget = 0): this { this.w.cannon.firing = true; this.w.cannon.bursts.push({ rounds: 10, atTarget }); this.run(0.5); this.w.cannon.firing = false; return this.run(0.2); }
+  /** A missile reaches the target. */
+  hit(): this { this.w.impact = null; this.i.destroyed = true; this.i.phase = 'over'; this.i.intruder.struck = 1000; return this; }
+  /** Home, down and at the stand, everything off. */
+  shutDown(): this { this.sim.ground.touchdowns++; this.sim.onStand = true; this.a.engines.forEach((e) => (e.state = 'off')); this.run(30); this.a.bat = 0; return this.run(D.debrief.shutdown_s + 1); }
+  get debrief(): Debrief { return debriefOf(this.m, this.i as unknown as Intercept, this.w as unknown as WeaponSystem, this.sim as unknown as Simulation, D.debrief); }
   count(id: string): number { return this.heard.filter((h) => h === id).length; }
 
   /** Does everything right up to the beginning of a stage, and hears its order. */
@@ -86,7 +92,7 @@ class Rig {
       ['lock', () => { r.behind(2400).run(8); }],
       ['fire', () => { r.w.radar = { state: 'lock', transmitting: true }; r.run(10); }],
       ['hit', () => { r.w.missiles = 1; r.w.impact = 5; r.run(1); }],
-      ['home', () => { r.w.impact = null; r.i.destroyed = true; r.i.phase = 'over'; r.run(15); }],
+      ['home', () => { r.w.impact = null; r.hit().run(15); }],
     ];
     for (const [s, act] of go) { act(); expect(r.m.stage).toBe(s); if (s === stage) break; }
     return r;
@@ -161,9 +167,10 @@ describe('stages', () => {
     expect(r.m.did.burst).toBe(false);
     r.burst(3);
     expect(r.m.due).toBeNull();
-    expect(r.m.remarks.has('burstAtTarget')).toBe(true);
-    r.burst();
-    expect(r.m.due).toBe('burst');
+    expect(r.m.failure).toBe('hitTarget');
+    const good = Rig.at('warning').burst();
+    expect(good.m.due).toBe('burst');
+    expect(good.m.remarks.size).toBe(0);
   });
 
   it('signal, warning and fire are ordered only while the target is in East German airspace', () => {
@@ -190,27 +197,14 @@ describe('stages', () => {
     expect(r.m.remarks.size).toBe(0);
   });
 
-  it('a miss: fire again with the second missile; without one it ends when the target has left', () => {
+  it('a miss: fire again with the second missile', () => {
     const r = Rig.at('hit');
     r.w.impact = null;
     expect(r.run(6).m.stage).toBe('fire');
     expect(r.heard.at(-1)).toBe('c.again');
     r.w.missiles = 0; r.w.impact = 5; r.run(1);
     expect(r.m.stage).toBe('hit');
-    r.w.impact = null;
-    expect(r.run(60).m.stage).toBe('hit');
-    r.i.phase = 'over';
-    expect(r.run(1).m).toMatchObject({ stage: 'home', outcome: 'gone' });
-  });
-
-  it('a missile without the order is noted, and nobody praises the hit', () => {
-    const r = Rig.at('identify');
-    r.w.missiles = 1; r.run(1);
-    r.i.destroyed = true; r.i.phase = 'over'; r.run(20);
-    expect(r.m).toMatchObject({ stage: 'home', outcome: 'destroyed' });
-    expect([...r.m.remarks]).toEqual(['launchEarly']);
-    expect(r.heard).toContain('p.int.destroyed');
-    expect(r.heard).not.toContain('c.home');
+    expect(r.hit().run(15).m).toMatchObject({ stage: 'home', outcome: 'destroyed', failure: null });
   });
 
   it('repeats an order that is not followed, a few times and not without end', () => {
@@ -243,6 +237,158 @@ describe('stages', () => {
     expect(r.behind(300).run(200).m.stage).toBe('identify');
     expect(r.heard).toHaveLength(n);
     expect(r.m.menu(true)).toEqual([]);
+  });
+});
+
+describe('failures', () => {
+  /** Nothing is ordered any more, the cues are gone, and the way home is open. */
+  const failed = (r: Rig, why: Failure, line?: string): void => {
+    expect(r.m).toMatchObject({ failure: why, stage: 'home', ended: false });
+    expect(r.i.phase).toBe('over');
+    if (line) expect(r.count(line), line).toBe(1);
+    const n = r.heard.length;
+    r.run(400);
+    expect(r.heard).toHaveLength(n);
+    expect(r.m.firing || r.m.aside).toBe(false);
+    expect(r.shutDown().m).toMatchObject({ failure: why, ended: true });
+    expect(r.debrief).toMatchObject({ mark: 2, verdict: 'Failed', success: false });
+  };
+
+  it('not in the air: hurried once after 15 minutes, called off after 20, and the debrief at once', () => {
+    const r = new Rig();
+    r.radio.powered = false; // both are heard in a dark cockpit
+    r.run(D.takeOff.hurry_s - 1);
+    expect(r.heard).toEqual(['g.alert']);
+    r.run(3);
+    expect(r.heard).toEqual(['g.alert', 'g.hurry']);
+    r.run(D.takeOff.limit_s - D.takeOff.hurry_s - 5);
+    expect(r.m.failure).toBeNull();
+    expect(r.heard).toHaveLength(2);
+    r.run(4);
+    expect(r.m).toMatchObject({ failure: 'tooLate', ended: false });
+    expect(r.run(D.debrief.cancelled_s + 1).m.ended).toBe(true);
+    expect(r.heard).toEqual(['g.alert', 'g.hurry', 'g.tooLate']);
+    expect(r.debrief).toMatchObject({ mark: 2, result: 'Take-off too late' });
+    expect([D.takeOff.hurry_s, D.takeOff.limit_s]).toEqual([15 * 60, 20 * 60]);
+  });
+
+  it('the limit ends with the take-off', () => {
+    const r = new Rig().run(D.takeOff.limit_s - 5);
+    r.i.phase = 'handover';
+    expect(r.run(1000).m.failure).toBeNull();
+  });
+
+  it('a crash at any time, also on the way home: the debrief a few seconds later', () => {
+    for (const s of ['start', 'identify', 'home'] as Stage[]) {
+      const r = Rig.at(s);
+      r.a.crashed = 'Crashed into the water';
+      expect(r.run(1).m).toMatchObject({ failure: 'crash', ended: false });
+      expect(r.run(D.debrief.crash_s).m.ended).toBe(true);
+      expect(r.debrief).toMatchObject({ mark: 2, result: 'Aircraft lost', remarks: ['Crashed into the water.'] });
+    }
+  });
+
+  it('the target leaves', () => {
+    const r = Rig.at('identify');
+    r.i.phase = 'over';
+    expect(r.run(1).m.outcome).toBe('gone');
+    failed(r, 'gone');
+  });
+
+  it('a missile before the order: also when it hits, and nobody praises it', () => {
+    for (const hits of [false, true]) {
+      const r = Rig.at('lock');
+      r.w.missiles = 1; r.w.impact = 5; r.run(8);
+      if (hits) { r.hit(); r.run(5); }
+      expect(r.m.outcome).toBe(hits ? 'destroyed' : null);
+      expect([...r.m.remarks]).toEqual(['launchEarly']);
+      failed(r, 'noOrder', 'c.noOrder');
+      expect(r.heard).not.toContain('c.home');
+      expect(r.debrief.course.find(([l]) => l === 'Target hit')![1] === '—').toBe(!hits);
+    }
+  });
+
+  it('a burst that hits the target before the order to destroy it, whether one was ordered or not', () => {
+    for (const s of ['identify', 'warning', 'lock'] as Stage[]) {
+      const r = Rig.at(s).burst(3).run(8);
+      expect(r.m.remarks.has('burstAtTarget')).toBe(true);
+      failed(r, 'hitTarget', 'c.hitTarget');
+    }
+  });
+
+  it('after the order to destroy it, the cannon may hit it', () => {
+    const r = Rig.at('fire').burst(3).run(8);
+    expect(r.m).toMatchObject({ stage: 'fire', failure: null });
+    expect(r.m.remarks.size).toBe(0);
+  });
+
+  it('both missiles gone without a hit', () => {
+    const r = Rig.at('hit');
+    r.w.missiles = 0; r.run(1);
+    expect(r.m.failure).toBeNull(); // both still on their way
+    r.w.impact = null; r.run(8);
+    failed(r, 'empty', 'c.empty');
+  });
+
+  it('the first one counts, whatever follows', () => {
+    const r = Rig.at('identify').burst(2).run(8);
+    r.w.missiles = 0; r.run(8);
+    r.a.crashed = 'Hard landing: gear collapsed';
+    r.run(D.debrief.crash_s + 1);
+    expect(r.m).toMatchObject({ failure: 'hitTarget', ended: true });
+    expect(r.count('c.noOrder')).toBe(0);
+    expect(r.debrief.remarks.at(-1)).toBe('Hard landing: gear collapsed.');
+  });
+});
+
+describe('debrief', () => {
+  it('a flight without a mistake: 5, and every figure from the flight', () => {
+    const r = Rig.at('home').shutDown();
+    expect(r.m.ended).toBe(true);
+    const d = r.debrief;
+    expect(d).toMatchObject({ success: true, mark: 5, verdict: 'Excellent', result: 'Target destroyed', remarks: [] });
+    expect(d.course.every(([, v]) => /^\d+:\d\d$/.test(v))).toBe(true);
+    const s = d.course.map(([, v]) => v.split(':').reduce((n, x) => n * 60 + Number(x), 0));
+    expect(s).toEqual([...s].sort((a, b) => a - b));
+    expect(Object.fromEntries(d.discipline)).toEqual({ 'Radar silence': 'Kept', 'Warning burst': 'On order, clear', Launch: 'On order', 'Time to border': '4:56' });
+    expect(Object.fromEntries(d.figures)).toEqual({ 'Missiles used': '1 of 2', 'Rounds used': '24 of 150', 'Fuel left': '1,850 kg', Touchdown: '271 km/h, 2.0 m/s' });
+  });
+
+  it('one mark less for each noted mistake', () => {
+    const play = (radar: boolean, burst: boolean): Debrief => {
+      const r = Rig.at('identify');
+      if (radar) { r.w.radar.transmitting = true; r.run(1); r.w.radar.transmitting = false; }
+      if (burst) r.burst();
+      return r.hit().shutDown().debrief;
+    };
+    expect([play(false, false), play(true, false), play(false, true), play(true, true)].map((d) => [d.mark, d.verdict])).toEqual([[5, 'Excellent'], [4, 'Good'], [4, 'Good'], [3, 'Satisfactory']]);
+    expect(play(true, true).remarks).toEqual(['Radar on before the order.', 'Burst fired before the order.']);
+    expect(play(true, true).discipline.slice(0, 2)).toEqual([['Radar silence', 'Broken'], ['Warning burst', 'Without an order']]);
+  });
+
+  it('a stage that was not reached has a dash', () => {
+    const r = new Rig().run(D.takeOff.limit_s + 10);
+    expect([...r.debrief.course, ...r.debrief.discipline].every(([, v]) => v === '—')).toBe(true);
+    expect([clock(undefined), clock(Infinity), clock(0), clock(624.9), clock(2858)]).toEqual(['—', '—', '0:00', '10:24', '47:38']);
+  });
+
+  it('waits for the rest of the shutdown, but not for ever', () => {
+    const r = Rig.at('home');
+    r.sim.onStand = true; r.a.engines.forEach((e) => (e.state = 'off'));
+    expect(r.run(D.debrief.leftOn_s - 5).m).toMatchObject({ stage: 'done', ended: false });
+    expect(r.run(D.debrief.shutdown_s + 10).m.ended).toBe(true);
+  });
+
+  it('two photographs: at the report, and a second after the hit; none without the moment', () => {
+    expect(Rig.at('identify').m.photos).toEqual([]);
+    const r = Rig.at('fire');
+    expect(r.m.photos.map((p) => p.id)).toEqual(['identified']);
+    expect(clock(r.m.photos[0]!.time)).toBe(clock(r.m.began.signal));
+    r.w.missiles = 1; r.w.impact = 5; r.run(1);
+    expect(r.hit().run(0.9).m.photos).toHaveLength(1);
+    expect(r.run(0.3).m.photos.map((p) => p.id)).toEqual(['identified', 'hit']);
+    expect(r.run(20).m.photos).toHaveLength(2);
+    expect(r.m.photos[1]!.time).toBe(r.m.times.hit);
   });
 });
 
@@ -302,6 +448,15 @@ describe('in a flight', () => {
     expect(s.mission!.stage).toBe('start');
     expect(s.intercept!.intruder.time).toBe(0);
     expect(s.checklist.data).toBe(MISSION_CHECKLIST);
+    const old = s.mission!;
+    s.sim.aircraft.crashed = 'Crashed into the water';
+    run(s, D.debrief.crash_s + 0.5);
+    expect(old).toMatchObject({ failure: 'crash', ended: true });
+    s.begin(MISSION.options, 4); // "Fly again"
+    expect(s.mission).not.toBe(old);
+    expect(s.mission).toMatchObject({ stage: 'alert', failure: null, ended: false, outcome: null, photos: [], times: {} });
+    expect(s.mission!.remarks.size).toBe(0);
+    expect(s.sim.aircraft.crashed).toBeNull();
     s.restart();
     expect(s.mission!.stage).toBe('alert');
     s.leave();

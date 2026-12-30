@@ -169,6 +169,8 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 .controls ol { margin: 0; padding-left: 20px; }
 
 /* The technical file covers everything: paper on a dark desk. */
+#main-menu .page-debrief { width: auto; right: 0; padding: 12px 24px 10px; background: #23221f; }
+.page header .actions { margin-left: auto; display: flex; gap: 10px; }
 #main-menu :is(.page-file, .page-weapon) { width: auto; right: 0; padding: 14px 24px 30px; background: #23221f; }
 .techfile { max-width: 1180px; margin: 0 auto; }
 .techfile nav { display: flex; gap: 10px; margin-bottom: 12px; }
@@ -203,6 +205,27 @@ canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
 .stamp-1 { left: 92px; top: 62px; color: #8e3228; transform: rotate(3deg); }
 .paper .sources { margin: 6px 0 0; padding: 8px 0 0 18px; border-top: 1px solid #8b8570; color: #5a5546; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
 .disclaimer { margin: 10px 0 0; text-align: center; color: #5a5546; font: 13px 'Courier Prime', monospace; }
+/* The debrief: the same paper, so tight that the whole sheet is seen at 1280 x 720. */
+.debrief:focus { outline: none; }
+.debrief .paper { padding: 20px 40px 12px 58px; }
+.debrief .paper h3 { margin-top: 4px; }
+.debrief .paper .subject { margin-bottom: 12px; }
+.debrief .tables { columns: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.debrief .paper section { margin-bottom: 12px; }
+.debrief .paper :is(th, td) { padding: 2px 6px; }
+.debrief .paper td { width: 50%; }
+.debrief .disclaimer { margin-top: 4px; white-space: pre; }
+.stamp.failed { color: #8e3228; opacity: 0.8; }
+.film { position: relative; background: #2b2a27; }
+.film canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; filter: grayscale(1) brightness(1.25) sepia(0.25); }
+.film svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.film path { stroke: #f4f1e4; stroke-width: 0.5; fill: none; opacity: 0.8; }
+.film text { fill: #f4f1e4; font: 6px 'Courier Prime', monospace; opacity: 0.9; }
+.debrief .verdict { display: flex; justify-content: space-between; gap: 10px; border: 1px solid #8b8570; padding: 7px 10px 6px; }
+.verdict p { margin: 0; }
+.mark { flex: none; align-self: flex-start; text-align: center; color: #8e3228; transform: rotate(-4deg); font: 700 13px 'Courier Prime', monospace; }
+.mark b { display: block; width: 50px; height: 50px; margin: 0 auto 2px; border: 2.5px solid; border-radius: 50%; font: 700 38px/56px 'Courier Prime', monospace; }
+.mark span { letter-spacing: 0.06em; text-transform: uppercase; }
 .disclaimer.below { color: #a59f8c; }
 .blueprint { display: block; width: 100%; margin-top: 26px; box-shadow: 0 3px 16px rgba(0, 0, 0, 0.6); }
 .notice { position: absolute; left: 50%; top: 88px; transform: translateX(-50%); width: min(560px, calc(100vw - 48px)); box-sizing: border-box; padding: 14px 18px; background: rgba(16, 17, 18, 0.94); border: 1px solid #b98a2e; font-size: 13px; line-height: 1.5; pointer-events: auto; }

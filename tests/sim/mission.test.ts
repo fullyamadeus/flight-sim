@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MIG29A } from '../../src/data/aircraft';
 import { MAP } from '../../src/data/map';
 import { NIGHT_INTERCEPT as D } from '../../src/data/mission';
+import { debriefOf } from '../../src/intercept/debrief';
 import { Intruder } from '../../src/intercept/Intruder';
 import { STAGES } from '../../src/intercept/Mission';
 import { Simulation } from '../../src/sim/Simulation';
@@ -34,6 +35,10 @@ describe('the night intercept', () => {
     expect(p.weapons.cannon.bursts.map((b) => b.atTarget)).toEqual([0]);
     expect(p.stages.find((s) => s.stage === 'hit')!.distance).toBeGreaterThan(2000);
     expect(p.weapons.missiles).toBe(1);
+    const d = debriefOf(m, p.intercept, p.weapons, p.sim, D.debrief), border = d.discipline.find(([l]) => l === 'Time to border')![1];
+    expect(d).toMatchObject({ mark: 5, success: true, remarks: [] });
+    const left = leaves(seed) - p.intercept.intruder.struck!;
+    expect(Math.abs(Number(border.split(':')[0]) * 60 + Number(border.split(':')[1]) - left)).toBeLessThan(5);
   }, 120_000);
 
   it('home after the hit: the talk-down brings him onto the runway, and the mission waits for the stand', () => {
@@ -50,7 +55,7 @@ describe('the night intercept', () => {
     const p = begin(3);
     p.ignore = (s) => s === 'fire';
     p.until('home');
-    expect(p.mission.outcome).toBe('gone');
+    expect(p.mission).toMatchObject({ outcome: 'gone', failure: 'gone' });
     expect(p.heard.filter((h) => h.id === 'c.fire').length).toBe(1 + D.repeat.times);
   }, 120_000);
 });

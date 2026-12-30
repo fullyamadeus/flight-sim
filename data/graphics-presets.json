@@ -19,6 +19,7 @@
       "intruder": { "full_m": 0, "reach_m": 12000, "lamps_m": 30000, "smoke": { "puffs": 120, "burst": 10, "detail": 0 } },
       "weapons": { "full_m": 12, "reach_m": 800, "smoke": { "puffs": 100, "burst": 4, "detail": 0 }, "burst": { "every": 2, "layers": 1, "flash": 1 } },
       "radarScreen": { "width": 256, "rate_hz": 5 },
+      "photo": { "width": 480 },
       "budget": { "triangles": 230000, "drawCalls": 180, "airfieldTriangles": 50000, "airfieldDrawCalls": 40, "landscapeTriangles": 80000, "landscapeDrawCalls": 80 }
     },
     "medium": {
@@ -38,6 +39,7 @@
       "intruder": { "full_m": 600, "reach_m": 20000, "lamps_m": 40000, "smoke": { "puffs": 220, "burst": 18, "detail": 1 } },
       "weapons": { "full_m": 60, "reach_m": 1500, "smoke": { "puffs": 180, "burst": 7, "detail": 1 }, "burst": { "every": 1, "layers": 1, "flash": 2 } },
       "radarScreen": { "width": 384, "rate_hz": 10 },
+      "photo": { "width": 640 },
       "budget": { "triangles": 300000, "drawCalls": 250, "airfieldTriangles": 120000, "airfieldDrawCalls": 65, "landscapeTriangles": 170000, "landscapeDrawCalls": 120 }
     },
     "high": {
@@ -57,6 +59,7 @@
       "intruder": { "full_m": 2000, "reach_m": 30000, "lamps_m": 50000, "smoke": { "puffs": 400, "burst": 30, "detail": 2 } },
       "weapons": { "full_m": 300, "reach_m": 3000, "smoke": { "puffs": 320, "burst": 12, "detail": 2 }, "burst": { "every": 1, "layers": 2, "flash": 3 } },
       "radarScreen": { "width": 512, "rate_hz": 20 },
+      "photo": { "width": 960 },
       "budget": { "triangles": 1000000, "drawCalls": 500, "airfieldTriangles": 250000, "airfieldDrawCalls": 100, "landscapeTriangles": 420000, "landscapeDrawCalls": 170 }
     }
   }

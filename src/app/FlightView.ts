@@ -10,6 +10,7 @@ import type { Spot } from '../render/cockpit/spots';
 import { Hud, HudData } from '../render/Hud';
 import type { MissilesInFlight } from '../render/MissilesInFlight';
 import type { CannonBurst } from '../render/CannonBurst';
+import { GunCamera } from '../render/GunCamera';
 import type { IntruderModel } from '../render/IntruderModel';
 import type { AircraftModel } from '../render/AircraftModel';
 import type { World } from '../render/World';
@@ -23,6 +24,8 @@ import { R27R } from '../data/weapon';
 import { WEATHERS } from '../data/weather';
 import { CockpitUI } from '../ui/CockpitUI';
 import { heightAt } from '../world/heightfield';
+import { NIGHT_INTERCEPT } from '../data/mission';
+import type { Photo } from '../ui/menu/DebriefView';
 import type { FlightSession } from './FlightSession';
 import { drawAircraft } from './drawAircraft';
 import { hudFromSim } from './hudData';
@@ -74,6 +77,9 @@ export class FlightView {
   menuOpen: () => boolean = () => false;
   readonly ui: CockpitUI;
   readonly hud: Hud;
+  /** Photographs of this flight, for the debrief. */
+  photos: Photo[] = [];
+  private readonly gunCamera: GunCamera;
   private readonly pads = new GamepadReader();
   private readonly canvas: HTMLCanvasElement;
   private readonly listener: Listener = { interior: true, camDist: 0, camFront: 0 };
@@ -97,6 +103,7 @@ export class FlightView {
   constructor(private readonly parts: FlightViewParts) {
     const { parent, world, session, audio, cockpit, rig } = parts;
     this.canvas = world.renderer.domElement;
+    this.gunCamera = new GunCamera(world, world.preset.photo);
     this.hud = new Hud(parent, world.width, world.height);
     this.ui = new CockpitUI(parent, session.checklist);
     this.ui.onRadio = (id) => session.radio.request(id);
@@ -141,6 +148,7 @@ export class FlightView {
   restarted(): void {
     const { rig } = this.parts;
     this.parts.audio.quietLaunch();
+    this.photos = [];
     rig.snap();
     rig.centre();
     this.parts.cockpit.rain?.settle(WEATHERS[this.parts.session.options.weather].look.rain * (this.parts.session.options.start === 'airborne' ? 0.4 : 1));
@@ -330,6 +338,19 @@ export class FlightView {
 
   // ---------------------------------------------------------------------------
 
+  /** Takes the photograph that is due, if there is one. The aircraft itself is not in it. */
+  private photograph(alpha: number): void {
+    const { world, model, intruder, session, settings, burst } = this.parts, due = session.mission?.photos.shift(), target = session.intercept?.intruder;
+    if (!due || !target) return;
+    const hidden = [model.group, model.shadow, burst.group], seen = hidden.map((o) => o.visible);
+    for (const o of hidden) o.visible = false;
+    const [x, y, z] = EXTERIOR.offset, eye = this.corner.set(EYE.x + x, EYE.y + y, EYE.z + z).applyQuaternion(this.pose.orientation).add(this.pose.position);
+    const at = target.interpolate(alpha, { position: new Vector3(), orientation: new Quaternion() }).position;
+    const picture = this.gunCamera.take(eye, this.pose, at, NIGHT_INTERCEPT.photos[due.id].subject_m, (c) => intruder.update(world, target, alpha, c, settings.get('brightness')));
+    this.photos.push({ ...due, picture });
+    hidden.forEach((o, i) => (o.visible = seen[i]!));
+  }
+
   /** One frame of the flight. `now` in ms, `dt` in s; `perf`: the performance line of the overlay. */
   frame(now: number, dt: number, perf: string): void {
     const { world, model, cockpit, rig, session, audio, settings } = this.parts;
@@ -382,6 +403,7 @@ export class FlightView {
       cockpit.setSpill(world.floodAt(pose.position).k);
       world.sunShadow?.update(world.camera.position, world.look.toLight);
     } else drawAircraft(world, model, sim, pose, alpha, session.weapons?.rails ?? null);
+    this.photograph(alpha);
     if (session.intercept) this.parts.intruder.update(world, session.intercept.intruder, alpha, world.camera, settings.get('brightness'));
     else this.parts.intruder.hide();
     if (session.weapons) {

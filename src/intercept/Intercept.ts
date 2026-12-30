@@ -61,7 +61,7 @@ export class Intercept {
   private nose = 0;
   private readonly neglect = { heading: new Neglect(), altitude: new Neglect(), speed: new Neglect() };
 
-  constructor(private readonly sim: Simulation, start: InterceptStart, seed: number, approach: Approach | null = null) {
+  constructor(private readonly sim: Simulation, start: InterceptStart, private readonly seed: number, private readonly approach: Approach | null = null) {
     this.intruder = new Intruder(seed, approach);
     if (start === 'near') this.beginNear();
   }
@@ -90,6 +90,23 @@ export class Intercept {
     this.guidance.reset();
     this.intruder.hit();
     this.blast = { at: this.intruder.position.clone(), reach: 0 };
+  }
+
+  /** The mission has failed: the cues end. The target flies on. */
+  breakOff(): void {
+    this.phase = 'over';
+    this.guidance.reset();
+  }
+
+  /** When the target leaves, or would have left, East German airspace for good, on its own clock. Flies the route once more, in big steps. */
+  leavesAt(): number {
+    const t = new Intruder(this.seed, this.approach), { airspace } = this.sim.map;
+    for (let entered = false, out = 0; t.time < 7200; ) {
+      t.step(0.25);
+      if (airspace.at(t.position.x, t.position.z)?.id === 'GDR') { entered = true; out = 0; }
+      else if (entered && (out += 0.25) >= GONE_S) return t.time - GONE_S;
+    }
+    return Infinity;
   }
 
   private own(): OwnTrack {

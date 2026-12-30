@@ -6,6 +6,8 @@ export interface Page {
   el: HTMLElement;
   /** Hides the 3D picture completely, so it need not be drawn. */
   covers?: boolean;
+  /** Buttons at the right of the heading, instead of Back at its left. */
+  actions?: HTMLElement[];
   onShow?: () => void;
 }
 
@@ -48,7 +50,11 @@ export class MenuShell<Id extends string> {
       frame.hidden = true;
       if (page.title) {
         const head = element('header');
-        head.append(button('← Back', () => this.back(), { className: 'back' }), element('h2', '', page.title));
+        if (page.actions) {
+          const right = element('div', 'actions');
+          right.append(...page.actions);
+          head.append(element('h2', '', page.title), right);
+        } else head.append(button('← Back', () => this.back(), { className: 'back' }), element('h2', '', page.title));
         frame.append(head);
       }
       frame.append(page.el);

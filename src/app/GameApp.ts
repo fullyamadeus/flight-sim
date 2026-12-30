@@ -23,6 +23,9 @@ import { AirMass } from '../sim/AirMass';
 import type { Weather } from '../data/weather';
 import { menuWeatherSound } from './weatherSound';
 import { standCrew } from '../sim/standCrew';
+import { debriefOf } from '../intercept/debrief';
+import { NIGHT_INTERCEPT } from '../data/mission';
+import { debriefView } from '../ui/menu/DebriefView';
 import { aircraftFileView } from '../ui/menu/AircraftFileView';
 import { CONTROLS_HTML } from '../ui/menu/controls';
 import { CREDITS_HTML } from '../ui/menu/credits';
@@ -40,7 +43,7 @@ import { MISSION, TRIALS, loadOptions, menuRails, optionsFromAddress, saveOption
 /** Names on `window` for the scripts in tools/: in development, and in the production build made to be measured (`vite build --mode measure`). */
 const DEBUG_NAMES = import.meta.env.DEV || import.meta.env.MODE === 'measure';
 
-type MainPage = 'main' | 'modes' | 'sandbox' | 'missions' | 'settings' | 'aircraft' | 'file' | 'weapon' | 'credits' | 'controls' | 'loading';
+type MainPage = 'main' | 'modes' | 'sandbox' | 'missions' | 'settings' | 'aircraft' | 'file' | 'weapon' | 'credits' | 'controls' | 'loading' | 'debrief';
 type PausePage = 'pause' | 'settings' | 'controls' | 'confirm' | 'restart';
 
 /** Set before the page reloads for another graphics preset: open Settings again. */
@@ -161,6 +164,8 @@ export async function runGame(parent: HTMLElement): Promise<void> {
   try { tabStorage = sessionStorage; } catch { /* storage is blocked */ }
   const slow = softwareNotice(world.gpuName(), navigator.webdriver, tabStorage);
   if (slow) front.append(slow);
+  /** The paper after the mission; a new one is laid in it each time. */
+  const paper = element('div');
   const bar = element('div', 'progress', '<p></p><div><i></i></div>');
   const main: MenuShell<MainPage> = new MenuShell<MainPage>(parent, 'main-menu', {
     main: { el: front },
@@ -183,6 +188,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     credits: { title: 'Credits', el: element('div', 'text credits', CREDITS_HTML) },
     controls: { title: 'Controls', el: element('div', 'text controls', CONTROLS_HTML) },
     loading: { title: 'Sandbox', el: bar },
+    debrief: { title: 'Debrief', el: paper, covers: true, actions: [button('Fly again', () => void fly(MISSION.options, false)), button('Main menu', () => main.back())] },
   });
 
   const shadowFrom = new Vector3(Infinity, 0, 0);
@@ -263,6 +269,14 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     showTime(chosen.time);
     parent.dataset.mode = 'menu';
     main.show(...pages);
+  }
+
+  /** The mission is over: what happened, on paper. Fly again, or back to the main menu. */
+  function openDebrief(): void {
+    const { mission, intercept, weapons } = session;
+    if (!mission || !intercept || !weapons || !flight) return;
+    paper.replaceChildren(debriefView(debriefOf(mission, intercept, weapons, sim, NIGHT_INTERCEPT.debrief), flight.photos));
+    toMainMenu('main', 'debrief');
   }
 
   // ---------------------------------------------------------------------------
@@ -428,8 +442,10 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     requestAnimationFrame(tick);
     const dt = Math.max(0, Math.min(now - last, 250)) / 1000;
     last = now;
-    if (session.flying) flight!.frame(now, dt, perf);
-    else menuFrame(dt);
+    if (session.flying) {
+      flight!.frame(now, dt, perf);
+      if (session.mission?.ended && !pause.open) openDebrief();
+    } else menuFrame(dt);
     frames++;
     if (now - since > 500) {
       const { calls, triangles } = world.renderer.info.render;

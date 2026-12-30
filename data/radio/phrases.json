@@ -2386,7 +2386,7 @@
   {
    "id": "g.hurry",
    "who": "gc",
-   "ch": "radio",
+   "ch": "intercom",
    "prio": 1,
    "maxAge_s": 30,
    "takes": 1,
@@ -2397,7 +2397,7 @@
   {
    "id": "g.tooLate",
    "who": "gc",
-   "ch": "radio",
+   "ch": "intercom",
    "prio": 2,
    "maxAge_s": 30,
    "takes": 1,
