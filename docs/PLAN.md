@@ -1730,7 +1730,7 @@ After the user's play check (2026-12-30)
 This section is the specification. Branch `m6.4c` from `main`. "Proposal" marks what the user has not confirmed yet.
 
 Decided by the user (2026-12-30)
-- Failed in the air: Granit says so and orders him home; the debrief comes after the shutdown at the stand. The flight can be ended early from the Esc menu, then also with a debrief.
+- Failed in the air: Granit says so and orders him home; the debrief comes after the shutdown at the stand. A flight ended early from the Esc menu goes back to the main menu as now, without a debrief.
 - After a crash the debrief comes straight away, a few seconds after the impact.
 - 20 minutes from the alert to take-off. Yantar reminds him once at 15 minutes. Values in `data/missions/night-intercept.json`.
 - Soviet school marks: 5 excellent, 4 good, 3 satisfactory, 2 failed. One mark less for each noted mistake; a failure is always a 2.
@@ -1749,7 +1749,6 @@ Failures, each with its line and its test
 
 - Noted, no failure: radar on before D1, a burst before C1. `mission.remarks` has both; the first failure counts, and it stays one whatever follows.
 - After a failure there are no more orders to shoot, and the cues of the intercept end.
-- Ended early from the Esc menu (proposal): with the target destroyed one mark less and the remark "Did not land"; before that a failure.
 - `burstAtTarget` is noted at any time now: after D3 it must not count.
 
 New lines. Draft, not checked by a Russian speaker; recorded as in M6.4b, and the user hears them first
@@ -1771,7 +1770,7 @@ Debrief: look as in `docs/m6.4c-debrief/sample.jpg`, a successful flight with in
 - Sandbox and trials have no debrief.
 
 Tests
-- Every failure by itself, and two after each other; marks 5, 4, 3 and 2; the limits of 15 and 20 minutes; no debrief outside the mission; "Fly again" gives a fresh mission.
+- Every failure by itself, and two after each other; marks 5, 4, 3 and 2; the limits of 15 and 20 minutes; no debrief outside the mission or after a flight ended early; "Fly again" gives a fresh mission.
 - The scripted pilot still flies the whole mission without a remark: mark 5.
 
 Acceptance
