@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a done, approved by the user and merged; M6.4b built, not yet played by the user; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a and M6.4b done, accepted by the user and merged; M6.4c is next; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1553,8 +1553,8 @@ Three steps (user's decision, 2026-12-29), each with its own branch, play check 
 
 | Step | Content | Branch | State |
 |---|---|---|---|
-| M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Done, approved by the user and merged on 2026-12-30; the heading fix is not yet flown by the user |
-| M6.4b | Voices of all new lines | `m6.4b` | Built on 2026-12-30; not yet played by the user, not merged |
+| M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Done, approved by the user and merged on 2026-12-30; the heading fix flown and accepted the same day |
+| M6.4b | Voices of all new lines | `m6.4b` | Done, played and accepted by the user and merged on 2026-12-30 |
 | M6.4c | Failures and debrief | `m6.4c` | Not started |
 
 **Script of the mission** (settled with the user on 2026-12-29)
@@ -1666,7 +1666,7 @@ After the user's play check (2026-12-30)
 - Speed 0 while taxiing is no fault: the HUD shows airspeed, and in the storm the wind (14 m/s) comes from behind on the way to runway 07. Rolling with it at 20 to 40 km/h, there is no
   flow from the front. Left as it is. The user was offered ground speed on the HUD while taxiing and has not asked for it.
 
-**M6.4b ◐: voices**
+**M6.4b ☑: voices**
 
 This section is the specification. Branch `m6.4b` from `main`. Nothing in the course of the mission changes.
 
@@ -1719,6 +1719,11 @@ Results
 
 Known limits
 - The Russian is still not checked by a Russian speaker.
+
+After the user's play check (2026-12-30)
+- The whole mission flown; voices, wording, loudness and the heading fix accepted.
+- Backspace restarted the mission at once, and the user lost a flight to a slip. It now pauses the flight and asks, with "Keep flying" preselected; a second Backspace does nothing.
+  In every flight, Sandbox included. After a crash it restarts at once, as the message there says. Restart in the pause menu does not ask. Test in `tests/session.test.ts`.
 
 **M6.4c ☐: failures and debrief**
 - Every failure of the list, with its line and its test; the debrief screen; restart from there.
@@ -2025,3 +2030,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-30 — M6.4a with the heading fix merged into `main` on the user's request. M6.4b specified; it is next, on branch `m6.4b`, in a new chat.
 - 2026-12-30 — M6.4b built on branch `m6.4b`: voices of the 16 mission lines, the English call in the version chosen by the user. 610 tests and the build pass; scripted
   mission with the real clip lengths, 40 seeds: at least 8:24 at the target, as before. Not yet played by the user.
+- 2026-12-30 — M6.4b played through and accepted by the user, heading fix included. Backspace asks before it restarts. 611 tests and the build pass. Merged into `main`. M6.4c is next, on branch `m6.4c`.
