@@ -1749,6 +1749,7 @@ Failures, each with its line and its test
 
 - Noted, no failure: radar on before D1, a burst before C1. `mission.remarks` has both; the first failure counts, and it stays one whatever follows.
 - After a failure there are no more orders to shoot, and the cues of the intercept end.
+- Ended early from the Esc menu (proposal): with the target destroyed one mark less and the remark "Did not land"; before that a failure.
 - `burstAtTarget` is noted at any time now: after D3 it must not count.
 
 New lines. Draft, not checked by a Russian speaker; recorded as in M6.4b, and the user hears them first
