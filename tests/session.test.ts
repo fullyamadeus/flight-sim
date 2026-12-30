@@ -143,6 +143,17 @@ describe('back to the menu', () => {
     expect(snapshot(used.sim)).toEqual(snapshot(session().sim));
   });
 
+  it('the restart key asks first in a flight, but not after a crash', () => {
+    const s = session();
+    s.begin(options('cold'));
+    expect(s.asksBeforeRestart).toBe(true);
+    wreck(s);
+    expect(s.sim.aircraft.crashed).not.toBeNull();
+    expect(s.asksBeforeRestart).toBe(false);
+    s.restart();
+    expect(s.asksBeforeRestart).toBe(true);
+  });
+
   it('a new aircraft does not show the attitude of the last one on its dead gyros', () => {
     const s = session();
     const read = (i: Instruments) => {

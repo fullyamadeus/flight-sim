@@ -83,6 +83,11 @@ export class FlightSession {
     this.begin(this.options);
   }
 
+  /** The restart key asks first, so that a slip does not end a long flight. After a crash there is nothing to lose. */
+  get asksBeforeRestart(): boolean {
+    return this.flying && !this.sim.aircraft.crashed;
+  }
+
   /** Back to the main menu: nothing of this flight stays. */
   leave(): void {
     this.reset({ ...DEFAULT_OPTIONS, start: 'cold' });

@@ -68,6 +68,8 @@ export class FlightView {
   onPauseMenu: () => void = () => {};
   /** H. */
   onControls: () => void = () => {};
+  /** The restart key in a flight that still goes on. */
+  onRestart: () => void = () => {};
   /** A menu covers the flight: it stands still, and the mouse belongs to the menu. */
   menuOpen: () => boolean = () => false;
   readonly ui: CockpitUI;
@@ -175,7 +177,8 @@ export class FlightView {
         session.paused = !session.paused;
         break;
       case 'reset':
-        this.restart();
+        if (this.parts.session.asksBeforeRestart) this.onRestart();
+        else this.restart();
         break;
       case 'help':
         this.onControls();

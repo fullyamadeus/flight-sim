@@ -41,7 +41,7 @@ import { MISSION, TRIALS, loadOptions, menuRails, optionsFromAddress, saveOption
 const DEBUG_NAMES = import.meta.env.DEV || import.meta.env.MODE === 'measure';
 
 type MainPage = 'main' | 'modes' | 'sandbox' | 'missions' | 'settings' | 'aircraft' | 'file' | 'weapon' | 'credits' | 'controls' | 'loading';
-type PausePage = 'pause' | 'settings' | 'controls' | 'confirm';
+type PausePage = 'pause' | 'settings' | 'controls' | 'confirm' | 'restart';
 
 /** Set before the page reloads for another graphics preset: open Settings again. */
 const RETURN_KEY = 'mig29.returnToSettings';
@@ -101,6 +101,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     view.menuOpen = () => pause.open;
     view.onPauseMenu = () => openPause('pause');
     view.onControls = () => openPause('controls');
+    view.onRestart = () => openPause('restart');
     flight = view;
     if (DEBUG_NAMES) Object.assign(window, { cockpit, intruder, missiles, burst, hud: view.hud, flightView: view });
     return view;
@@ -276,11 +277,7 @@ export async function runGame(parent: HTMLElement): Promise<void> {
         el: list(
           element('h2', '', 'Paused'),
           button('Resume', () => resume()),
-          button('Restart', () => {
-            session.restart();
-            flight!.restarted();
-            resume();
-          }, { hint: 'The same start again' }),
+          button('Restart', () => restart(), { hint: 'The same start again' }),
           button('Settings', () => pause.go('settings')),
           button('Main menu', () => pause.go('confirm')),
         ),
@@ -295,6 +292,14 @@ export async function runGame(parent: HTMLElement): Promise<void> {
           button('Cancel', () => pause.back()),
         ),
       },
+      restart: {
+        title: 'Restart',
+        el: list(
+          element('p', '', 'Restart from the beginning? This flight will be lost.'),
+          button('Keep flying', () => resume()),
+          button('Restart', () => restart()),
+        ),
+      },
     },
     () => resume(),
   );
@@ -306,6 +311,12 @@ export async function runGame(parent: HTMLElement): Promise<void> {
     session.keyboard.releaseAll();
     pause.show(page);
     flight!.freeCursor();
+  }
+
+  function restart(): void {
+    session.restart();
+    flight!.restarted();
+    resume();
   }
 
   function resume(): void {

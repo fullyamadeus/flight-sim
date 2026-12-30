@@ -50,7 +50,7 @@ ${row('I', 'Info overlay: status, controls and text warnings')}
 <tr><th colspan="2">Simulator</th></tr>
 ${row('C', 'Cockpit / chase camera')}
 ${row('P', 'Pause')}
-${row('Backspace', 'Reset to the last start')}
+${row('Backspace', 'Restart from the last start; asks first, except after a crash')}
 ${row('H', 'This screen')}
 ${row('Esc', 'Pause menu: resume, restart, settings, main menu. In the menus: one step back')}
 <tr><th colspan="2">Main menu</th></tr>
