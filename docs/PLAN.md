@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a is next; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a built, not yet played by the user; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1553,7 +1553,7 @@ Three steps (user's decision, 2026-12-29), each with its own branch, play check 
 
 | Step | Content | Branch | State |
 |---|---|---|---|
-| M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Not started |
+| M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Built 2026-12-30, not yet played by the user |
 | M6.4b | Voices of all new lines | `m6.4b` | Not started |
 | M6.4c | Failures and debrief | `m6.4c` | Not started |
 
@@ -1627,10 +1627,35 @@ Time at the target
 - The script needs about 6 minutes from contact to hit without a mistake. Aim: at least 8 minutes from contact to the border, for every seed.
 - So the two must meet earlier: a longer way in before the border for the target, a later start of its clock, or another route. To be measured in M6.4a.
 
-**M6.4a ☐: course of the mission**
+**M6.4a ◐: course of the mission**
 - Mission button on the Missions screen, above the trials. The trials stay there for testing until M6.5 (user's decision, 2026-12-29).
 - Stages as a tested state machine, data in `data/missions/`, all lines as subtitles, checklist phase for the intercept, time at the target.
 - Tests: the scripted pilot flies the whole mission; every stage waits for its condition; at least 8 minutes at the target.
+
+As built (2026-12-30)
+- `src/intercept/Mission.ts`: the stages as a state machine that only reads the flight. Its values and the start options of the button are in
+  `data/missions/night-intercept.json`, all ESTIMATED. `session.mission` is null in the Sandbox and in the trials. Address: `?mission`.
+- The player's four reports are rows 5 to 8 of the radio menu, from the contact to the warning burst. Only the one that is due can be chosen.
+- An order that is not followed is said again three times. "Signal", "warning burst" and "destroy" wait until the target is in East German airspace.
+- Rocking the wings: three swings of 15° or more to alternating sides within 12 s, within 1 km of the target.
+- For the warning burst the cues lead 120 m out to the right of the target, so that a burst straight ahead passes it.
+- Checklist: phase "Intercept" between take-off and landing (`data/procedures/mig29a-intercept.json`), only in the mission.
+- The 16 new lines are marked `unvoiced` in `phrases.json` and stay on the screen for the time it takes to read them. They are shown even with subtitles off, until M6.4b.
+- `mission.remarks` notes radar, burst or launch without an order, and a burst that had the target in the line of fire. Only the radar brings a line now (X1); M6.4c judges the rest.
+
+Time at the target
+- The target has a longer way in: 390 s more over the open Baltic, from the east-north-east, before the old route begins. The trials keep the old route.
+- Scripted pilot from the runway, storm, seeds 1 to 40: contact 11:56 to 13:41 after lift-off, then 8:16 to 10:21 until the target leaves. All 40 hit it, about 4:30 after the contact.
+- A straight extension of the first leg led through Polish airspace with some seeds, and the guidance took that for East Germany. Both corrected.
+
+Results
+- 609 automated tests and the build pass. After the hit the scripted pilot also lands by talk-down in the storm (one seed).
+- Seen in headless Chrome with a software renderer: button, alert in the dark cockpit, first report, checklist (`tools/intercept/mission.py`). Nothing new is drawn in the scene; fps not measured.
+
+Known limits
+- No scripted pilot flies from the cold start through taxi to take-off, or from the landing to the stand: these parts are tested separately or only as a state.
+- A hit without an order, or both missiles gone, has no line of its own yet: M6.4c. After two misses the mission waits until the target has left.
+- A player who follows the cues late has less than 8 minutes.
 
 **M6.4b ☐: voices**
 - All new lines with the tools of M5 (`tools/radio/`). B4 is the first English line: try the Russian voice on English text written in Cyrillic, and let the user judge it by ear.
@@ -1935,3 +1960,5 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-29 — M6.3e built on branch `m6.3e`: warning burst of the cannon, count of rounds, flash, tracer lights, rattle, line-of-fire check. 578 tests and the build
   pass. Checked in headless Chrome with a software renderer. Not yet played by the user.
 - 2026-12-30 — M6.3e played and accepted by the user, merged into `main`. 30 fps on High. M6.3 is complete; M6.4a is next, on branch `m6.4a`.
+- 2026-12-30 — M6.4a built on branch `m6.4a`: mission button, stages, orders as subtitles, reports on the radio menu, checklist phase, longer way in for the target.
+  609 tests and the build pass. Checked in headless Chrome with a software renderer. Not yet played by the user.
