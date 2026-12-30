@@ -1,0 +1,19 @@
+{
+  "_about": "Checklist phase of the night intercept (M6.4), between take-off and landing. The steps follow the stages of src/intercept/Mission.ts; a mission that ends early ticks off what is left of them. All ESTIMATED; the Russian text is our own wording, not checked by a Russian speaker.",
+  "phase": { "id": "intercept", "ru": "Перехват", "en": "Intercept" },
+  "steps": [
+    { "id": "icArm", "phase": "intercept", "ref": "ESTIMATED", "control": "weapon", "ru": "СУВ и ОРУЖИЕ — ВКЛ; РЛС прогревается, излучение НЕ включать", "en": "ACS and WEAPON ON; the radar warms up. Do NOT transmit", "do": [{ "set": ["acs", 1] }, { "set": ["weapon", 1] }], "done": [["sw.acs", "==", 1], ["sw.weapon", "==", 1]] },
+    { "id": "icClimb", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "По командам на ИЛС: курс, высота, скорость. Радиомолчание", "en": "Follow the cues on the HUD: heading, altitude, speed. Radio silence", "do": [], "done": [["mission.past.climb", "==", true]] },
+    { "id": "icLook", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "Сблизиться до 300 м, осмотреть цель 10 с", "en": "Close in to 300 m and look at the target for 10 s", "do": [], "done": [["mission.did.seen", "==", true]] },
+    { "id": "icIdentified", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "Доложить: цель опознал (радио: \\)", "en": "Report the target identified (radio menu: \\)", "do": [{ "tower": "identified" }], "done": [["mission.past.identify", "==", true]] },
+    { "id": "icRock", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "Рядом с целью покачать крыльями: влево, вправо, влево", "en": "Beside it, rock the wings: left, right, left", "do": [], "done": [["mission.did.rocked", "==", true]] },
+    { "id": "icCall", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "Вызвать цель на 121,5 (радио: \\)", "en": "Call it on 121.5 (radio menu: \\)", "do": [{ "tower": "call" }], "done": [["mission.did.called", "==", true]] },
+    { "id": "icSilence", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "Ждать ответа 30 с", "en": "Wait 30 s for an answer", "do": [], "done": [["mission.past.signal", "==", true]] },
+    { "id": "icSilent", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "Доложить: цель не отвечает (радио: \\)", "en": "Report no answer (radio menu: \\)", "do": [{ "tower": "silent" }], "done": [["mission.past.answer", "==", true]] },
+    { "id": "icBurst", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "По команде: отойти вправо от цели, очередь мимо неё (')", "en": "On the order: move out to its right, fire a burst past it (')", "do": [], "done": [["mission.did.burst", "==", true]] },
+    { "id": "icBurstReport", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "Доложить: очередь выполнил (радио: \\)", "en": "Report the burst (radio menu: \\)", "do": [{ "tower": "burst" }], "done": [["mission.past.warning", "==", true]] },
+    { "id": "icBack", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "Отойти на 3 км по командам на ИЛС", "en": "Fall back to 3 km with the cues", "do": [], "done": [["mission.past.fallBack", "==", true]] },
+    { "id": "icLock", "phase": "intercept", "ref": "ESTIMATED", "control": "radarMode", "ru": "По команде: излучение ВКЛ (`), захват (Tab)", "en": "On the order: radar on (`), lock (Tab)", "do": [], "done": [["mission.past.lock", "==", true]] },
+    { "id": "icFire", "phase": "intercept", "ref": "ESTIMATED", "control": null, "ru": "По команде: ПР горит — пуск (Enter), держать захват до попадания", "en": "On the order: with ПР lit, fire (Enter); hold the lock until it hits", "do": [], "done": [["mission.past.hit", "==", true]] }
+  ]
+}

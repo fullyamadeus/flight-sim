@@ -1,5 +1,6 @@
 /** Flies an intercept with nothing but the cues on the HUD and the instruments, by pressing keys. */
 import { Intercept, type InterceptStart } from '../../src/intercept/Intercept';
+import type { Approach } from '../../src/intercept/Intruder';
 import { RadioLink } from '../../src/radio/RadioLink';
 import type { Weather } from '../../src/data/weather';
 import type { Simulation } from '../../src/sim/Simulation';
@@ -25,10 +26,10 @@ export class CuePilot extends KeyboardPilot {
   private wanted: { heading: number; ias: number; turn: number };
 
   /** `idle_s`: this long after take-off he only climbs straight ahead, whatever the cues say. */
-  constructor(sim: Simulation, weather: Weather, start: InterceptStart, seed: number, private readonly idle_s = 0) {
+  constructor(sim: Simulation, weather: Weather, start: InterceptStart, seed: number, private readonly idle_s = 0, approach: Approach | null = null) {
     super(sim);
     this.radio = new RadioLink(sim, weather);
-    this.intercept = new Intercept(sim, start, seed);
+    this.intercept = new Intercept(sim, start, seed, approach);
     this.wanted = { heading: sim.aircraft.heading() / DEG, ias: 700, turn: 0 };
     this.height = 3000;
     if (!sim.aircraft.weightOnWheels) this.phase = 'talkdown';

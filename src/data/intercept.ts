@@ -8,7 +8,7 @@ export interface InterceptData {
   hit: { roll_dps: number; rollBuild_s: number; liftGone_s: number; terminal_mps: number };
   guidance: {
     every_s: number; takeOver_s: number; cruiseMach: number; cruiseIas_kmh: number; planSpeed_mps: number; turnBank_deg: number; behind_m: number; below_m: number;
-    station: { behind_m: number; fire_m: number; right_m: number; below_m: number; from_m: number };
+    station: { behind_m: number; fire_m: number; right_m: number; aside_m: number; below_m: number; from_m: number };
     closing: { max_mps: number; back_mps: number; decel_mps2: number; lookAhead_m: number; maxAngle_deg: number };
     drift_s: number;
     remind: { after_s: number; again_s: number; heading_deg: number; altitude_m: number; speedShare: number };

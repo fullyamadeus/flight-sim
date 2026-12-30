@@ -4,12 +4,14 @@ import { FixedStepLoop } from '../core/FixedStepLoop';
 import { ControlClicker } from '../input/ControlClicker';
 import { Keyboard } from '../input/Keyboard';
 import { PilotInput, neutralFrame } from '../input/PilotInput';
-import { CHECKLIST, Checklist, NIGHT_CHECKLIST, NIGHT_SWITCHES, type ProbeRoot } from '../sim/Checklist';
+import { CHECKLIST, Checklist, MISSION_CHECKLIST, NIGHT_CHECKLIST, NIGHT_SWITCHES, type ProbeRoot } from '../sim/Checklist';
 import { TIMES } from '../data/timeOfDay';
 import { isGloomy } from '../data/weather';
 import type { Simulation, StartKind } from '../sim/Simulation';
 import { Sound } from '../sim/Sound';
 import { Intercept } from '../intercept/Intercept';
+import { Mission } from '../intercept/Mission';
+import { NIGHT_INTERCEPT } from '../data/mission';
 import { RadioLink } from '../radio/RadioLink';
 import { R27R } from '../data/weapon';
 import { WeaponSystem, type WeaponTone } from '../weapons/WeaponSystem';
@@ -40,6 +42,8 @@ export class FlightSession {
   radio!: RadioLink;
   /** The target and the command post; null in the Sandbox. */
   intercept: Intercept | null = null;
+  /** The script of the night intercept; null in every other flight. */
+  mission: Mission | null = null;
   /** Radar and missiles; null in a flight without weapons. */
   weapons: WeaponSystem | null = null;
   options: FlightOptions = { ...DEFAULT_OPTIONS };
@@ -97,6 +101,7 @@ export class FlightSession {
     this.sim.step(dt, this.frame);
     this.intercept?.step(dt, this.radio);
     if (this.intercept && this.intercept.heard !== null) this.onBlast(this.intercept.heard);
+    this.mission?.step(dt, this.radio);
     this.radio.step(dt);
     for (const s of this.sound.step(dt, this.sim)) this.onShot(s);
   }
@@ -106,14 +111,17 @@ export class FlightSession {
     if (!w) return;
     const target = i && i.phase !== 'waiting' && !i.destroyed ? i.intruder : null;
     for (const t of w.step(dt, this.frame, target, !!i?.cues(this.radio))) this.onTone(t);
-    if (i) i.guidance.firing = w.radar.transmitting;
+    if (i) {
+      i.guidance.firing = this.mission ? this.mission.firing : w.radar.transmitting;
+      i.guidance.aside = !!this.mission?.aside;
+    }
     if (w.cannon.firing !== this.firing) this.onCannon((this.firing = w.cannon.firing));
   }
 
   /** What the checklist reads. */
   root(): ProbeRoot {
     const { aircraft } = this.sim;
-    return { sw: aircraft.sys.sw.pos, sys: aircraft.sys, ac: aircraft, sim: this.sim, gc: this.radio.gc };
+    return { sw: aircraft.sys.sw.pos, sys: aircraft.sys, ac: aircraft, sim: this.sim, gc: this.radio.gc, mission: this.mission };
   }
 
   /** `dark`: dusk, night, rain or storm; the lights are set as a pilot would have them, and the checklist asks for them. */
@@ -124,13 +132,15 @@ export class FlightSession {
     this.weapons = weapons === 'none' ? null : new WeaponSystem(this.sim, R27R, !intercept);
     this.sim.start(kind, weather, seed, this.weapons?.stores());
     if (kind !== 'cold') this.weapons?.setReady(!!radarOn);
-    this.intercept = intercept ? new Intercept(this.sim, intercept, seed) : null;
+    this.intercept = intercept ? new Intercept(this.sim, intercept, seed, options.mission ? NIGHT_INTERCEPT.approach : null) : null;
     if (this.weapons) { this.weapons.onHit = () => this.intercept?.destroy(); this.weapons.onLaunch = () => this.onLaunch(); this.weapons.onThud = (d) => this.onBlast(d); }
     if (dark) Object.assign(this.sim.aircraft.sys.sw.pos, NIGHT_SWITCHES[kind]);
     this.radio = new RadioLink(this.sim, weather);
+    this.mission = options.mission && this.intercept && this.weapons ? new Mission(this.sim, this.intercept, this.weapons, NIGHT_INTERCEPT) : null;
+    this.radio.desk = this.mission;
     this.sound.reset(this.sim);
     this.sim.aircraft.sys.sw.onMove = (id, back) => this.onMove(id, back);
-    this.checklist.reset(dark ? NIGHT_CHECKLIST : CHECKLIST);
+    this.checklist.reset(this.mission ? MISSION_CHECKLIST : dark ? NIGHT_CHECKLIST : CHECKLIST);
     const at = CHECKLIST_START[kind];
     if (at === 'takeoff' || at === 'landing') this.checklist.jumpTo(at);
     else if (at) this.checklist.jumpToStep(at);

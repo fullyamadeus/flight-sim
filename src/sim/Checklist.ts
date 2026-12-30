@@ -1,5 +1,7 @@
 import raw from '../../data/procedures/mig29a-checklist.json';
 import night from '../../data/procedures/mig29a-night.json';
+import type { TowerRequest, ReportId } from '../radio/GroundControl';
+import intercept from '../../data/procedures/mig29a-intercept.json';
 import type { Bilingual } from '../data/cockpit';
 
 export type Condition = [string, string, unknown];
@@ -9,7 +11,7 @@ export type StepAction =
   | { press: string }
   | { hold: [string, number] }
   | { crew: 'powerOn' | 'powerOff' | 'chocksIn' | 'chocksOut' }
-  | { tower: 'check' | 'start' | 'taxi' | 'takeoff' | 'land' }
+  | { tower: TowerRequest | ReportId }
   | { wait: number }
   | { lever: [number, number] }
   | { brake: number }
@@ -43,6 +45,13 @@ export const NIGHT_CHECKLIST: ChecklistData = (() => {
   return { ...CHECKLIST, steps };
 })();
 
+/** For the mission: the night list with the phase of the intercept between take-off and landing. */
+export const MISSION_CHECKLIST: ChecklistData = (() => {
+  const { phases, steps } = NIGHT_CHECKLIST, { phase, steps: own } = intercept as unknown as { phase: ChecklistData['phases'][number]; steps: StepDef[] };
+  const p = phases.findIndex((x) => x.id === 'landing'), s = steps.findIndex((x) => x.phase === 'landing');
+  return { phases: [...phases.slice(0, p), phase, ...phases.slice(p)], steps: [...steps.slice(0, s), ...own, ...steps.slice(s)] };
+})();
+
 /** Switch positions at dusk and night, by kind of start. A cold start has none: everything is off. */
 export const NIGHT_SWITCHES: Partial<Record<string, Record<string, number>>> = night.starts;
 
@@ -54,6 +63,8 @@ export interface ProbeRoot {
   sim: object;
   /** Ground control: what has been said (`gc.did`). */
   gc: object;
+  /** The mission, if this flight is one. */
+  mission?: object | null;
 }
 
 /** Reads a dotted path ("sys.elec.dcVolts", "ac.engines.0.rpm"); getters work. */

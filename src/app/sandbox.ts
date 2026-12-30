@@ -19,8 +19,10 @@ export interface FlightOptions {
   intercept?: InterceptStart;
   /** Trial flight: the radar is on the air from the start. */
   radarOn?: boolean;
+  /** The night intercept with its script; needs a target and missiles. */
+  mission?: boolean;
 }
-export type OptionGroup = Exclude<keyof FlightOptions, 'intercept' | 'radarOn'>;
+export type OptionGroup = Exclude<keyof FlightOptions, 'intercept' | 'radarOn' | 'mission'>;
 
 /** How the target of this flight begins; null without one, as always in the Sandbox. */
 export const targetOf = (o: FlightOptions): InterceptStart | null => o.intercept ?? null;
@@ -75,9 +77,10 @@ export function saveOptions(o: FlightOptions, storage: Pick<Storage, 'setItem'>)
   }
 }
 
-/** `?start=runway` opens a flight directly, `&time=night` at that time of day, `&weather=rain` in that weather, `&weapons=r27r` with missiles, `&intercept=full` or `near` with a target, for checks in the browser. Null: open the menu. */
+/** `?mission` opens the mission. `?start=runway` opens a flight directly, `&time=night` at that time of day, `&weather=rain` in that weather, `&weapons=r27r` with missiles, `&intercept=full` or `near` with a target, for checks in the browser. Null: open the menu. */
 export function optionsFromAddress(search: string): FlightOptions | null {
   const asked = new URLSearchParams(search);
+  if (asked.has('mission')) return { ...MISSION.options };
   const start = asked.get('start');
   if (start === null || !isAvailable('start', start)) return null;
   const at = choose(choose({ ...DEFAULT_OPTIONS }, 'start', start), 'time', asked.get('time') ?? '');

@@ -37,6 +37,7 @@
       "behind_m": { "v": 300, "src": "ESTIMATED", "note": "where the cues hold the player for identification" },
       "fire_m": { "v": 3000, "src": "ESTIMATED", "note": "the same once the radar is on the air: the shortest shot is 2 km" },
       "right_m": { "v": 20, "src": "ESTIMATED" },
+      "aside_m": { "v": 120, "src": "ESTIMATED", "note": "to the right as well, but for the warning burst, which passes the target there" },
       "below_m": { "v": 30, "src": "ESTIMATED" },
       "from_m": { "v": 3000, "src": "ESTIMATED", "note": "nearer than this the height cue goes to that of the station" }
     },

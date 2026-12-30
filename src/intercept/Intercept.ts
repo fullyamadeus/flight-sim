@@ -5,7 +5,7 @@ import { atmosphere } from '../sim/atmosphere';
 import type { Simulation } from '../sim/Simulation';
 import { DEG, KMH } from '../sim/units';
 import { Guidance, type Cues, type OwnTrack } from './Guidance';
-import { Intruder } from './Intruder';
+import { Intruder, type Approach } from './Intruder';
 
 /** full: from the ground, the target sets out at the take-off. near: already in the air behind it. */
 export type InterceptStart = 'full' | 'near';
@@ -40,6 +40,8 @@ export class Intercept {
   phase: 'waiting' | 'handover' | 'guiding' | 'over' = 'waiting';
   /** The target has been in East German airspace. */
   entered = false;
+  /** The target is there now. */
+  inside = false;
   /** The target was hit. */
   destroyed = false;
   /** The sound of the hit reaches the player in this step: how far away it was, m. */
@@ -53,8 +55,8 @@ export class Intercept {
   private ordered = 0;
   private readonly neglect = { heading: new Neglect(), altitude: new Neglect(), speed: new Neglect() };
 
-  constructor(private readonly sim: Simulation, start: InterceptStart, seed: number) {
-    this.intruder = new Intruder(seed);
+  constructor(private readonly sim: Simulation, start: InterceptStart, seed: number, approach: Approach | null = null) {
+    this.intruder = new Intruder(seed, approach);
     if (start === 'near') this.beginNear();
   }
 
@@ -127,7 +129,8 @@ export class Intercept {
     if (this.phase === 'over' || (this.look -= dt) > 0) return;
     this.look = LOOK_S;
     const { position: p } = this.intruder;
-    if (this.sim.map.airspace.at(p.x, p.z)?.friendly) { this.entered = true; this.outside = 0; return; }
+    this.inside = this.sim.map.airspace.at(p.x, p.z)?.id === 'GDR'; // Poland is friendly as well
+    if (this.inside) { this.entered = true; this.outside = 0; return; }
     if (!this.entered || (this.outside += LOOK_S) < GONE_S) return;
     this.phase = 'over';
     this.guidance.reset();

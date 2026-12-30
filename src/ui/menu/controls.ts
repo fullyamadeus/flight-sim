@@ -79,6 +79,7 @@ or landing without clearance. The tower needs the <b>RADIO</b> switch; the groun
 <p><b>Request talk-down</b> (in the air, up to 120 km out) brings you down in cloud and at night. The controller watches you on the landing radar and leads you to runway 07 by voice: fly the heading and height
 he gives. On the glide path he says every few seconds how far it is, how many metres you are left or right of the course, and above or below the glide path. Sink at about 4 m/s at 330 km/h and correct from there.
 About 1 km before the runway he stops, and you land by eye. If it does not work he sends you around and starts again. The same row of the menu ends it.</p>
+<p><b>The night intercept:</b> from the contact with the target on, the radio menu also has your reports to the command post Granit. Only the report that is due can be chosen. The checklist page “Intercept” leads through the stages.</p>
 <h2>Finding the way home</h2>
 <p>The large compass instrument left of the stick (HSI) knows the way to the Damgarten beacon beside the runway. No tuning is needed.</p>
 <ol>

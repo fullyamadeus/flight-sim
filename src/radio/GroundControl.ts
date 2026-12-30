@@ -8,7 +8,9 @@ import { TALKDOWN, TalkDown, type RadarFix } from './TalkDown';
 
 export type ForeignZone = Exclude<ZoneId, 'GDR'>;
 export type TowerRequest = 'check' | 'start' | 'taxi' | 'takeoff' | 'land' | 'par' | 'again';
-export type RequestId = CrewAction | TowerRequest;
+/** The player's reports to the command post in the mission. */
+export type ReportId = 'identified' | 'call' | 'silent' | 'burst';
+export type RequestId = CrewAction | TowerRequest | ReportId;
 
 /** What the controller can know. Filled from the simulation in each fixed step (RadioLink). */
 export interface RadioState {
@@ -39,7 +41,7 @@ export interface RadioState {
 
 export interface MenuItem {
   id: RequestId;
-  group: 'ground' | 'tower';
+  group: 'ground' | 'tower' | 'command';
   ru: string;
   en: string;
   enabled: boolean;

@@ -58,6 +58,8 @@ export class Guidance {
   cues: Cues | null = null;
   /** The radar is on the air: hold the distance of the shot, not that of the identification. */
   firing = false;
+  /** Hold a place out to the side, for a burst that passes the target. */
+  aside = false;
   private drift: number | null = null;
   private wait = 0;
   /** The turn onto the target's course is being flown, and the side it goes to. */
@@ -70,7 +72,7 @@ export class Guidance {
     this.phase = 'lead';
     this.cues = this.drift = null;
     this.wait = this.side = 0;
-    this.turning = this.firing = false;
+    this.turning = this.firing = this.aside = false;
     this.shown = null;
   }
 
@@ -100,7 +102,7 @@ export class Guidance {
       this.side = 0;
       this.turning = false;
       this.shown = null;
-      want = course / DEG - clamp(Math.atan((right - S.right_m) / C.lookAhead_m) / DEG, -C.maxAngle_deg, C.maxAngle_deg);
+      want = course / DEG - clamp(Math.atan((right - (this.aside ? S.aside_m : S.right_m)) / C.lookAhead_m) / DEG, -C.maxAngle_deg, C.maxAngle_deg);
       const to = behind - (this.firing ? S.fire_m : S.behind_m);
       // The same speed over the ground as the target, and a little more; the wind is the difference between ground and air.
       tas = own.tas - speed + vt + Math.sign(to) * Math.min(to > 0 ? C.max_mps : this.firing ? C.back_mps : 12, Math.sqrt(2 * C.decel_mps2 * Math.abs(to)));

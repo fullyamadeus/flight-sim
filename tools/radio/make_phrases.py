@@ -137,6 +137,28 @@ cmd("c.heading","521-й, курс! Выполняйте команду наве�
 cmd("c.altitude","521-й, высота! Выполняйте команду наведения.","521, altitude! Follow the guidance.",maxAge=10)
 cmd("c.speed","521-й, скорость! Выполняйте команду наведения.","521, speed! Follow the guidance.",maxAge=10)
 cmd("c.gone","521-й, цель покинула наше воздушное пространство. Перехват прекратить, возвращайтесь на аэродром.","521, the target has left our airspace. Break off the intercept, return to the airfield.",prio=2,maxAge=30)
+# the mission (M6.4): the script is in docs/PLAN.md. No clips until M6.4b ("unvoiced"): subtitles only
+first=len(P)
+gc("g.alert","521-й, я Янтарь. Тревога! Неопознанный самолёт над Балтикой, идёт к границе ГДР. Запуск и вылет немедленно.","521, this is Yantar. Alert! Unidentified aircraft over the Baltic, heading for the East German border. Start and take off at once.",I,maxAge=30)
+cmd("c.identify","521-й, цель перед вами. Сблизиться и опознать.","521, target ahead of you. Close in and identify.")
+pil("p.int.identified","Гранит, цель опознал: SR-71, американский. Правый двигатель не работает.","Granit, target identified: SR-71, American. Right engine dead.")
+cmd("c.signal","521-й, подать сигнал «следуй за мной». Вызвать на аварийной частоте.","521, signal \"follow me\". Call it on the emergency frequency.")
+# spoken in English with a Russian accent; the Russian text is for the subtitle
+a("p.int.call","pilot","radio","Американский самолёт, вы в воздушном пространстве ГДР. Следуйте за мной и совершите посадку.","American aircraft, you are in East German airspace. Follow me and land.","American aircraft, you are in East German airspace. Follow me and land.")
+pil("p.int.silent","Гранит, цель не отвечает, на сигналы не реагирует.","Granit, target does not answer, no reaction to signals.")
+cmd("c.warn","521-й, предупредительная очередь. По цели не стрелять.","521, warning burst. Do not fire at the target.")
+pil("p.int.burst","Гранит, очередь выполнил. Цель курс не меняет.","Granit, burst fired. Target holds its course.")
+cmd("c.back","521-й, отойти на три километра. Ждать команды.","521, fall back to three kilometres. Wait for orders.")
+cmd("c.lock","521-й, включить излучение. Захват цели.","521, radar on. Lock the target.")
+pil("p.int.lock","Захват есть.","Locked.",maxAge=8)
+cmd("c.fire","521-й, цель уничтожить!","521, destroy the target!")
+pil("p.int.destroyed","Пуск произвёл. Цель уничтожена.","Missile launched. Target destroyed.")
+cmd("c.again","521-й, промах. Повторить пуск.","521, missed. Fire again.")
+cmd("c.home","521-й, задание выполнено. Возвращайтесь на аэродром.","521, mission accomplished. Return to the airfield.",maxAge=30)
+cmd("c.radarOff","521-й, выключить излучение! Команды не было.","521, radar off! You had no order.",maxAge=8)
+for p in P[first:]:
+    p["unvoiced"]=True
+    if "say" in p:p["say"]=p["say"].replace("SR-71","эс-эр семьдесят один")
 # cockpit voice warnings: the texts of the cockpit data, so that the unit says what it shows
 C=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","aircraft","mig29a-cockpit.json"),encoding="utf-8"))
 for x,t in [(q["id"],q["voice"]) for q in C["warnings"] if "voice" in q]+[(k,C["voice"][k]) for k in("seeAekran","test")]:

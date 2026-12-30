@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import type { Spoken } from './RadioChannel';
-import { GroundControl, type ForeignZone, type RadioState, type RequestId, type TowerRequest } from './GroundControl';
+import { GroundControl, type ForeignZone, type MenuItem, type RadioState, type ReportId, type RequestId, type TowerRequest } from './GroundControl';
 import type { CrewAction } from '../sim/GroundCrew';
 import type { Simulation } from '../sim/Simulation';
 import type { Weather } from '../data/weather';
@@ -17,6 +17,7 @@ const FINAL = { heading_deg: 30, aside_m: 1_500 };
 /** Slower than this nobody is told that a border is ahead, m/s. */
 const SLOW = 50;
 
+const REPORTS: readonly string[] = ['identified', 'call', 'silent', 'burst'];
 const CREW_ACTIONS: readonly string[] = ['powerOn', 'powerOff', 'chocksIn', 'chocksOut'];
 const foreign = (z: Zone | null): ForeignZone | null => (z && !z.friendly ? (z.id as ForeignZone) : null);
 
@@ -27,6 +28,8 @@ const foreign = (z: Zone | null): ForeignZone | null => (z && !z.friendly ? (z.i
  */
 export class RadioLink {
   readonly gc: GroundControl;
+  /** Who takes the player's reports to the command post: the mission, if there is one. */
+  desk: { menu(powered: boolean): MenuItem[]; report(id: ReportId, radio: RadioLink): boolean } | null = null;
   private heardCrew: object | null;
   private heardVoice: number;
   private ahead: ForeignZone | null = null;
@@ -49,6 +52,11 @@ export class RadioLink {
     return this.gc.channel.current;
   }
 
+  /** The rows of the radio menu. Those of the command post come last, so that the others keep their numbers. */
+  menu(): MenuItem[] {
+    return [...this.gc.menu(), ...(this.desk?.menu(this.powered) ?? [])];
+  }
+
   step(dt: number): void {
     const { crew, aircraft } = this.sim;
     if (crew.message !== this.heardCrew) {
@@ -66,6 +74,7 @@ export class RadioLink {
   /** A row of the radio menu, or the scripted pilot. Returns false if nothing was asked or the crew refuse. */
   request(id: RequestId): boolean {
     if (this.gc.asking) return false;
+    if (REPORTS.includes(id)) return this.desk?.report(id as ReportId, this) ?? false;
     if (!CREW_ACTIONS.includes(id)) {
       if (!this.powered) return false;
       this.gc.requestTower(id as TowerRequest);

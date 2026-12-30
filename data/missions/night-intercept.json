@@ -1,6 +1,38 @@
 {
-  "_about": "M6.4: the night intercept, script in docs/PLAN.md. The mission button starts exactly these options: no choice of start, time or weather.",
+  "_about": "M6.4: the night intercept. The script with its lines is in docs/PLAN.md. The mission button starts exactly these options: no choice of start, time or weather. Every number is {v, src[, note]}.",
+  "sources": {},
   "label": "The night intercept",
   "hint": "Autumn 1989. Night, storm, cold start. From the alert to shutdown, 25 minutes or more",
-  "options": { "start": "cold", "time": "night", "weather": "storm", "weapons": "r27r", "intercept": "full" }
+  "options": { "start": "cold", "time": "night", "weather": "storm", "weapons": "r27r", "intercept": "full", "mission": true },
+  "approach": {
+    "_note": "The way in of the target before the route of intercept.json begins: the player then meets it early enough for the whole script.",
+    "time_s": { "v": 390, "src": "ESTIMATED", "note": "measured with the scripted pilot, see docs/PLAN.md" },
+    "course_deg": { "v": 262, "src": "ESTIMATED", "note": "clear of Polish airspace in the south and Danish airspace round Bornholm" }
+  },
+  "contact_m": { "v": 1000, "src": "ESTIMATED", "note": "the player is behind the target and nearer than this" },
+  "identify": {
+    "within_m": { "v": 500, "src": "ESTIMATED" },
+    "look_s": { "v": 10, "src": "ESTIMATED", "note": "without a break" }
+  },
+  "signal": {
+    "bank_deg": { "v": 15, "src": "ESTIMATED", "note": "one swing of the wings goes at least so far to one side" },
+    "swings": { "v": 3, "src": "ESTIMATED", "note": "to alternating sides" },
+    "swings_s": { "v": 12, "src": "ESTIMATED", "note": "all of them within this time" },
+    "within_m": { "v": 1000, "src": "ESTIMATED" },
+    "silence_s": { "v": 30, "src": "ESTIMATED", "note": "waiting for an answer" }
+  },
+  "fallBack_m": { "v": 2300, "src": "ESTIMATED", "note": "far enough for the lock and a permitted launch" },
+  "repeat": {
+    "_note": "An order that is not followed is said again after so many seconds, a few times.",
+    "times": { "v": 3, "src": "ESTIMATED" },
+    "after_s": {
+      "identify": { "v": 100, "src": "ESTIMATED", "note": "closing in from 1,000 m takes about a minute" },
+      "signal": { "v": 60, "src": "ESTIMATED" },
+      "warning": { "v": 60, "src": "ESTIMATED" },
+      "fallBack": { "v": 150, "src": "ESTIMATED", "note": "falling back takes about two minutes" },
+      "lock": { "v": 40, "src": "ESTIMATED" },
+      "fire": { "v": 30, "src": "ESTIMATED" }
+    },
+    "radarOff_s": { "v": 15, "src": "ESTIMATED" }
+  }
 }

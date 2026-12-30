@@ -15,12 +15,19 @@ export interface Phrase {
   en: string;
   /** Part of a talk-down: true only now. The lines of one call share a subtitle, and nothing of it is ever repeated. */
   live?: boolean;
+  /** Not recorded yet: a subtitle only. */
+  unvoiced?: boolean;
 }
 export interface Clip { file: string; seconds: number }
 
 export const SPEAKERS = phraseData.speakers as Record<Speaker, { ru: string; en: string }>;
 export const PHRASES = new Map((phraseData.phrases as Phrase[]).map((p) => [p.id, p]));
 export const CLIPS = (clipData as { clips: Record<string, Clip[]> }).clips;
+
+/** The recordings of a line. One without any still takes its time, long enough to read the subtitle; ESTIMATED. */
+export function clipsOf(p: Phrase): readonly Clip[] {
+  return CLIPS[p.id] ?? [{ file: '', seconds: Math.max(1.5, 0.8 + p.en.length * 0.055) }];
+}
 
 export function phrase(id: string): Phrase {
   const p = PHRASES.get(id);

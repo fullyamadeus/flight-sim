@@ -179,14 +179,14 @@ export class CockpitUI {
 
   /** The radio menu. The row that the checklist asks for is marked while highlighting is on. */
   private renderRadio(radio: RadioLink): void {
-    const items = radio.gc.menu();
+    const items = radio.menu();
     const wish = this.highlight ? this.list.current?.do.map((a) => ('crew' in a ? a.crew : 'tower' in a ? a.tower : null)).find(Boolean) : null;
     const key = `${this.lang}|${wish}|${items.map((i) => i.id + (i.enabled ? 1 : 0)).join()}`;
     if (key === this.radioKey) return;
     this.radioKey = key;
     this.rows = items;
     const ru = this.lang === 'ru';
-    const titles = { ground: ru ? 'Наземная команда' : 'Ground crew', tower: ru ? 'Руководитель полётов' : 'Tower' };
+    const titles = { ground: ru ? 'Наземная команда' : 'Ground crew', tower: ru ? 'Руководитель полётов' : 'Tower', command: ru ? 'Командный пункт «Гранит»' : 'Command post Granit' };
     let group = '';
     const html = items.map((i, n) => {
       const off = i.group === 'tower' && !radio.powered ? (ru ? ' — РАДИО выключено' : ' — RADIO switch is off') : '';

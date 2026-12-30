@@ -7,6 +7,9 @@ import { DEG, G0, KT } from '../sim/units';
 const { target: T, hit: H } = INTERCEPT;
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
+/** The way in before the route of the data begins. */
+export interface Approach { time_s: number; course_deg: number }
+
 /**
  * The damaged SR-71. It follows a route from the data at constant height and speed, unarmed and without evasion;
  * a seed varies the route. No aerodynamics: it banks and turns like an aircraft, and that is all one sees of it.
@@ -33,13 +36,16 @@ export class Intruder {
   private readonly prev: PoseSnapshot = { position: new Vector3(), orientation: new Quaternion() };
   private readonly euler = new Euler(0, 0, 0, 'YXZ');
 
-  constructor(seed: number) {
+  /** `approach`: a way in before the route begins, flown on this course for so long. */
+  constructor(seed: number, approach: Approach | null = null) {
     const r = new Random(seed ^ 0x5371); // not the numbers that make the gusts
     this.route = T.route_km.map(([x, z], i) => [(x + r.between(-1, 1) * T.routeSpread_km[i]![0]) * 1000, (z + r.between(-1, 1) * T.routeSpread_km[i]![1]) * 1000]);
     const [a, b] = this.route as [[number, number], [number, number]];
     this.position.set(a[0], T.altitude_m + r.between(-1, 1) * T.altitudeSpread_m, a[1]);
     this.heading = Math.atan2(b[0] - a[0], -(b[1] - a[1]));
+    if (approach) { this.heading = wrap(approach.course_deg * DEG); this.next = 0; }
     this.velocity.set(Math.sin(this.heading), 0, -Math.cos(this.heading)).multiplyScalar(this.speed);
+    if (approach) this.position.addScaledVector(this.velocity, -approach.time_s);
     this.pose();
     this.snapshot();
   }
