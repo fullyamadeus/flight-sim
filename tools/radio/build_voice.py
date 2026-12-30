@@ -30,6 +30,10 @@ VOICES = {"pilot": ("dmitri", 0.94, 0.95, 150, 1.0),
 # band in Hz, drive and noise of the talk-down
 LIVE = (220, 3800, 1.7, 0.0045)
 LIVE_SLOWER = 1.055
+# single lines that are slower than the rest of their voice
+SLOWER = {"p.int.call": 1.12, "g.alert": 1.08}
+# lines in English: the Russian recogniser cannot judge them, so listen to them
+ENGLISH = {"p.int.call"}
 
 def band(x, lo, hi, order=3):
     return sosfilt(butter(order, [lo, hi], "band", fs=SR, output="sos"), x)
@@ -98,7 +102,7 @@ def listener(folder):
         s = r.create_stream(); s.accept_waveform(16000, resample_poly(y, 320, 441).astype(np.float32)); r.decode_stream(s)
         return plain(s.result.text)
     def score(y, ru):
-        want = plain(ru.replace("521-й", "пятьсот двадцать первый").replace("07", "ноль семь").replace("ФРГ", "федеративной германии")
+        want = plain(ru.replace("521-й", "пятьсот двадцать первый").replace("SR-71", "эсэр семьдесят один").replace("07", "ноль семь").replace("ФРГ", "федеративной германии")
                      .replace("14", "четырнадцать").replace("20", "двадцать").replace("4 ", "четыре ").replace("5 ", "пять ").replace("8 ", "восемь "))
         return max(difflib.SequenceMatcher(None, want, heard(y, pad)).ratio() for pad in (0, 0.3))
     return score
@@ -128,13 +132,14 @@ def main():
         for k in range(p["takes"]):
             seed = int(hashlib.md5(f"{p['id']}{k}".encode()).hexdigest()[:8], 16)
             best = -1
-            for _ in range((16 if live else 8) if score else 1):
-                t = channel(speak(loaded[name], p.get("say", p["ru"]), p["who"], LIVE_SLOWER if live else 1), p["who"], p["ch"], np.random.default_rng(seed), live)
+            english = p["id"] in ENGLISH
+            for _ in range((16 if live else 8) if score and not english else 1):
+                t = channel(speak(loaded[name], p.get("say", p["ru"]), p["who"], LIVE_SLOWER if live else SLOWER.get(p["id"], 1)), p["who"], p["ch"], np.random.default_rng(seed), live)
                 t *= min(1, 0.89 / np.abs(t).max())
-                q = score(*between(t, p)) if score and live and a.only and p["id"] not in ("g.par.km.9", "g.par.glide") else score(t, p["say"] if "[[" not in p.get("say", "[[") else p["ru"]) if score else 0
+                q = score(*between(t, p)) if score and live and a.only and p["id"] not in ("g.par.km.9", "g.par.glide") else score(t, p["say"] if "[[" not in p.get("say", "[[") else p["ru"]) if score and not english else 0
                 if q > best: best, y = q, t
                 if best > 0.995: break
-            if score and best < 0.93: print(p["id"], round(best, 2))
+            if score and not english and best < 0.93: print(p["id"], round(best, 2))
             f = f"{p['id']}.{k + 1}.mp3"
             sf.write("/tmp/_r.wav" if os.name != "nt" else "_r.wav", y, SR)
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "/tmp/_r.wav" if os.name != "nt" else "_r.wav",

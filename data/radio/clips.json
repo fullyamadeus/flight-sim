@@ -1180,6 +1180,102 @@
     "seconds": 6.44
    }
   ],
+  "g.alert": [
+   {
+    "file": "g.alert.1.mp3",
+    "seconds": 8.82
+   }
+  ],
+  "c.identify": [
+   {
+    "file": "c.identify.1.mp3",
+    "seconds": 4.16
+   }
+  ],
+  "p.int.identified": [
+   {
+    "file": "p.int.identified.1.mp3",
+    "seconds": 5.31
+   }
+  ],
+  "c.signal": [
+   {
+    "file": "c.signal.1.mp3",
+    "seconds": 5.27
+   }
+  ],
+  "p.int.call": [
+   {
+    "file": "p.int.call.1.mp3",
+    "seconds": 5.1
+   }
+  ],
+  "p.int.silent": [
+   {
+    "file": "p.int.silent.1.mp3",
+    "seconds": 2.74
+   }
+  ],
+  "c.warn": [
+   {
+    "file": "c.warn.1.mp3",
+    "seconds": 4.43
+   }
+  ],
+  "p.int.burst": [
+   {
+    "file": "p.int.burst.1.mp3",
+    "seconds": 2.68
+   }
+  ],
+  "c.back": [
+   {
+    "file": "c.back.1.mp3",
+    "seconds": 4.22
+   }
+  ],
+  "c.lock": [
+   {
+    "file": "c.lock.1.mp3",
+    "seconds": 4.07
+   }
+  ],
+  "p.int.lock": [
+   {
+    "file": "p.int.lock.1.mp3",
+    "seconds": 0.86
+   }
+  ],
+  "c.fire": [
+   {
+    "file": "c.fire.1.mp3",
+    "seconds": 2.32
+   }
+  ],
+  "p.int.destroyed": [
+   {
+    "file": "p.int.destroyed.1.mp3",
+    "seconds": 1.81
+   }
+  ],
+  "c.again": [
+   {
+    "file": "c.again.1.mp3",
+    "seconds": 3.46
+   }
+  ],
+  "c.home": [
+   {
+    "file": "c.home.1.mp3",
+    "seconds": 4.6
+   }
+  ],
+  "c.radarOff": [
+   {
+    "file": "c.radarOff.1.mp3",
+    "seconds": 4.19
+   }
+  ],
   "w.hydBoth": [
    {
     "file": "w.hydBoth.1.mp3",

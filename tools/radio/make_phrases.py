@@ -139,12 +139,14 @@ cmd("c.speed","521-й, скорость! Выполняйте команду н�
 cmd("c.gone","521-й, цель покинула наше воздушное пространство. Перехват прекратить, возвращайтесь на аэродром.","521, the target has left our airspace. Break off the intercept, return to the airfield.",prio=2,maxAge=30)
 # the mission (M6.4): the script is in docs/PLAN.md. No clips until M6.4b ("unvoiced"): subtitles only
 first=len(P)
+# sounds that espeak-ng gets wrong in these lines: a stray quote mark, a hard l, "nat" for "nad", a weak last l. The comma keeps "я" and "Янтарь" apart. Kept apart from ST, so that recorded lines keep their text
+ST_MISSION={r"я Янтарь\.":"ja, jantˈɑrʲ.","выполнил":"vˈypʌɭnʲiɭɭ","включить":"fkɭʲutʃʲˈitʲ","выключить":"vˈykɭʲutʃʲitʲ","цель":"tsˈɛɭʲ","Цель":"tsˈɛɭʲ","двигатель":"dvʲˈiɡʌtʲiɭʲ","предупредительная":"prʲiduprʲidʲˈitʲiɭʲnʌja","над":"nʌd"}
 gc("g.alert","521-й, я Янтарь. Тревога! Неопознанный самолёт над Балтикой, идёт к границе ГДР. Запуск и вылет немедленно.","521, this is Yantar. Alert! Unidentified aircraft over the Baltic, heading for the East German border. Start and take off at once.",I,maxAge=30)
 cmd("c.identify","521-й, цель перед вами. Сблизиться и опознать.","521, target ahead of you. Close in and identify.")
 pil("p.int.identified","Гранит, цель опознал: SR-71, американский. Правый двигатель не работает.","Granit, target identified: SR-71, American. Right engine dead.")
 cmd("c.signal","521-й, подать сигнал «следуй за мной». Вызвать на аварийной частоте.","521, signal \"follow me\". Call it on the emergency frequency.")
-# spoken in English with a Russian accent; the Russian text is for the subtitle
-a("p.int.call","pilot","radio","Американский самолёт, вы в воздушном пространстве ГДР. Следуйте за мной и совершите посадку.","American aircraft, you are in East German airspace. Follow me and land.","American aircraft, you are in East German airspace. Follow me and land.")
+# spoken in English with a Russian accent, given as Russian sounds (chosen by the user from four versions); the Russian text is for the subtitle
+a("p.int.call","pilot","radio","Американский самолёт, вы в воздушном пространстве ГДР. Следуйте за мной и совершите посадку.","American aircraft, you are in East German airspace. Follow me and land.","[[ɛmˈɛrʲikɛn ˈɛjrkraft. jˈu ˈar ˈin ˈiist dʒˈɛrmɛn ˈɛjrspɛjs. fˈoɭou mʲˈi. ˈɛnd ɭˈænd.]]")
 pil("p.int.silent","Гранит, цель не отвечает, на сигналы не реагирует.","Granit, target does not answer, no reaction to signals.")
 cmd("c.warn","521-й, предупредительная очередь. По цели не стрелять.","521, warning burst. Do not fire at the target.")
 pil("p.int.burst","Гранит, очередь выполнил. Цель курс не меняет.","Granit, burst fired. Target holds its course.")
@@ -158,7 +160,9 @@ cmd("c.home","521-й, задание выполнено. Возвращайте�
 cmd("c.radarOff","521-й, выключить излучение! Команды не было.","521, radar off! You had no order.",maxAge=8)
 for p in P[first:]:
     p["unvoiced"]=True
-    if "say" in p:p["say"]=p["say"].replace("SR-71","эс-эр семьдесят один")
+    if p["id"]=="p.int.call":continue
+    p["say"]=p["say"].replace("SR-71","эс-эр семьдесят один").replace(" «",", ").replace("»","")
+    for k,v in ST_MISSION.items():p["say"]=re.sub(r"\b"+k+r"(?!\w)","[["+v+"]]",p["say"])
 # cockpit voice warnings: the texts of the cockpit data, so that the unit says what it shows
 C=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","aircraft","mig29a-cockpit.json"),encoding="utf-8"))
 for x,t in [(q["id"],q["voice"]) for q in C["warnings"] if "voice" in q]+[(k,C["voice"][k]) for k in("seeAekran","test")]:
