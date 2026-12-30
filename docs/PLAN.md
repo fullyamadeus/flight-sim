@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a and M6.4b done, accepted by the user and merged; M6.4c is next; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4 (a to c) done, accepted by the user and merged; M6.5 is next |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1547,7 +1547,7 @@ Known limits
 
 Not in M6.3: the orders of the command post, and the penalty for firing without them. Both belong to M6.4.
 
-### M6.4 — The mission ☐
+### M6.4 — The mission ☑
 
 Three steps (user's decision, 2026-12-29), each with its own branch, play check and merge, as in M6.3. All three follow the script below.
 
@@ -1555,7 +1555,7 @@ Three steps (user's decision, 2026-12-29), each with its own branch, play check 
 |---|---|---|---|
 | M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Done, approved by the user and merged on 2026-12-30; the heading fix flown and accepted the same day |
 | M6.4b | Voices of all new lines | `m6.4b` | Done, played and accepted by the user and merged on 2026-12-30 |
-| M6.4c | Failures and debrief | `m6.4c` | Built on 2026-12-30, not yet played |
+| M6.4c | Failures and debrief | `m6.4c` | Done, played and accepted by the user and merged on 2026-12-30 |
 
 **Script of the mission** (settled with the user on 2026-12-29)
 
@@ -1725,7 +1725,7 @@ After the user's play check (2026-12-30)
 - Backspace restarted the mission at once, and the user lost a flight to a slip. It now pauses the flight and asks, with "Keep flying" preselected; a second Backspace does nothing.
   In every flight, Sandbox included. After a crash it restarts at once, as the message there says. Restart in the pause menu does not ask. Test in `tests/session.test.ts`.
 
-**M6.4c ☐: failures and debrief**
+**M6.4c ☑: failures and debrief**
 
 This section is the specification. Branch `m6.4c` from `main`. The user accepted the proposal and the debrief sample on 2026-12-30.
 
@@ -1733,7 +1733,7 @@ Progress (update with every commit; a new chat starts here: `git checkout m6.4c`
 - [x] Five new lines recorded, each recognised word for word
 - [x] The user has heard and accepted them (2026-12-30)
 - [x] Failures, debrief, photographs, tests, measurements
-- [ ] Played and accepted by the user, merged into `main`
+- [x] Played and accepted by the user, merged into `main`
 
 Decided by the user (2026-12-30)
 - Failed in the air: Granit says so and orders him home; the debrief comes after the shutdown at the stand. A flight ended early from the Esc menu goes back to the main menu as now, without a debrief.
@@ -2113,3 +2113,4 @@ Start only after M7, one at a time, each with its own plan.
 - 2026-12-30 — M6.4c specified with the user, with a sample picture of the debrief in `docs/m6.4c-debrief/`. It starts in a new chat.
 - 2026-12-30 — M6.4c built on branch `m6.4c`: six failures, five new lines accepted by the user by ear, debrief with marks and two photographs. 624 tests and the build pass.
   Checked in headless Chrome with a software renderer. Not yet played by the user.
+- 2026-12-30 — M6.4c played and accepted by the user, merged into `main`. No fps figure given. M6.4 is complete; M6.5 (opening and tuning) is next.
