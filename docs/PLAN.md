@@ -34,7 +34,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done
 | M4.5a Time of day and lights | Done; accepted by the user |
 | M4.5b Weather | Done; accepted by the user. M4.5 and M4 are complete |
 | M5 Ground control | Done; accepted by the user |
-| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a done, approved by the user and merged; M6.4b is next; script of the mission settled, see M6.4 |
+| M6 Night intercept | Planned in five steps, M6.1-M6.5; M6.1 and M6.2 done and accepted; M6.3 (a to f) done and accepted; M6.4a done, approved by the user and merged; M6.4b built, not yet played by the user; script of the mission settled, see M6.4 |
 | M7 | Not started |
 
 One milestone at a time. Each ends with passing tests, a play check by the user
@@ -1554,7 +1554,7 @@ Three steps (user's decision, 2026-12-29), each with its own branch, play check 
 | Step | Content | Branch | State |
 |---|---|---|---|
 | M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Done, approved by the user and merged on 2026-12-30; the heading fix is not yet flown by the user |
-| M6.4b | Voices of all new lines | `m6.4b` | Not started |
+| M6.4b | Voices of all new lines | `m6.4b` | Built on 2026-12-30; not yet played by the user, not merged |
 | M6.4c | Failures and debrief | `m6.4c` | Not started |
 
 **Script of the mission** (settled with the user on 2026-12-29)
@@ -1666,7 +1666,7 @@ After the user's play check (2026-12-30)
 - Speed 0 while taxiing is no fault: the HUD shows airspeed, and in the storm the wind (14 m/s) comes from behind on the way to runway 07. Rolling with it at 20 to 40 km/h, there is no
   flow from the front. Left as it is. The user was offered ground speed on the HUD while taxiing and has not asked for it.
 
-**M6.4b ☐: voices**
+**M6.4b ◐: voices**
 
 This section is the specification. Branch `m6.4b` from `main`. Nothing in the course of the mission changes.
 
@@ -1697,6 +1697,28 @@ Not in this step
 Acceptance
 - The user hears samples of all 16 lines, with the versions of B4, before the play check.
 - The user plays the mission and accepts voices, wording and loudness. Also to look at in that flight: the heading cue after its fix, on the way to the target.
+
+As built (2026-12-30)
+- 16 new clips, 229 in all, 4.6 MB for all radio audio. The clips recorded before are unchanged. Same voices and radio effect as in M5, so nothing new in CREDITS.md.
+- B4: the user chose version 3 of 4 by ear: strong Russian accent, slow, with pauses between the parts. It is written in Russian sounds, not in Cyrillic: Cyrillic put the
+  stress wrong ("AmeriKAN"). A light accent was not possible, because this voice knows only Russian sounds. The clip is the very take the user heard; a new
+  recording would sound different, so do not record it again without asking (`tools/radio/README.md`).
+- Stress was right in all 15 Russian lines. Other sounds were wrong and are corrected in `ST_MISSION` in `make_phrases.py`, for these lines only: a hard l in "цель", "двигатель" and
+  "предупредительная", a stray symbol in "включить" and "выключить", "над" spoken as "нат", a weak end of "выполнил". A comma keeps "я" and "Янтарь" apart.
+- `build_voice.py`: `SLOWER` for single slow lines (A1 and B4), `ENGLISH` for lines the recogniser cannot judge.
+- The `unvoiced` mark is gone. With subtitles off the orders are now heard only. A line without a clip would still be shown; there is none.
+
+Results
+- Speech recogniser on the finished clips: 11 of the 15 Russian lines word for word. The others: A1 without "я"; SR as "ср"; "выполнин" for "выполнил" in C2; "промох" for "промах", which sounds the same.
+- An English recogniser understood B4 except for the last word: "love" instead of "land".
+- Loudness of the clips as in M5 (-17 dB), on the same path through the mixer. Not measured again against the engines at full power.
+- Length 0.9 to 8.8 s. Orders of Granit are 0.2 to 1.6 s longer than the reading time used before, most reports of the pilot shorter.
+- Scripted mission from the runway, storm, seeds 1 to 40, before and after: contact 13:40 to 15:15 after lift-off and 8:24 to 10:28 at the target, both unchanged; hit 4:24 to 4:43
+  after the contact, before 4:26 to 4:41. All 40 hit, stages and orders in the right order, no remarks.
+- 610 automated tests and the build pass. Headless Chrome: all 229 clips load, the alert plays with subtitles off. The other new lines were not played in the browser.
+
+Known limits
+- The Russian is still not checked by a Russian speaker.
 
 **M6.4c ☐: failures and debrief**
 - Every failure of the list, with its line and its test; the debrief screen; restart from there.
@@ -2001,3 +2023,5 @@ Start only after M7, one at a time, each with its own plan.
   609 tests and the build pass. Checked in headless Chrome with a software renderer. Not yet played by the user.
 - 2026-12-30 — M6.4a played through and approved by the user. Heading cue that jumped by more than 100° fixed on the same branch. 610 tests and the build pass. The fix is not yet played.
 - 2026-12-30 — M6.4a with the heading fix merged into `main` on the user's request. M6.4b specified; it is next, on branch `m6.4b`, in a new chat.
+- 2026-12-30 — M6.4b built on branch `m6.4b`: voices of the 16 mission lines, the English call in the version chosen by the user. 610 tests and the build pass; scripted
+  mission with the real clip lengths, 40 seeds: at least 8:24 at the target, as before. Not yet played by the user.
