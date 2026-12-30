@@ -1555,7 +1555,7 @@ Three steps (user's decision, 2026-12-29), each with its own branch, play check 
 |---|---|---|---|
 | M6.4a | Course of the mission, mission button, time at the target; orders as subtitles only | `m6.4a` | Done, approved by the user and merged on 2026-12-30; the heading fix flown and accepted the same day |
 | M6.4b | Voices of all new lines | `m6.4b` | Done, played and accepted by the user and merged on 2026-12-30 |
-| M6.4c | Failures and debrief | `m6.4c` | Specified on 2026-12-30, not started |
+| M6.4c | Failures and debrief | `m6.4c` | In progress |
 
 **Script of the mission** (settled with the user on 2026-12-29)
 
@@ -1727,7 +1727,13 @@ After the user's play check (2026-12-30)
 
 **M6.4c ☐: failures and debrief**
 
-This section is the specification. Branch `m6.4c` from `main`. "Proposal" marks what the user has not confirmed yet.
+This section is the specification. Branch `m6.4c` from `main`. The user accepted the proposal and the debrief sample on 2026-12-30.
+
+Progress (update with every commit; a new chat starts here: `git checkout m6.4c`)
+- [x] Five new lines recorded, each recognised word for word
+- [ ] The user has heard and accepted them; nothing else is built before that
+- [ ] Failures, debrief, tests, measurements
+- [ ] Played and accepted by the user, merged into `main`
 
 Decided by the user (2026-12-30)
 - Failed in the air: Granit says so and orders him home; the debrief comes after the shutdown at the stand. A flight ended early from the Esc menu goes back to the main menu as now, without a debrief.
@@ -1741,7 +1747,7 @@ Failures, each with its line and its test
 | Failure | What happens |
 |---|---|
 | Crash, at any time, also on the way home | Debrief |
-| Not in the air 20 minutes after the alert | Yantar calls it off; debrief at once (proposal) |
+| Not in the air 20 minutes after the alert | Yantar calls it off; debrief at once |
 | Target leaves East German airspace | `c.gone` (exists), home, debrief |
 | Missile launched before D3, hit or miss | New line, home, debrief |
 | Burst that hits the target, before D3 | New line, home, debrief |

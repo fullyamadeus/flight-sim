@@ -2384,6 +2384,61 @@
    "say": "Пятьсот двадцать первый, [[vˈykɭʲutʃʲitʲ]] излучение! Команды не было."
   },
   {
+   "id": "g.hurry",
+   "who": "gc",
+   "ch": "radio",
+   "prio": 1,
+   "maxAge_s": 30,
+   "takes": 1,
+   "ru": "521-й, поторопитесь! Цель подходит к границе.",
+   "en": "521, hurry! The target is nearing the border.",
+   "say": "Пятьсот двадцать первый, поторопитесь! [[tsˈɛɭʲɭʲ]] подходит к границе."
+  },
+  {
+   "id": "g.tooLate",
+   "who": "gc",
+   "ch": "radio",
+   "prio": 2,
+   "maxAge_s": 30,
+   "takes": 1,
+   "ru": "521-й, отбой. Вылет отменяю.",
+   "en": "521, stand down. Take-off cancelled.",
+   "say": "Пятьсот двадцать первый, отбой. Вылет отменяю."
+  },
+  {
+   "id": "c.noOrder",
+   "who": "command",
+   "ch": "radio",
+   "prio": 2,
+   "maxAge_s": 30,
+   "takes": 1,
+   "ru": "521-й, пуск без команды! Возвращайтесь на аэродром.",
+   "en": "521, you launched without an order! Return to the airfield.",
+   "say": "Пятьсот двадцать первый, пуск [[bʲis]] команды! Возвращайтесь на аэродром."
+  },
+  {
+   "id": "c.hitTarget",
+   "who": "command",
+   "ch": "radio",
+   "prio": 2,
+   "maxAge_s": 30,
+   "takes": 1,
+   "ru": "521-й, вы стреляли по цели без команды! Возвращайтесь на аэродром.",
+   "en": "521, you fired at the target without an order! Return to the airfield.",
+   "say": "Пятьсот двадцать первый, вы стреляли по [[tsˈɛːɭʲi]] [[bʲis]] команды! Возвращайтесь на аэродром."
+  },
+  {
+   "id": "c.empty",
+   "who": "command",
+   "ch": "radio",
+   "prio": 2,
+   "maxAge_s": 30,
+   "takes": 1,
+   "ru": "521-й, ракет больше нет. Возвращайтесь на аэродром.",
+   "en": "521, no missiles left. Return to the airfield.",
+   "say": "Пятьсот двадцать первый, ракет [[bˈoɭʲʃy]] нет. Возвращайтесь на аэродром."
+  },
+  {
    "id": "w.hydBoth",
    "who": "warning",
    "ch": "cockpit",

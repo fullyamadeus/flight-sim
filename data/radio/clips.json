@@ -1276,6 +1276,36 @@
     "seconds": 4.19
    }
   ],
+  "g.hurry": [
+   {
+    "file": "g.hurry.1.mp3",
+    "seconds": 3.75
+   }
+  ],
+  "g.tooLate": [
+   {
+    "file": "g.tooLate.1.mp3",
+    "seconds": 3.8
+   }
+  ],
+  "c.noOrder": [
+   {
+    "file": "c.noOrder.1.mp3",
+    "seconds": 4.38
+   }
+  ],
+  "c.hitTarget": [
+   {
+    "file": "c.hitTarget.1.mp3",
+    "seconds": 5.13
+   }
+  ],
+  "c.empty": [
+   {
+    "file": "c.empty.1.mp3",
+    "seconds": 4.59
+   }
+  ],
   "w.hydBoth": [
    {
     "file": "w.hydBoth.1.mp3",

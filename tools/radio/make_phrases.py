@@ -140,7 +140,7 @@ cmd("c.gone","521-й, цель покинула наше воздушное пр
 # the mission (M6.4): the script is in docs/PLAN.md.
 first=len(P)
 # sounds that espeak-ng gets wrong in these lines: a stray quote mark, a hard l, "nat" for "nad", a weak last l. The comma keeps "я" and "Янтарь" apart. Kept apart from ST, so that recorded lines keep their text
-ST_MISSION={r"я Янтарь\.":"ja, jantˈɑrʲ.","выполнил":"vˈypʌɭnʲiɭɭ","включить":"fkɭʲutʃʲˈitʲ","выключить":"vˈykɭʲutʃʲitʲ","цель":"tsˈɛɭʲ","Цель":"tsˈɛɭʲ","двигатель":"dvʲˈiɡʌtʲiɭʲ","предупредительная":"prʲiduprʲidʲˈitʲiɭʲnʌja","над":"nʌd"}
+ST_MISSION={r"Цель(?= подходит)":"tsˈɛɭʲɭʲ",r"цели(?= без)":"tsˈɛːɭʲi",r"я Янтарь\.":"ja, jantˈɑrʲ.","выполнил":"vˈypʌɭnʲiɭɭ","включить":"fkɭʲutʃʲˈitʲ","выключить":"vˈykɭʲutʃʲitʲ","цель":"tsˈɛɭʲ","Цель":"tsˈɛɭʲ","двигатель":"dvʲˈiɡʌtʲiɭʲ","предупредительная":"prʲiduprʲidʲˈitʲiɭʲnʌja","над":"nʌd","без":"bʲis","больше":"bˈoɭʲʃy"}
 gc("g.alert","521-й, я Янтарь. Тревога! Неопознанный самолёт над Балтикой, идёт к границе ГДР. Запуск и вылет немедленно.","521, this is Yantar. Alert! Unidentified aircraft over the Baltic, heading for the East German border. Start and take off at once.",I,maxAge=30)
 cmd("c.identify","521-й, цель перед вами. Сблизиться и опознать.","521, target ahead of you. Close in and identify.")
 pil("p.int.identified","Гранит, цель опознал: SR-71, американский. Правый двигатель не работает.","Granit, target identified: SR-71, American. Right engine dead.")
@@ -158,6 +158,12 @@ pil("p.int.destroyed","Пуск произвёл. Цель уничтожена.
 cmd("c.again","521-й, промах. Повторить пуск.","521, missed. Fire again.")
 cmd("c.home","521-й, задание выполнено. Возвращайтесь на аэродром.","521, mission accomplished. Return to the airfield.",maxAge=30)
 cmd("c.radarOff","521-й, выключить излучение! Команды не было.","521, radar off! You had no order.",maxAge=8)
+# failures (M6.4c)
+gc("g.hurry","521-й, поторопитесь! Цель подходит к границе.","521, hurry! The target is nearing the border.",maxAge=30)
+gc("g.tooLate","521-й, отбой. Вылет отменяю.","521, stand down. Take-off cancelled.",prio=2,maxAge=30)
+cmd("c.noOrder","521-й, пуск без команды! Возвращайтесь на аэродром.","521, you launched without an order! Return to the airfield.",prio=2,maxAge=30)
+cmd("c.hitTarget","521-й, вы стреляли по цели без команды! Возвращайтесь на аэродром.","521, you fired at the target without an order! Return to the airfield.",prio=2,maxAge=30)
+cmd("c.empty","521-й, ракет больше нет. Возвращайтесь на аэродром.","521, no missiles left. Return to the airfield.",prio=2,maxAge=30)
 for p in P[first:]:
     if p["id"]=="p.int.call":continue
     p["say"]=p["say"].replace("SR-71","эс-эр семьдесят один").replace(" «",", ").replace("»","")
